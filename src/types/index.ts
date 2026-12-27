@@ -321,3 +321,37 @@ export interface AuthUser {
   role: string;
   mode: 'demo' | 'authenticated';
 }
+
+export interface AwsVerifyRequest {
+  regions?: string[];
+  probeServices?: boolean;
+  includeCostExplorer?: boolean;
+}
+
+export type ConnectionCheckStatus = 'passed' | 'warning' | 'failed' | 'skipped';
+export type ConnectionOverallStatus = 'verified' | 'degraded' | 'failed' | 'unconfigured';
+
+export interface AwsConnectionCheckItem {
+  name: string;
+  status: ConnectionCheckStatus;
+  detail: string;
+}
+
+export interface AwsConnectionVerificationResponse {
+  status: ConnectionOverallStatus;
+  roleArnConfigured: boolean;
+  roleArnValid: boolean;
+  externalIdConfigured: boolean;
+  accountIdMasked: string | null;
+  accountIdentityMatched: boolean;
+  temporaryCredentialsAvailable: boolean;
+  credentialsExpireAt: string | null;
+  primaryRegion: string;
+  availableRegions: string[];
+  unavailableRegions: string[];
+  checks: AwsConnectionCheckItem[];
+  checkedAt: string;
+  errorCode: string | null;
+  summary: string;
+}
+

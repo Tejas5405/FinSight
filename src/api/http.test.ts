@@ -176,3 +176,70 @@ test('HttpFinSightApi handles request timeouts, network errors, and non-JSON pay
     }
   );
 });
+
+test('HttpFinSightApi sends POST /api/aws/verify and optional regions on startScan', async () => {
+  const calls: { url: string; method?: string; body?: string }[] = [];
+  const client = new HttpFinSightApi({
+    baseUrl: 'http://localhost:8000',
+    fetchFn: async (input, init) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method, body: init?.body ? String(init.body) : undefined });
+      if (url.endsWith('/api/aws/verify')) {
+        return new Response(
+          JSON.stringify({
+            status: 'verified',
+            roleArnConfigured: true,
+            roleArnValid: true,
+            externalIdConfigured: true,
+            accountIdMasked: '****9012',
+            accountIdentityMatched: true,
+            temporaryCredentialsAvailable: true,
+            credentialsExpireAt: '2026-12-27T18:00:00Z',
+            primaryRegion: 'us-east-1',
+            availableRegions: ['us-east-1'],
+            unavailableRegions: [],
+            checks: [{ name: 'sts_get_caller_identity', status: 'passed', detail: 'Matched' }],
+            checkedAt: '2026-12-27T17:00:00Z',
+            errorCode: null,
+            summary: 'Verification succeeded.',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          id: 'scan-1',
+          accountId: '123456789012',
+          startedAt: '2026-12-27T17:00:00Z',
+          status: 'running',
+          resourcesScanned: 0,
+          findingsCount: 0,
+          totalMonthlySavingsUsd: 0,
+          triggeredBy: 'Manual',
+          regions: ['us-east-1', 'us-west-2'],
+        }),
+        { status: 202, headers: { 'Content-Type': 'application/json' } }
+      );
+    },
+  });
+
+  const verification = await client.verifyAwsConnection({
+    probeServices: true,
+    includeCostExplorer: false,
+  });
+  assert.equal(verification.status, 'verified');
+  assert.equal(verification.accountIdMasked, '****9012');
+  assert.equal(calls[0].method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].body ?? '{}'), {
+    probeServices: true,
+    includeCostExplorer: false,
+  });
+
+  await client.startScan('123456789012', ['us-east-1', 'us-west-2']);
+  assert.equal(calls[1].method, 'POST');
+  assert.deepEqual(JSON.parse(calls[1].body ?? '{}'), {
+    accountId: '123456789012',
+    regions: ['us-east-1', 'us-west-2'],
+  });
+});
+

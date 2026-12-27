@@ -174,6 +174,24 @@ test('aggregateDailyCosts preserves null missing data separately from explicit $
   assert.equal(agg[2].hasMissingData, true);
 });
 
+test('aggregateDailyCosts sums all backend normalized service labels and marks Unavailable as null', () => {
+  const rows: DailyCost[] = [
+    { date: '12-20', service: 'EC2', usd: 100.0 },
+    { date: '12-20', service: 'EBS / Network', usd: 25.5 },
+    { date: '12-20', service: 'CloudWatch', usd: 4.25 },
+    { date: '12-20', service: 'Unattributed', usd: 1.25 },
+    { date: '12-21', service: 'EBS / Network', usd: 30.0 },
+    { date: '12-22', service: 'Unavailable', usd: null },
+  ];
+  const agg = aggregateDailyCosts(rows);
+  assert.equal(agg[0].total, 131.0);
+  assert.equal(agg[0].hasMissingData, false);
+  assert.equal(agg[1].total, 30.0);
+  assert.equal(agg[1].hasMissingData, false);
+  assert.equal(agg[2].total, null);
+  assert.equal(agg[2].hasMissingData, true);
+});
+
 test('deriveCostChanges computes signed service cost deltas for waterfall charts', () => {
   const summary: Pick<CostSummary, 'byService' | 'previous'> = {
     byService: [

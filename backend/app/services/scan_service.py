@@ -240,7 +240,7 @@ class ScanOrchestrator:
                     scan=scan,
                     user_id=user_id,
                     candidates=candidates,
-                    scanned_regions=inventory.regions,
+                    scanned_regions=inventory.successful_regions,
                     scan_now=scan_now,
                 )
 
@@ -265,6 +265,17 @@ class ScanOrchestrator:
                 scan.findings_count = len(persisted_findings)
                 scan.total_monthly_savings_usd = open_savings
 
+                partial_notes: list[str] = []
+                if inventory.region_errors:
+                    failed_regions = ", ".join(sorted(inventory.region_errors))
+                    partial_notes.append(f"Partial discovery warnings in: {failed_regions}.")
+                if inventory.metric_errors:
+                    partial_notes.append(
+                        f"{len(inventory.metric_errors)} CloudWatch metric lookup(s) skipped due to errors."
+                    )
+                if partial_notes:
+                    scan.error = str(redact_value("error", " ".join(partial_notes)))
+
                 db.add(
                     AnalysisHistory(
                         user_id=user_id,
@@ -274,10 +285,14 @@ class ScanOrchestrator:
                         action=(
                             f"Completed scan ({scan.resources_scanned} resources, "
                             f"{scan.findings_count} findings)"
+                            + (" with partial warnings" if partial_notes else "")
                         ),
                         target=str(scan.id),
                         metadata_json={
                             "regions": scan.regions,
+                            "successfulRegions": inventory.successful_regions,
+                            "regionErrorCount": len(inventory.region_errors),
+                            "metricErrorCount": len(inventory.metric_errors),
                             "resourcesScanned": scan.resources_scanned,
                             "findingsCount": scan.findings_count,
                         },
@@ -286,12 +301,14 @@ class ScanOrchestrator:
                 db.commit()
 
                 audit_logger.info(
-                    "Scan completed cleanly",
+                    "Scan completed cleanly" if not partial_notes else "Scan completed with partial warnings",
                     extra={
                         "audit_data": {
                             "scan_id": str(scan.id),
                             "resources_scanned": scan.resources_scanned,
                             "findings_count": scan.findings_count,
+                            "region_error_count": len(inventory.region_errors),
+                            "metric_error_count": len(inventory.metric_errors),
                         }
                     },
                 )
@@ -416,12 +433,17 @@ class ScanOrchestrator:
                 db.flush()
             else:
                 finding_row = existing
+                previous_savings = _round_usd_decimal(float(finding_row.savings_monthly_usd))
+                previous_formula = finding_row.savings_formula
+                reopened = finding_row.status == "resolved"
+                new_savings = _round_usd_decimal(savings.monthly_usd)
+
                 finding_row.scan_id = scan.id
                 finding_row.rule_name = cand.rule_name
                 finding_row.title = cand.title
                 finding_row.severity = cand.severity
                 # Re-open if previously resolved; preserve accepted / ignored triage choices
-                if finding_row.status == "resolved":
+                if reopened:
                     finding_row.status = "open"
                 finding_row.region = cand.region
                 finding_row.resource_name = cand.resource_name
@@ -429,13 +451,15 @@ class ScanOrchestrator:
                 finding_row.current_monthly_cost = _round_usd_decimal(cand.current_monthly_cost)
                 finding_row.tags = dict(cand.tags)
                 finding_row.utilization_series = series_payload
-                finding_row.savings_monthly_usd = _round_usd_decimal(savings.monthly_usd)
+                finding_row.savings_monthly_usd = new_savings
                 finding_row.savings_formula = savings.formula
                 finding_row.savings_inputs = dict(savings.inputs)
                 finding_row.price_source = savings.price_source
                 finding_row.price_retrieved_at = savings.price_retrieved_at
                 finding_row.savings_limitations = list(savings.limitations)
                 finding_row.confidence = savings.confidence
+                if reopened or previous_savings != new_savings or previous_formula != savings.formula:
+                    finding_row.explanation_json = None
 
                 # Replace stale evidence rows cleanly on repeat scan
                 for old_ev in list(finding_row.evidence_rows):

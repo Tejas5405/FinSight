@@ -16,12 +16,17 @@ SENSITIVE_KEYS = {
     "ai_api_key",
     "gemini_api_key",
     "aws_external_id",
+    "externalid",
     "aws_access_key_id",
+    "accesskeyid",
     "aws_secret_access_key",
+    "secretaccesskey",
     "aws_session_token",
+    "sessiontoken",
 }
 
 ACCOUNT_ID_PATTERN = re.compile(r"\b\d{12}\b")
+AWS_ACCESS_KEY_PATTERN = re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
 
 
 def redact_value(key: str, value: Any) -> Any:
@@ -32,8 +37,11 @@ def redact_value(key: str, value: Any) -> Any:
         return {k: redact_value(k, v) for k, v in value.items()}
     if isinstance(value, list):
         return [redact_value(key, item) for item in value]
-    if isinstance(value, str) and "arn:aws:" in value:
-        return ACCOUNT_ID_PATTERN.sub("************", value)
+    if isinstance(value, str):
+        sanitized = AWS_ACCESS_KEY_PATTERN.sub("[REDACTED_AWS_KEY]", value)
+        if "arn:aws:" in sanitized:
+            sanitized = ACCOUNT_ID_PATTERN.sub("************", sanitized)
+        return sanitized
     return value
 
 

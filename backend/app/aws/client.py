@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import re
 from typing import Any
 
@@ -47,6 +48,16 @@ class AssumedSessionContext:
     session: boto3.Session
     account_id: str
     default_region: str
+    expires_at: datetime | None = None
+
+    def is_expired(self, *, now: datetime | None = None, skew_seconds: int = 60) -> bool:
+        if self.expires_at is None:
+            return False
+        ref = now or datetime.now(timezone.utc)
+        if ref.tzinfo is None:
+            ref = ref.replace(tzinfo=timezone.utc)
+        exp = self.expires_at if self.expires_at.tzinfo is not None else self.expires_at.replace(tzinfo=timezone.utc)
+        return (exp - ref).total_seconds() <= skew_seconds
 
 
 def is_permission_error(exc: ClientError) -> bool:
@@ -104,6 +115,11 @@ class ReadOnlyAwsSessionFactory:
         }
         if external_id:
             assume_kwargs["ExternalId"] = external_id
+        else:
+            logger.warning(
+                "Assuming read-only role without AWS_EXTERNAL_ID (permitted only outside production)",
+                extra={"audit_data": {"region": target_region, "app_env": self._settings.app_env}},
+            )
 
         try:
             response = sts.assume_role(**assume_kwargs)
@@ -138,6 +154,11 @@ class ReadOnlyAwsSessionFactory:
                 status_code=502,
             )
 
+        raw_exp = creds.get("Expiration")
+        expires_at: datetime | None = None
+        if isinstance(raw_exp, datetime):
+            expires_at = raw_exp if raw_exp.tzinfo is not None else raw_exp.replace(tzinfo=timezone.utc)
+
         assumed_session = boto3.Session(
             aws_access_key_id=access_key,
             aws_secret_access_key=secret_key,
@@ -146,11 +167,19 @@ class ReadOnlyAwsSessionFactory:
         )
 
         arn_match = ACCOUNT_FROM_ARN_RE.match(role_arn)
-        account_id = arn_match.group(1) if arn_match else ""
+        configured_account_id = arn_match.group(1) if arn_match else ""
+        account_id = configured_account_id
         assumed_arn = str((response.get("AssumedRoleUser") or {}).get("Arn", ""))
         assumed_match = ACCOUNT_FROM_ARN_RE.match(assumed_arn)
         if assumed_match:
-            account_id = assumed_match.group(1)
+            assumed_account_id = assumed_match.group(1)
+            if configured_account_id and assumed_account_id != configured_account_id:
+                raise AwsAssumptionError(
+                    "Assumed AWS account ID did not match the configured IAM Role ARN account.",
+                    code="AWS_ACCOUNT_MISMATCH",
+                    status_code=502,
+                )
+            account_id = assumed_account_id
         if not account_id:
             try:
                 identity = assumed_session.client(
@@ -162,10 +191,17 @@ class ReadOnlyAwsSessionFactory:
 
         logger.info(
             "Assumed short-lived read-only AWS session",
-            extra={"audit_data": {"region": target_region, "account_suffix": account_id[-4:]}},
+            extra={
+                "audit_data": {
+                    "region": target_region,
+                    "account_suffix": account_id[-4:],
+                    "expires_at": expires_at.isoformat() if expires_at else None,
+                }
+            },
         )
         return AssumedSessionContext(
             session=assumed_session,
             account_id=account_id,
             default_region=target_region,
+            expires_at=expires_at,
         )

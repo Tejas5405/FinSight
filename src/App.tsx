@@ -8,7 +8,9 @@ import {
   useLocation,
   useParams,
 } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { FinSightApiError } from './api/client';
+import { Button } from './components/ui/button';
 import { ThemeProvider } from './hooks/useTheme';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { AccountProvider } from './hooks/useFinSightQueries';
@@ -25,23 +27,73 @@ import { CostsPage } from './pages/CostsPage';
 import { RemediationPage } from './pages/RemediationPage';
 import { SettingsPage } from './pages/SettingsPage';
 
+const NON_RETRYABLE_CODES = new Set([
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'CONFLICT',
+  'VALIDATION_ERROR',
+  'HTTP_401',
+  'HTTP_403',
+  'HTTP_404',
+  'HTTP_409',
+  'HTTP_422',
+]);
+
+function handleGlobalApiError(error: unknown) {
+  if (
+    error instanceof FinSightApiError &&
+    (error.code === 'UNAUTHORIZED' || error.code === 'HTTP_401') &&
+    typeof window !== 'undefined'
+  ) {
+    window.dispatchEvent(new CustomEvent('finsight:unauthorized'));
+  }
+}
+
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: handleGlobalApiError }),
+  mutationCache: new MutationCache({ onError: handleGlobalApiError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      retry: 1,
+      retry: (failureCount, error) => {
+        if (error instanceof FinSightApiError && NON_RETRYABLE_CODES.has(error.code)) {
+          return false;
+        }
+        return failureCount < 1;
+      },
       refetchOnWindowFocus: false,
     },
   },
 });
 
 function RequireAuth() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, authError, retryAuth } = useAuth();
   const location = useLocation();
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F3F1E9] text-sm text-[#525C55] dark:bg-[#0F1412] dark:text-[#A2ACA5]">
+      <div className="min-h-screen flex items-center justify-center bg-fs-canvas text-sm text-fs-ink-muted">
         Verifying session...
+      </div>
+    );
+  }
+  if (!isAuthenticated && authError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-fs-canvas p-6">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-lg border border-fs-critical/30 bg-fs-surface p-6 text-center space-y-3"
+        >
+          <h1 className="font-display text-lg font-semibold text-fs-ink">
+            Unable to reach FinSight API
+          </h1>
+          <p className="text-xs text-fs-ink-muted leading-relaxed">{authError}</p>
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <Button size="sm" onClick={retryAuth}>
+              Retry Connection
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }

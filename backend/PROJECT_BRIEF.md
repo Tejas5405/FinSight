@@ -1,6 +1,6 @@
 # FinSight — Backend Engineering Specification (`PROJECT_BRIEF.md`)
 
-**Status:** Pre-implementation Specification (Contract V2 Alignment)  
+**Status:** Implemented Specification (Phases 1–4 Complete; Contract V2 Aligned)  
 **Target Stack:** Python 3.12+ · FastAPI · Pydantic v2 · SQLAlchemy 2.0 · PostgreSQL 16 · Alembic · Boto3 · Pytest / Moto / Botocore Stubber · Docker  
 **Frontend Reference:** `src/types/index.ts`, `src/api/client.ts`, `src/api/mock.ts`  
 
@@ -25,7 +25,7 @@ FinSight is an AWS-first, read-only cloud FinOps and cost-optimization platform.
 ### 1.2 Existing Workspace Findings
 Inspection of the repository reveals two structural facts that govern backend implementation:
 1. **Frontend location:** Although the prompt refers to `frontend/`, the React + TypeScript frontend resides at the **repository root** (`src/`, `package.json`, `vite.config.ts`, `index.html`). The authoritative frontend contract lives in `src/types/index.ts` and `src/api/client.ts` (Contract V2).
-2. **Existing V1 backend prototype:** `backend/` currently contains an earlier prototype built against Contract V1 (`backend/app/api/routes/*`, `backend/app/models/tables.py`, `backend/app/schemas/finsight.py`, `backend/app/rules/detectors.py`, `backend/app/pricing/*`, `backend/app/services/*`). It exhibits multiple **API-contract, schema, rule, and pricing mismatches** with Contract V2 and this specification (detailed in **Section 11**). No backend or frontend code is modified by this document; Section 11 enumerates all gaps to resolve before coding the V2 migration.
+2. **Backend implementation status:** At initial specification time, `backend/` contained a Contract V1 prototype whose gaps are catalogued in **Section 11**. That Contract V2 migration (Phases 1–4: AWS discovery, deterministic pricing, Cost Explorer, AI guardrails, and human-reviewed remediation) is now implemented. See root `README.md` and `AUDIT_REPORT.md` for current operational status and verified audit fixes.
 
 ---
 

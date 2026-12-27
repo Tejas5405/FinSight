@@ -490,11 +490,20 @@ class AiService:
                     }
                 )
 
+        cost_stmt = select(CostSnapshot).where(CostSnapshot.user_id == user.id)
+        if context.range is not None:
+            try:
+                from datetime import date as _date
+
+                d_start = _date.fromisoformat(context.range.start[:10])
+                d_end = _date.fromisoformat(context.range.end[:10])
+                span_days = (d_end - d_start).days + 1
+                inferred_range = "7d" if span_days <= 10 else ("30d" if span_days <= 45 else "90d")
+                cost_stmt = cost_stmt.where(CostSnapshot.range_key == inferred_range)
+            except ValueError:
+                pass
         cost_snap = db.execute(
-            select(CostSnapshot)
-            .where(CostSnapshot.user_id == user.id)
-            .order_by(desc(CostSnapshot.data_fresh_at))
-            .limit(1)
+            cost_stmt.order_by(desc(CostSnapshot.data_fresh_at)).limit(1)
         ).scalar_one_or_none()
         if cost_snap is not None:
             bundle["costSummary"] = {

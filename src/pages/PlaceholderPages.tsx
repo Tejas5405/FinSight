@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, FileText, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FileText, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../hooks/useTheme';
+import { FinSightMark } from '../components/shared/FinSightMark';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 
@@ -16,15 +18,32 @@ function PublicPageLayout({
   subtitle: string;
   children: React.ReactNode;
 }) {
+  const { theme, toggleTheme } = useTheme();
+
   return (
-    <div className="min-h-screen bg-[#F3F1E9] text-[#171D19]">
-      <header className="sticky top-0 z-40 border-b border-[#DDD9CD] bg-[#F3F1E9]/95 backdrop-blur-xs">
-        <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-5 sm:px-8">
-          <Link to="/" className="font-display text-lg font-bold tracking-tight text-[#171D19]">
-            FinSight
+    <div className="min-h-screen bg-fs-canvas text-fs-ink">
+      <header className="sticky top-0 z-40 border-b border-fs-border bg-fs-surface/95 backdrop-blur-xs">
+        <div className="mx-auto flex h-14 max-w-[1100px] items-center justify-between px-5 sm:px-8">
+          <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap">
+            <FinSightMark className="h-7 w-7" />
+            <span className="font-display text-[15px] font-semibold tracking-tight text-fs-ink">
+              FinSight
+            </span>
           </Link>
-          <div className="flex items-center gap-4">
-            <Link to="/login" className="text-sm font-medium text-[#525C55] hover:text-[#171D19]">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="h-8 w-8"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+            <Link
+              to="/login"
+              className="text-xs font-medium text-fs-ink-muted hover:text-fs-ink transition-colors whitespace-nowrap"
+            >
               Sign in
             </Link>
             <Button asChild size="sm">
@@ -38,16 +57,18 @@ function PublicPageLayout({
         <div>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#245C46] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-fs-teal-deep hover:underline dark:text-fs-teal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Return to public website
           </Link>
-          <p className="mt-4 font-mono text-xs uppercase tracking-[0.12em] text-[#245C46]">
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-fs-teal-deep dark:text-fs-teal">
             {eyebrow}
           </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-[#171D19]">{title}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-[#525C55] leading-relaxed">{subtitle}</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-fs-ink">
+            {title}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-fs-ink-muted leading-relaxed">{subtitle}</p>
         </div>
 
         {children}
@@ -71,15 +92,15 @@ export function DocsPage() {
           <CardHeader>
             <CardTitle>1. Deterministic Savings Engine</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs text-[#525C55] leading-relaxed">
+          <CardContent className="space-y-3 text-xs text-fs-ink-muted leading-relaxed">
             <p>
               All estimated monthly savings derive exclusively from documented AWS regional unit rates multiplied by a standardized 730-hour month (or observed volume GiB capacity).
             </p>
-            <div className="rounded border border-[#EAE6DA] bg-[#FAF9F5] p-3 font-mono text-[11px] text-[#171D19] space-y-1">
+            <div className="rounded-md border border-fs-border bg-fs-surface-subtle/75 p-3 font-mono text-[11px] text-fs-ink space-y-1">
               <p>EC2 Idle = hourly_rate × 730</p>
               <p>EC2 Rightsizing = max(0, current_hr - target_hr) × 730</p>
               <p>EBS Unattached = (size_gb × rate_gb) + extra_iops_cost</p>
-              <p>RDS Idle = (current_hr - target_hr) × 730 × az_multiplier</p>
+              <p>RDS Idle = max(0, current_hr - target_hr) × 730 (Multi-AZ rate already includes standby)</p>
             </div>
           </CardContent>
         </Card>
@@ -88,7 +109,7 @@ export function DocsPage() {
           <CardHeader>
             <CardTitle>2. AI Explanation Boundary</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs text-[#525C55] leading-relaxed">
+          <CardContent className="space-y-3 text-xs text-fs-ink-muted leading-relaxed">
             <p>
               The Evidence Assistant translates CloudWatch telemetry and Cost Explorer deltas into engineering summaries with explicit caveats.
             </p>
@@ -102,12 +123,33 @@ export function DocsPage() {
 
         <Card id="github" className="md:col-span-2">
           <CardHeader>
-            <CardTitle>3. Repository Structure & Backend Integration</CardTitle>
+            <CardTitle>3. Technical Documentation &amp; Validation Status</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-xs text-[#525C55] leading-relaxed">
+          <CardContent className="space-y-4 text-xs text-fs-ink-muted leading-relaxed">
             <p>
-              This workspace ships with both the React/TypeScript FinOps workstation (`src/`) and the FastAPI + SQLAlchemy + Alembic backend (`backend/`) ready to attach via `VITE_FINSIGHT_API_URL`.
+              This repository pairs the React/TypeScript FinOps workstation (<code className="font-mono text-fs-ink">src/</code>) with the FastAPI + SQLAlchemy + Alembic backend (<code className="font-mono text-fs-ink">backend/</code>), attached via <code className="font-mono text-fs-ink">VITE_API_BASE_URL</code>.
             </p>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
+                <p className="font-mono text-[11px] font-semibold text-fs-ink">ARCHITECTURE.md</p>
+                <p className="mt-0.5 text-[11px]">System topology, STS AssumeRole auth flow, scan lifecycle, and AI guardrails with Mermaid diagrams.</p>
+              </div>
+              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
+                <p className="font-mono text-[11px] font-semibold text-fs-ink">DATABASE_DESIGN.md</p>
+                <p className="mt-0.5 text-[11px]">PostgreSQL schema, SQLAlchemy models, foreign keys, indexes, and Alembic migration notes.</p>
+              </div>
+              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
+                <p className="font-mono text-[11px] font-semibold text-fs-ink">API_DOCUMENTATION.md</p>
+                <p className="mt-0.5 text-[11px]">Full FastAPI endpoint catalog, cookie auth, rate limits, request/response schemas, and error codes.</p>
+              </div>
+              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
+                <p className="font-mono text-[11px] font-semibold text-fs-ink">ENGINEERING_DECISIONS.md</p>
+                <p className="mt-0.5 text-[11px]">Architectural decision records covering deterministic math, read-only IAM, null telemetry, and deferred MFA.</p>
+              </div>
+            </div>
+            <div className="rounded-md border border-fs-warning/30 bg-fs-warning-soft px-3.5 py-2.5 text-[11px] text-fs-warning-ink">
+              <strong>Current Validation Scope:</strong> Interactive preview runs against a deterministic simulated AWS dataset. Live AWS sandbox execution has not yet been performed because IAM credentials and a hosted PostgreSQL database are not provisioned in this environment.
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 size="sm"
@@ -138,9 +180,9 @@ export function PrivacyPolicyPage() {
       subtitle="This route is an explicit placeholder for FinSight's upcoming legal privacy policy. No live customer data or production AWS credentials are collected in this demo edition."
     >
       <Card>
-        <CardContent className="space-y-4 text-sm text-[#525C55] leading-relaxed">
-          <div className="flex items-start gap-3 rounded-md border border-[#D89B45]/45 bg-[#FDF7EC] p-4 text-xs text-[#5C3D0E]">
-            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#854D0E]" />
+        <CardContent className="space-y-4 text-sm text-fs-ink-muted leading-relaxed">
+          <div className="flex items-start gap-3 rounded-md border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
+            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-fs-warning" />
             <span>
               <strong>Notice Status:</strong> Placeholder legal route for portfolio evaluation. Replace this document with counsel-approved privacy terms prior to commercial deployment.
             </span>
@@ -162,9 +204,9 @@ export function TermsOfServicePage() {
       subtitle="This route is an explicit placeholder for FinSight's terms of service prior to production release."
     >
       <Card>
-        <CardContent className="space-y-4 text-sm text-[#525C55] leading-relaxed">
-          <div className="flex items-start gap-3 rounded-md border border-[#D89B45]/45 bg-[#FDF7EC] p-4 text-xs text-[#5C3D0E]">
-            <FileText className="h-4 w-4 shrink-0 mt-0.5 text-[#854D0E]" />
+        <CardContent className="space-y-4 text-sm text-fs-ink-muted leading-relaxed">
+          <div className="flex items-start gap-3 rounded-md border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
+            <FileText className="h-4 w-4 shrink-0 mt-0.5 text-fs-warning" />
             <span>
               <strong>Notice Status:</strong> Placeholder legal route. Final terms governing AWS read-only IAM delegation and advisory cost estimates must be published before production onboarding.
             </span>

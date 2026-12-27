@@ -19,27 +19,37 @@ import { useTheme } from '../hooks/useTheme';
 import { formatCompactCurrency, formatCurrency } from '../lib/utils';
 import type { CostChange, Severity, UtilizationPoint } from '../types';
 
-const SEVERITY_COLORS: Record<Severity, string> = {
-  critical: '#B91C1C',
-  high: '#D89B45',
-  medium: '#245C46',
-  low: '#6E7871',
-};
-
 function useChartPalette() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   return {
-    grid: isDark ? '#27322D' : '#EAE6DA',
-    axis: isDark ? '#A2ACA5' : '#525C55',
-    tooltipBg: isDark ? '#161D1A' : '#FFFFFF',
-    tooltipBorder: isDark ? '#27322D' : '#DDD9CD',
-    tooltipText: isDark ? '#ECEAE2' : '#171D19',
-    forest: isDark ? '#49A67F' : '#245C46',
-    amber: '#D89B45',
-    red: isDark ? '#F87171' : '#B91C1C',
-    slate: isDark ? '#6EE7B7' : '#356E57',
-    blue: isDark ? '#60A5FA' : '#1D4ED8',
+    grid: isDark ? '#1F2F44' : '#E7EDF3',
+    axis: isDark ? '#A2B1C3' : '#4E6075',
+    tooltipBg: isDark ? '#203149' : '#FFFFFF',
+    tooltipBorder: isDark ? '#293B51' : '#DCE4EC',
+    tooltipText: isDark ? '#EDF3FA' : '#111C2E',
+    cursor: isDark ? 'rgba(60, 203, 192, 0.10)' : 'rgba(15, 150, 138, 0.07)',
+    teal: isDark ? '#3CCBC0' : '#0F968A',
+    blue: isDark ? '#6B9FF0' : '#3F7AD6',
+    violet: isDark ? '#988EE3' : '#6E63C4',
+    cyan: isDark ? '#56BFD0' : '#1F91A3',
+    slate: isDark ? '#5C7189' : '#94A3B4',
+    success: isDark ? '#4FD4B8' : '#126B58',
+    amber: isDark ? '#EAB154' : '#C98520',
+    critical: isDark ? '#EE707B' : '#C4434E',
+    info: isDark ? '#74AEF2' : '#2B629E',
+    low: isDark ? '#6C8098' : '#6E8096',
+  };
+}
+
+function getTooltipStyle(palette: ReturnType<typeof useChartPalette>): React.CSSProperties {
+  return {
+    backgroundColor: palette.tooltipBg,
+    borderColor: palette.tooltipBorder,
+    color: palette.tooltipText,
+    borderRadius: '8px',
+    fontSize: '12px',
+    boxShadow: '0 8px 24px -6px rgba(11, 18, 32, 0.18)',
   };
 }
 
@@ -51,7 +61,7 @@ export function SavingsByRuleChart({
   const palette = useChartPalette();
 
   return (
-    <div className="h-[240px] w-full" data-testid="chart-savings-by-rule">
+    <div className="h-[248px] w-full" data-testid="chart-savings-by-rule">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} horizontal={false} />
@@ -71,17 +81,11 @@ export function SavingsByRuleChart({
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: 'rgba(36, 92, 70, 0.08)' }}
-            contentStyle={{
-              backgroundColor: palette.tooltipBg,
-              borderColor: palette.tooltipBorder,
-              color: palette.tooltipText,
-              borderRadius: '6px',
-              fontSize: '12px',
-            }}
+            cursor={{ fill: palette.cursor }}
+            contentStyle={getTooltipStyle(palette)}
             formatter={(value) => [`${formatCurrency(Number(value ?? 0))}/mo`, 'Est. Monthly Savings (Not Realized)']}
           />
-          <Bar dataKey="savings" fill={palette.forest} radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false} />
+          <Bar dataKey="savings" fill={palette.teal} radius={[0, 4, 4, 0]} barSize={16} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -94,9 +98,15 @@ export function FindingsBySeverityChart({
   data: { severity: Severity; label: string; count: number }[];
 }) {
   const palette = useChartPalette();
+  const severityColors: Record<Severity, string> = {
+    critical: palette.critical,
+    high: palette.amber,
+    medium: palette.info,
+    low: palette.low,
+  };
 
   return (
-    <div className="h-[240px] w-full" data-testid="chart-findings-by-severity">
+    <div className="h-[248px] w-full" data-testid="chart-findings-by-severity">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
@@ -113,19 +123,13 @@ export function FindingsBySeverityChart({
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: 'rgba(36, 92, 70, 0.08)' }}
-            contentStyle={{
-              backgroundColor: palette.tooltipBg,
-              borderColor: palette.tooltipBorder,
-              color: palette.tooltipText,
-              borderRadius: '6px',
-              fontSize: '12px',
-            }}
+            cursor={{ fill: palette.cursor }}
+            contentStyle={getTooltipStyle(palette)}
             formatter={(value) => [`${value ?? 0} open/accepted`, 'Findings']}
           />
-          <Bar dataKey="count" radius={[4, 4, 0, 0]} barSize={40} isAnimationActive={false}>
+          <Bar dataKey="count" radius={[4, 4, 0, 0]} barSize={36} isAnimationActive={false}>
             {data.map((entry) => (
-              <Cell key={entry.severity} fill={SEVERITY_COLORS[entry.severity]} />
+              <Cell key={entry.severity} fill={severityColors[entry.severity]} />
             ))}
           </Bar>
         </BarChart>
@@ -144,7 +148,7 @@ export function SpendingByServiceChart({
   const palette = useChartPalette();
 
   return (
-    <div className="h-[240px] w-full" data-testid="chart-spending-by-service">
+    <div className="h-[248px] w-full" data-testid="chart-spending-by-service">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
@@ -161,21 +165,15 @@ export function SpendingByServiceChart({
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: 'rgba(36, 92, 70, 0.08)' }}
-            contentStyle={{
-              backgroundColor: palette.tooltipBg,
-              borderColor: palette.tooltipBorder,
-              color: palette.tooltipText,
-              borderRadius: '6px',
-              fontSize: '12px',
-            }}
+            cursor={{ fill: palette.cursor }}
+            contentStyle={getTooltipStyle(palette)}
             formatter={(value) => [`${formatCurrency(Number(value ?? 0))}/period`, 'Service Spend']}
           />
           <Bar
             dataKey="spend"
-            fill={palette.forest}
+            fill={palette.blue}
             radius={[4, 4, 0, 0]}
-            barSize={34}
+            barSize={32}
             isAnimationActive={false}
             className={onSelectService ? 'cursor-pointer' : undefined}
             onClick={(entry) => {
@@ -194,7 +192,7 @@ export function SpendingByServiceChart({
 
 export function DailyCostTrendChart({
   data,
-  height = 240,
+  height = 248,
 }: {
   data: { date: string; spend: number | null }[];
   height?: number;
@@ -220,13 +218,7 @@ export function DailyCostTrendChart({
             tickLine={false}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: palette.tooltipBg,
-              borderColor: palette.tooltipBorder,
-              color: palette.tooltipText,
-              borderRadius: '6px',
-              fontSize: '12px',
-            }}
+            contentStyle={getTooltipStyle(palette)}
             formatter={(value) => {
               if (value === null || value === undefined) {
                 return ['No data (Cost Explorer sync pending)', 'Daily AWS Spend'];
@@ -237,10 +229,10 @@ export function DailyCostTrendChart({
           <Line
             type="monotone"
             dataKey="spend"
-            stroke={palette.forest}
+            stroke={palette.teal}
             strokeWidth={2}
-            dot={{ r: 2.5, fill: palette.forest, strokeWidth: 0 }}
-            activeDot={{ r: 4.5, fill: palette.forest }}
+            dot={{ r: 2.25, fill: palette.teal, strokeWidth: 0 }}
+            activeDot={{ r: 4.5, fill: palette.teal }}
             connectNulls={false}
             isAnimationActive={false}
           />
@@ -283,14 +275,8 @@ export function ServiceComparisonChart({
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: 'rgba(36, 92, 70, 0.08)' }}
-            contentStyle={{
-              backgroundColor: palette.tooltipBg,
-              borderColor: palette.tooltipBorder,
-              color: palette.tooltipText,
-              borderRadius: '6px',
-              fontSize: '12px',
-            }}
+            cursor={{ fill: palette.cursor }}
+            contentStyle={getTooltipStyle(palette)}
             formatter={(value, name) => [
               formatCurrency(Number(value ?? 0)),
               name === 'currentUsd' ? 'Current Period' : 'Previous Period',
@@ -298,11 +284,11 @@ export function ServiceComparisonChart({
           />
           <Legend
             formatter={(value) => (value === 'currentUsd' ? 'Current Period' : 'Previous Period')}
-            wrapperStyle={{ fontSize: '11px' }}
+            wrapperStyle={{ fontSize: '11px', color: palette.axis }}
           />
           <Bar
             dataKey="currentUsd"
-            fill={palette.forest}
+            fill={palette.teal}
             radius={[0, 4, 4, 0]}
             barSize={12}
             isAnimationActive={false}
@@ -315,8 +301,8 @@ export function ServiceComparisonChart({
           />
           <Bar
             dataKey="previousUsd"
-            fill={palette.axis}
-            fillOpacity={0.45}
+            fill={palette.slate}
+            fillOpacity={0.55}
             radius={[0, 4, 4, 0]}
             barSize={10}
             isAnimationActive={false}
@@ -358,16 +344,10 @@ export function CostChangeWaterfallChart({
             axisLine={false}
             tickLine={false}
           />
-          <ReferenceLine y={0} stroke={palette.axis} strokeOpacity={0.5} />
+          <ReferenceLine y={0} stroke={palette.axis} strokeOpacity={0.45} />
           <Tooltip
-            cursor={{ fill: 'rgba(36, 92, 70, 0.08)' }}
-            contentStyle={{
-              backgroundColor: palette.tooltipBg,
-              borderColor: palette.tooltipBorder,
-              color: palette.tooltipText,
-              borderRadius: '6px',
-              fontSize: '12px',
-            }}
+            cursor={{ fill: palette.cursor }}
+            contentStyle={getTooltipStyle(palette)}
             formatter={(value) => {
               const num = Number(value ?? 0);
               const prefix = num > 0 ? '+' : num < 0 ? '-' : '';
@@ -377,7 +357,7 @@ export function CostChangeWaterfallChart({
               ];
             }}
           />
-          <Bar dataKey="deltaUsd" radius={[4, 4, 4, 4]} barSize={34} isAnimationActive={false}>
+          <Bar dataKey="deltaUsd" radius={[4, 4, 4, 4]} barSize={32} isAnimationActive={false}>
             {data.map((entry) => (
               <Cell
                 key={entry.service}
@@ -385,8 +365,8 @@ export function CostChangeWaterfallChart({
                   entry.deltaUsd > 0
                     ? palette.amber
                     : entry.deltaUsd < 0
-                    ? palette.forest
-                    : palette.axis
+                    ? palette.success
+                    : palette.slate
                 }
               />
             ))}
@@ -399,16 +379,37 @@ export function CostChangeWaterfallChart({
 
 export function UtilizationTrendChart({ data }: { data: UtilizationPoint[] }) {
   const palette = useChartPalette();
-  const maxCpu = Math.max(0, ...data.map((d) => d.cpuPercent ?? 0));
+  const cpuValues = data
+    .map((d) => d.cpuPercent)
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+
+  if (cpuValues.length === 0) {
+    return (
+      <div
+        className="flex h-[210px] w-full flex-col items-center justify-center rounded-md border border-dashed border-fs-border bg-fs-surface-subtle/50 px-4 text-center"
+        data-testid="chart-utilization-unavailable"
+      >
+        <p className="text-xs font-medium text-fs-ink">
+          CPU telemetry unavailable / not applicable
+        </p>
+        <p className="mt-1 max-w-sm text-[11px] text-fs-ink-muted leading-relaxed">
+          No CloudWatch CPU utilization series was collected for this resource.
+          Missing telemetry is shown as N/A and is never plotted as 0%.
+        </p>
+      </div>
+    );
+  }
+
+  const maxCpu = Math.max(...cpuValues);
   const yDomainMax = maxCpu < 20 ? 25 : 100;
 
   return (
     <div className="h-[210px] w-full" data-testid="chart-utilization">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 20, left: 0, bottom: 4 }}>
           <defs>
             <linearGradient id="cpuFillAmber" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={palette.amber} stopOpacity={0.25} />
+              <stop offset="5%" stopColor={palette.amber} stopOpacity={0.28} />
               <stop offset="95%" stopColor={palette.amber} stopOpacity={0} />
             </linearGradient>
           </defs>
@@ -428,18 +429,18 @@ export function UtilizationTrendChart({ data }: { data: UtilizationPoint[] }) {
             tickLine={false}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: palette.tooltipBg,
-              borderColor: palette.tooltipBorder,
-              color: palette.tooltipText,
-              borderRadius: '6px',
-              fontSize: '12px',
-            }}
-            formatter={(value) => [`${value ?? 0}%`, 'Avg CPU Utilization']}
+            contentStyle={getTooltipStyle(palette)}
+            formatter={(value) => [
+              typeof value === 'number' && Number.isFinite(value)
+                ? `${value}%`
+                : 'No data (telemetry unavailable)',
+              'Avg CPU Utilization',
+            ]}
           />
           <Area
             type="monotone"
             dataKey="cpuPercent"
+            connectNulls={false}
             stroke={palette.amber}
             strokeWidth={2}
             dot={{ r: 2.5, fill: palette.amber, strokeWidth: 0 }}
@@ -451,3 +452,4 @@ export function UtilizationTrendChart({ data }: { data: UtilizationPoint[] }) {
     </div>
   );
 }
+

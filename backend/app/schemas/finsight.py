@@ -306,3 +306,38 @@ class ReviewRemediationRequest(ContractModel):
     decision: RemediationApproval
 
 
+class AwsVerifyRequest(ContractModel):
+    regions: list[str] | None = Field(default=None, max_length=32)
+    probeServices: bool = False
+    includeCostExplorer: bool = False
+
+
+ConnectionCheckStatus = Literal["passed", "warning", "failed", "skipped"]
+ConnectionOverallStatus = Literal["verified", "degraded", "failed", "unconfigured"]
+
+
+class AwsConnectionCheckItem(ContractModel):
+    name: str
+    status: ConnectionCheckStatus
+    detail: str
+
+
+class AwsConnectionVerificationResponse(ContractModel):
+    status: ConnectionOverallStatus
+    roleArnConfigured: bool
+    roleArnValid: bool
+    externalIdConfigured: bool
+    accountIdMasked: str | None = None
+    accountIdentityMatched: bool
+    temporaryCredentialsAvailable: bool
+    credentialsExpireAt: UtcDatetime | None = None
+    primaryRegion: str
+    availableRegions: list[str] = Field(default_factory=list)
+    unavailableRegions: list[str] = Field(default_factory=list)
+    checks: list[AwsConnectionCheckItem] = Field(default_factory=list)
+    checkedAt: UtcDatetime
+    errorCode: str | None = None
+    summary: str
+
+
+

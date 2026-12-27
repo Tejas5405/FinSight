@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.core.security import get_current_user
 from app.models.tables import User
 from app.schemas.auth import AuthUser, LoginRequest, LoginResponse
@@ -12,6 +13,7 @@ router = APIRouter(prefix="/api", tags=["authentication"])
 
 
 @router.post("/auth/login", response_model=LoginResponse)
+@limiter.limit("20/minute")
 def login(
     request: Request,
     response: Response,

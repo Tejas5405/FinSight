@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { finSightApi, isMockApiMode } from '../api';
+import { apiModeError, finSightApi, isMockApiMode } from '../api';
 import type { AuthUser } from '../types';
 
 export type { AuthUser } from '../types';
@@ -8,8 +8,10 @@ export type { AuthUser } from '../types';
 interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
+  authError: string | null;
   isMockMode: boolean;
   isAuthenticated: boolean;
+  retryAuth: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: {
     fullName: string;
@@ -52,10 +54,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   // Cookie-based HTTP sessions hydrate via GET /api/me; never store JWTs in localStorage/sessionStorage.
   const [user, setUser] = React.useState<AuthUser | null>(() => readPersistedDemoUser());
-  const [isLoading, setIsLoading] = React.useState<boolean>(() => !isMockApiMode);
+  const [isLoading, setIsLoading] = React.useState<boolean>(() => !isMockApiMode && !apiModeError);
+  const [authError, setAuthError] = React.useState<string | null>(() => apiModeError);
+  const [authCheckNonce, setAuthCheckNonce] = React.useState(0);
+
+  const retryAuth = React.useCallback(() => {
+    if (apiModeError) {
+      setAuthError(apiModeError);
+      setIsLoading(false);
+      return;
+    }
+    setAuthError(null);
+    setIsLoading(true);
+    setAuthCheckNonce((n) => n + 1);
+  }, []);
 
   React.useEffect(() => {
     if (isMockApiMode) {
+      setIsLoading(false);
+      return;
+    }
+    if (apiModeError) {
+      setUser(null);
+      setAuthError(apiModeError);
       setIsLoading(false);
       return;
     }
@@ -66,10 +87,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const me = await finSightApi.me();
         if (!cancelled) {
           setUser(me);
+          setAuthError(null);
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setUser(null);
+          setAuthError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to verify session with the FinSight backend API.'
+          );
         }
       } finally {
         if (!cancelled) {
@@ -81,10 +108,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authCheckNonce]);
+
+  React.useEffect(() => {
+    if (isMockApiMode) return;
+    const onUnauthorized = () => {
+      setUser((prev) => {
+        if (!prev) return prev;
+        queryClient.clear();
+        return null;
+      });
+      setAuthError(null);
+    };
+    window.addEventListener('finsight:unauthorized', onUnauthorized);
+    return () => {
+      window.removeEventListener('finsight:unauthorized', onUnauthorized);
+    };
+  }, [queryClient]);
 
   const signIn = React.useCallback(
     async (email: string, password: string) => {
+      if (apiModeError) {
+        throw new Error(apiModeError);
+      }
       const cleanEmail = email.trim().toLowerCase();
       if (!cleanEmail.includes('@') || password.length < 8) {
         throw new Error('Enter a valid email address and password (minimum 8 characters).');
@@ -92,6 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!isMockApiMode) {
         const res = await finSightApi.login(cleanEmail, password);
+        setAuthError(null);
         setUser(res.user);
         queryClient.clear();
         return;
@@ -103,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage errors
       }
+      setAuthError(null);
       setUser(res.user);
       queryClient.clear();
     },
@@ -142,6 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage errors
       }
+      setAuthError(null);
       setUser(demoUser);
       queryClient.clear();
     },
@@ -157,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors
     }
+    setAuthError(null);
     setUser(DEMO_USER_PROFILE);
     queryClient.clear();
   }, [queryClient]);
@@ -174,6 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Proceed with local sign-out state cleanup
       }
     }
+    setAuthError(null);
     setUser(null);
     queryClient.clear();
   }, [queryClient]);
@@ -182,14 +233,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       isLoading,
+      authError,
       isMockMode: isMockApiMode,
       isAuthenticated: user !== null,
+      retryAuth,
       signIn,
       signUp,
       enterDemoMode,
       signOut,
     }),
-    [user, isLoading, signIn, signUp, enterDemoMode, signOut]
+    [user, isLoading, authError, retryAuth, signIn, signUp, enterDemoMode, signOut]
   );
 
   return React.createElement(AuthContext.Provider, { value }, children);

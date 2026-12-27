@@ -85,31 +85,36 @@ export function CostsPage() {
     [dailyRows]
   );
 
-  const prevTotal = data?.previous?.totalUsd ?? 0;
-  const periodDeltaPercent =
-    data && prevTotal > 0
-      ? Number((((data.totalUsd - prevTotal) / prevTotal) * 100).toFixed(1))
-      : 0;
+  const prevPeriod = data?.previous ?? null;
+  const prevTotal = prevPeriod?.totalUsd ?? null;
+  const periodDeltaPercent: number | null =
+    data && prevTotal !== null
+      ? prevTotal > 0
+        ? Number((((data.totalUsd - prevTotal) / prevTotal) * 100).toFixed(1))
+        : data.totalUsd === 0
+        ? 0
+        : null
+      : null;
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       <div className="min-w-0 flex-1 space-y-6">
         {/* Header & Controls */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD9CD] pb-4 dark:border-[#27322D]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-fs-border pb-4">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-[#171D19] dark:text-[#ECEAE2]">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-fs-ink">
               Costs
             </h1>
-            <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">
+            <p className="text-xs text-fs-ink-muted">
               Service-level AWS Cost Explorer summary · Daily spending line, period deltas, and service comparisons
             </p>
-            <p className="flex items-start gap-1.5 font-mono text-[11px] text-[#245C46] dark:text-[#C9E879]">
+            <p className="flex items-start gap-1.5 font-mono text-[11px] text-fs-teal-deep dark:text-fs-teal">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 {data
                   ? `Data period: ${data.periodStart} to ${data.periodEnd}`
                   : `Period: Last ${dateRange}`}{' '}
-                · Region scope: {region === 'all' ? 'All regions' : region} ·{' '}
+                · Account-wide total (Cost Explorer is not region-filtered) ·{' '}
                 {data?.dataFreshAt
                   ? `Fresh as of ${formatDateTime(data.dataFreshAt)}${data.isMockData ? ' (Demo dataset)' : ' (AWS Cost Explorer)'}`
                   : 'Cost Explorer dataset'}
@@ -141,19 +146,19 @@ export function CostsPage() {
         {/* Missing Data vs Zero Expenditure Clarification */}
         <div
           role="note"
-          className="flex items-start gap-2.5 rounded-lg border border-[#DDD9CD] bg-[#FFFFFF] px-4 py-3 text-xs text-[#525C55] dark:border-[#27322D] dark:bg-[#161D1A] dark:text-[#A2ACA5]"
+          className="flex items-start gap-2.5 rounded-lg border border-fs-border bg-fs-surface px-4 py-3 text-xs text-fs-ink-muted"
         >
-          <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#245C46] dark:text-[#C9E879]" />
+          <Info className="h-4 w-4 shrink-0 mt-0.5 text-fs-teal-deep dark:text-fs-teal" />
           <div className="space-y-1">
             <p>
               <strong>Billing Completeness Policy:</strong> Unfinalized Cost Explorer dates (marked{' '}
-              <span className="font-mono text-[#171D19] dark:text-[#ECEAE2]">No data</span>) are preserved as{' '}
-              <span className="font-mono text-[#171D19] dark:text-[#ECEAE2]">null</span> and never displayed as{' '}
-              <span className="font-mono text-[#171D19] dark:text-[#ECEAE2]">$0.00</span>. Services with confirmed zero spend display{' '}
-              <span className="font-mono text-[#171D19] dark:text-[#ECEAE2]">$0.00</span>. Service totals are not attributed to individual resources.
+              <span className="font-mono text-fs-ink">No data</span>) are preserved as{' '}
+              <span className="font-mono text-fs-ink">null</span> and never displayed as{' '}
+              <span className="font-mono text-fs-ink">$0.00</span>. Services with confirmed zero spend display{' '}
+              <span className="font-mono text-fs-ink">$0.00</span>. Service totals are not attributed to individual resources.
             </p>
             {missingDates.length > 0 && (
-              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#854D0E] dark:text-[#FBBF24]">
+              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-fs-warning">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 Missing Cost Explorer intervals (No data): {missingDates.join(', ')} — Pending CE Sync
               </p>
@@ -181,42 +186,64 @@ export function CostsPage() {
             {/* KPI Strip */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Card className="p-4">
-                <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">
+                <p className="text-xs text-fs-ink-muted">
                   Total Spending ({dateRange.toUpperCase()})
                 </p>
-                <p className="mt-1.5 font-mono text-2xl font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
+                <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
                   {formatCurrency(data.totalUsd)}
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
+                <p className="mt-1 font-mono text-[11px] text-fs-ink-muted">
                   {data.periodStart} to {data.periodEnd}
                 </p>
               </Card>
 
               <Card className="p-4">
-                <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">
+                <p className="text-xs text-fs-ink-muted">
                   Previous-Period Comparison
                 </p>
-                <p className="mt-1.5 font-mono text-2xl font-semibold text-[#854D0E] dark:text-[#FBBF24] tabular-nums">
-                  {periodDeltaPercent >= 0 ? '+' : ''}
-                  {periodDeltaPercent}%
-                </p>
-                <p className="mt-1 font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
-                  {data.totalUsd - prevTotal >= 0 ? '+' : '-'}
-                  {formatCurrency(Math.abs(data.totalUsd - prevTotal))} vs prior period
-                </p>
+                {prevTotal === null ? (
+                  <>
+                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink-muted tabular-nums">
+                      Unavailable
+                    </p>
+                    <p className="mt-1 text-[11px] text-fs-ink-muted">
+                      Prior period baseline missing
+                    </p>
+                  </>
+                ) : periodDeltaPercent === null ? (
+                  <>
+                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink-muted tabular-nums">
+                      N/A
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-fs-ink-muted tabular-nums">
+                      +{formatCurrency(data.totalUsd)} vs {formatCurrency(0)} prior baseline
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-warning tabular-nums">
+                      {periodDeltaPercent >= 0 ? '+' : ''}
+                      {periodDeltaPercent}%
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-fs-ink-muted tabular-nums">
+                      {data.totalUsd - prevTotal >= 0 ? '+' : '-'}
+                      {formatCurrency(Math.abs(data.totalUsd - prevTotal))} vs prior period
+                    </p>
+                  </>
+                )}
               </Card>
 
               <Card className="p-4">
-                <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">
+                <p className="text-xs text-fs-ink-muted">
                   Previous Period Total
                 </p>
-                <p className="mt-1.5 font-mono text-2xl font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
-                  {formatCurrency(prevTotal)}
+                <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
+                  {prevTotal !== null ? formatCurrency(prevTotal) : '—'}
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
-                  {data.previous
-                    ? `${data.previous.periodStart} to ${data.previous.periodEnd}`
-                    : 'Completed comparison window'}
+                <p className="mt-1 font-mono text-[11px] text-fs-ink-muted">
+                  {prevPeriod
+                    ? `${prevPeriod.periodStart} to ${prevPeriod.periodEnd}`
+                    : 'Comparison baseline unavailable'}
                 </p>
               </Card>
             </section>
@@ -277,7 +304,7 @@ export function CostsPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#DDD9CD] bg-[#FAF9F5] text-[11px] font-semibold text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5]">
+                      <tr className="border-b border-fs-border bg-fs-surface-subtle/65 text-[11px] font-semibold text-fs-ink-muted">
                         <th className="px-4 py-2.5">AWS Service</th>
                         <th className="px-4 py-2.5 text-right">Current Period</th>
                         <th className="px-4 py-2.5 text-right">Previous Period</th>
@@ -285,7 +312,7 @@ export function CostsPage() {
                         <th className="px-4 py-2.5 text-right">Share</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EAE6DA] dark:divide-[#27322D]">
+                    <tbody className="divide-y divide-fs-border-subtle">
                       {data.byService.map((svc) => {
                         const isSelected = activeServiceSummary?.service === svc.service;
                         const isZeroConfirmed = svc.usd === 0;
@@ -295,11 +322,11 @@ export function CostsPage() {
                             onClick={() => setSelectedService(svc.service)}
                             className={`cursor-pointer transition-colors ${
                               isSelected
-                                ? 'bg-[#C9E879]/30 dark:bg-[#245C46]/25'
-                                : 'hover:bg-[#FAF9F5] dark:hover:bg-[#1D2723]'
+                                ? 'bg-fs-teal-soft'
+                                : 'hover:bg-fs-surface-subtle/50'
                             }`}
                           >
-                            <td className="px-4 py-3 font-medium text-[#171D19] dark:text-[#ECEAE2]">
+                            <td className="px-4 py-3 font-medium text-fs-ink">
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -311,30 +338,30 @@ export function CostsPage() {
                                 {svc.service}
                               </button>
                             </td>
-                            <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#171D19] dark:text-[#ECEAE2]">
+                            <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-fs-ink">
                               {formatCurrency(svc.usd)}
                               {isZeroConfirmed && (
-                                <span className="ml-1.5 text-[10px] font-normal text-[#525C55] dark:text-[#A2ACA5]">
+                                <span className="ml-1.5 text-[10px] font-normal text-fs-ink-muted">
                                   (Confirmed $0)
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono tabular-nums text-[#525C55] dark:text-[#A2ACA5]">
+                            <td className="px-4 py-3 text-right font-mono tabular-nums text-fs-ink-muted">
                               {formatCurrency(svc.previousUsd)}
                             </td>
                             <td
                               className={`px-4 py-3 text-right font-mono tabular-nums ${
                                 svc.changePercent > 0
-                                  ? 'text-[#854D0E] dark:text-[#FBBF24]'
+                                  ? 'text-fs-warning'
                                   : svc.changePercent < 0
-                                  ? 'text-[#245C46] dark:text-[#6EE7B7]'
-                                  : 'text-[#525C55] dark:text-[#A2ACA5]'
+                                  ? 'text-fs-teal-deep dark:text-fs-teal'
+                                  : 'text-fs-ink-muted'
                               }`}
                             >
                               {svc.changePercent > 0 ? '+' : ''}
                               {svc.changePercent}%
                             </td>
-                            <td className="px-4 py-3 text-right font-mono tabular-nums text-[#525C55] dark:text-[#A2ACA5]">
+                            <td className="px-4 py-3 text-right font-mono tabular-nums text-fs-ink-muted">
                               {svc.sharePercent}%
                             </td>
                           </tr>
@@ -357,22 +384,22 @@ export function CostsPage() {
                 <CardContent className="space-y-4 text-xs">
                   {activeServiceSummary ? (
                     <>
-                      <dl className="grid grid-cols-2 gap-3 rounded-md border border-[#EAE6DA] bg-[#FAF9F5] p-3.5 dark:border-[#27322D] dark:bg-[#121815]">
+                      <dl className="grid grid-cols-2 gap-3 rounded-md border border-fs-border-subtle bg-fs-surface-subtle/60 p-3.5">
                         <div>
-                          <dt className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">Current Period</dt>
-                          <dd className="mt-0.5 font-mono text-base font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
+                          <dt className="text-[11px] text-fs-ink-muted">Current Period</dt>
+                          <dd className="mt-0.5 font-mono text-base font-semibold text-fs-ink tabular-nums">
                             {formatCurrency(activeServiceSummary.usd)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">Previous Period</dt>
-                          <dd className="mt-0.5 font-mono text-base font-semibold text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
+                          <dt className="text-[11px] text-fs-ink-muted">Previous Period</dt>
+                          <dd className="mt-0.5 font-mono text-base font-semibold text-fs-ink-muted tabular-nums">
                             {formatCurrency(activeServiceSummary.previousUsd)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">Period Delta</dt>
-                          <dd className="mt-0.5 font-mono font-semibold text-[#854D0E] dark:text-[#FBBF24] tabular-nums">
+                          <dt className="text-[11px] text-fs-ink-muted">Period Delta</dt>
+                          <dd className="mt-0.5 font-mono font-semibold text-fs-warning tabular-nums">
                             {activeServiceSummary.usd - activeServiceSummary.previousUsd >= 0 ? '+' : '-'}
                             {formatCurrency(
                               Math.abs(activeServiceSummary.usd - activeServiceSummary.previousUsd)
@@ -382,28 +409,47 @@ export function CostsPage() {
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">Share of Spend</dt>
-                          <dd className="mt-0.5 font-mono font-semibold text-[#245C46] dark:text-[#C9E879] tabular-nums">
+                          <dt className="text-[11px] text-fs-ink-muted">Share of Spend</dt>
+                          <dd className="mt-0.5 font-mono font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
                             {activeServiceSummary.sharePercent}%
                           </dd>
                         </div>
                       </dl>
 
-                      <p className="text-[#525C55] dark:text-[#A2ACA5] leading-relaxed">
+                      <p className="text-fs-ink-muted leading-relaxed">
                         {activeServiceSummary.usd === 0
                           ? `Confirmed $0.00 spend for ${activeServiceSummary.service} during ${data.periodStart} to ${data.periodEnd}.`
                           : `Cost Explorer totals for ${activeServiceSummary.service} represent service-level unblended charges. FinSight evaluates individual resource waste separately through deterministic Findings.`}
                       </p>
 
-                      {activeServiceSummary.usd > 0 && (
-                        <Link
-                          to="/app/findings"
-                          className="inline-flex items-center gap-1 font-medium text-[#245C46] hover:underline dark:text-[#C9E879]"
-                        >
-                          <span>Inspect Findings for optimization opportunities</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      )}
+                      {activeServiceSummary.usd > 0 && (() => {
+                        const rawSvc = activeServiceSummary.service.toUpperCase();
+                        const mappedService = rawSvc.includes('EC2')
+                          ? 'EC2'
+                          : rawSvc.includes('RDS')
+                          ? 'RDS'
+                          : rawSvc.includes('EBS')
+                          ? 'EBS'
+                          : rawSvc.includes('VPC') || rawSvc.includes('EIP')
+                          ? 'EIP'
+                          : rawSvc.includes('S3')
+                          ? 'S3'
+                          : '';
+                        const targetUrl = mappedService
+                          ? `/app/findings?service=${encodeURIComponent(mappedService)}`
+                          : '/app/findings';
+                        return (
+                          <Link
+                            to={targetUrl}
+                            className="inline-flex items-center gap-1 font-medium text-fs-teal-deep hover:underline dark:text-fs-teal"
+                          >
+                            <span>
+                              Inspect {mappedService ? `${mappedService} ` : ''}Findings for optimization opportunities
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        );
+                      })()}
                     </>
                   ) : null}
                 </CardContent>

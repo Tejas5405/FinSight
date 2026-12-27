@@ -46,13 +46,14 @@ jobs:
           cache: "npm"
 
       - name: Install frontend dependencies
-        run: npm ci
+        # --legacy-peer-deps works around openapi-typescript@7.13.0 declaring peer typescript@^5.x while the repo uses TypeScript 7.x; package-lock.json includes recharts' react-is peer.
+        run: npm ci --legacy-peer-deps
 
       - name: TypeScript type check
         run: npm run lint
 
       - name: Run frontend unit and API contract tests
-        run: npx tsx --test src/lib/savings.test.ts src/api/http.test.ts
+        run: npx tsx --test src/lib/savings.test.ts src/api/http.test.ts src/api/mock.test.ts src/api/mode.test.ts
 
       - name: Build production bundle
         run: npm run build

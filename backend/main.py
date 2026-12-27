@@ -1,16 +1,17 @@
 from contextlib import asynccontextmanager
+import re
 import time
+from urllib.parse import urlsplit
 import uuid
 from collections.abc import AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
-from slowapi.util import get_remote_address
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -19,10 +20,11 @@ from app.api.routes import ai, auth, costs, findings, overview, remediation, rul
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.logging import get_structured_logger
-from app.schemas.common import ErrorResponse, HealthResponse
+from app.core.rate_limit import limiter
+from app.schemas.common import ErrorResponse, HealthResponse, ReadinessResponse
 
 logger = get_structured_logger("finsight.api")
-limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
+REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 STATUS_TO_CODE: dict[int, str] = {
     400: "BAD_REQUEST",
@@ -55,23 +57,58 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
         version="0.1.0",
-        description="FinSight Cloud FinOps Backend (Phase 1 Foundation)",
+        description="FinSight Read-Only AWS Cloud FinOps API (Phases 1–4: Discovery, Deterministic Pricing, Cost Explorer, AI Guardrails & Human-Reviewed Remediation)",
         lifespan=lifespan,
     )
 
     application.state.limiter = limiter
+    if settings.trusted_host_list:
+        application.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_host_list)
     application.add_middleware(SlowAPIMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Requested-With"],
+        expose_headers=["X-Request-ID"],
     )
 
     @application.middleware("http")
+    async def csrf_origin_check(request: Request, call_next):  # type: ignore[no-untyped-def]
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            has_cookie = settings.cookie_name in request.cookies
+            has_bearer = request.headers.get("authorization", "").lower().startswith("bearer ")
+            if has_cookie and not has_bearer:
+                allowed = {o.rstrip("/") for o in settings.cors_origin_list}
+                origin = request.headers.get("origin")
+                referer = request.headers.get("referer")
+                candidate_origin: str | None = None
+                if origin:
+                    candidate_origin = origin.rstrip("/")
+                elif referer:
+                    parts = urlsplit(referer)
+                    if parts.scheme and parts.netloc:
+                        candidate_origin = f"{parts.scheme}://{parts.netloc}".rstrip("/")
+                    else:
+                        candidate_origin = ""
+                if candidate_origin is not None and candidate_origin not in allowed:
+                    body = ErrorResponse(
+                        detail="Cross-origin request rejected by CSRF protection.",
+                        code="FORBIDDEN",
+                        where=request.url.path,
+                        retryable=False,
+                    )
+                    return JSONResponse(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        content=body.model_dump(),
+                    )
+        return await call_next(request)
+
+    @application.middleware("http")
     async def structured_request_logging(request: Request, call_next):  # type: ignore[no-untyped-def]
-        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        raw_req_id = request.headers.get("X-Request-ID", "")
+        request_id = raw_req_id if REQUEST_ID_RE.match(raw_req_id) else uuid.uuid4().hex[:12]
         start = time.perf_counter()
         response = await call_next(request)
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
@@ -80,6 +117,8 @@ def create_app() -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if get_settings().app_env == "production":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         logger.info(
             "HTTP request completed",
             extra={
@@ -175,6 +214,38 @@ def create_app() -> FastAPI:
                 service="finsight-backend",
                 environment=cfg.app_env,
                 database="error",
+            )
+            return JSONResponse(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                content=payload.model_dump(),
+            )
+
+    @application.get("/health/ready", response_model=ReadinessResponse, tags=["health"])
+    def readiness_check(db: Session = Depends(get_db)) -> JSONResponse:
+        cfg = get_settings()
+        aws_configured = bool(cfg.aws_role_arn.strip())
+        ai_key_configured = bool(cfg.ai_api_key.strip()) and "change_me" not in cfg.ai_api_key.lower()
+        try:
+            db.execute(text("SELECT 1"))
+            payload = ReadinessResponse(
+                status="ready",
+                service="finsight-backend",
+                environment=cfg.app_env,
+                database="connected",
+                awsRoleConfigured=aws_configured,
+                aiProviderMode=cfg.ai_provider,
+                aiKeyConfigured=ai_key_configured,
+            )
+            return JSONResponse(status_code=status.HTTP_200_OK, content=payload.model_dump())
+        except SQLAlchemyError:
+            payload = ReadinessResponse(
+                status="degraded",
+                service="finsight-backend",
+                environment=cfg.app_env,
+                database="error",
+                awsRoleConfigured=aws_configured,
+                aiProviderMode=cfg.ai_provider,
+                aiKeyConfigured=ai_key_configured,
             )
             return JSONResponse(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

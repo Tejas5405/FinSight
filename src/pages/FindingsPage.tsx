@@ -102,6 +102,32 @@ const DEFAULT_PRESETS: SavedFilterPreset[] = [
   },
 ];
 
+const CUSTOM_PRESETS_STORAGE_KEY = 'finsight.findings.presets.v1';
+const VALID_SERVICES = new Set<string>(['EC2', 'EBS', 'RDS', 'EIP', 'S3']);
+
+function parseServiceParam(raw: string | null): AwsService | 'all' {
+  if (!raw) return 'all';
+  const normalized = raw.trim().toUpperCase();
+  if (VALID_SERVICES.has(normalized)) return normalized as AwsService;
+  return 'all';
+}
+
+function loadSavedPresets(): SavedFilterPreset[] {
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_PRESETS_STORAGE_KEY);
+    if (!raw) return DEFAULT_PRESETS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DEFAULT_PRESETS;
+    const custom = parsed.filter(
+      (p): p is SavedFilterPreset =>
+        p && typeof p.id === 'string' && typeof p.label === 'string' && !DEFAULT_PRESETS.some((d) => d.id === p.id)
+    );
+    return [...DEFAULT_PRESETS, ...custom];
+  } catch {
+    return DEFAULT_PRESETS;
+  }
+}
+
 export function FindingsPage() {
   const { accountId, region, setRegion } = useAccount();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -109,7 +135,9 @@ export function FindingsPage() {
 
   const [search, setSearch] = React.useState(searchParams.get('q') ?? '');
   const [severity, setSeverity] = React.useState<Severity | 'all'>('all');
-  const [service, setService] = React.useState<AwsService | 'all'>('all');
+  const [service, setService] = React.useState<AwsService | 'all'>(() =>
+    parseServiceParam(searchParams.get('service'))
+  );
   const [status, setStatus] = React.useState<FindingStatus | 'all'>('all');
   const [ruleId, setRuleId] = React.useState<RuleId | 'all'>('all');
 
@@ -117,15 +145,17 @@ export function FindingsPage() {
   const [sortDirection, setSortDirection] = React.useState<SortDirection>('desc');
   const [page, setPage] = React.useState(1);
 
-  const [presets, setPresets] = React.useState<SavedFilterPreset[]>(DEFAULT_PRESETS);
+  const [presets, setPresets] = React.useState<SavedFilterPreset[]>(() => loadSavedPresets());
   const [activePresetId, setActivePresetId] = React.useState<string>('preset-all');
   const [newPresetName, setNewPresetName] = React.useState('');
 
   const updateStatus = useUpdateFindingStatusMutation();
 
   React.useEffect(() => {
-    const q = searchParams.get('q') ?? '';
-    setSearch(q);
+    const q = searchParams.get('q');
+    const svc = searchParams.get('service');
+    if (q !== null) setSearch(q);
+    if (svc !== null) setService(parseServiceParam(svc));
   }, [searchParams]);
 
   const { data: pagedResult, isLoading, isError, error, refetch } = useFindingsQuery({
@@ -218,7 +248,16 @@ export function FindingsPage() {
       status,
       ruleId,
     };
-    setPresets((prev) => [...prev, created]);
+    setPresets((prev) => {
+      const next = [...prev, created];
+      try {
+        const customOnly = next.filter((p) => !DEFAULT_PRESETS.some((d) => d.id === p.id));
+        window.localStorage.setItem(CUSTOM_PRESETS_STORAGE_KEY, JSON.stringify(customOnly));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
     setActivePresetId(id);
     setNewPresetName('');
   };
@@ -235,9 +274,9 @@ export function FindingsPage() {
   const renderSortIcon = (key: FindingSortField) => {
     if (sortField !== key) return <ArrowUpDown className="h-3 w-3 opacity-45" />;
     return sortDirection === 'asc' ? (
-      <ArrowUp className="h-3 w-3 text-[#245C46] dark:text-[#C9E879]" />
+      <ArrowUp className="h-3 w-3 text-fs-teal-deep dark:text-fs-teal" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-[#245C46] dark:text-[#C9E879]" />
+      <ArrowDown className="h-3 w-3 text-fs-teal-deep dark:text-fs-teal" />
     );
   };
 
@@ -248,14 +287,14 @@ export function FindingsPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD9CD] pb-4 dark:border-[#27322D]">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-fs-border pb-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-[#171D19] dark:text-[#ECEAE2]">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-fs-ink">
             Findings
           </h1>
-          <p className="mt-1 text-xs text-[#525C55] dark:text-[#A2ACA5]">
+          <p className="mt-1 text-xs text-fs-ink-muted">
             {totalMatching} matching records ·{' '}
-            <span className="font-mono font-semibold text-[#245C46] dark:text-[#6EE7B7] tabular-nums">
+            <span className="font-mono font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
               {formatCurrency(totalFilteredSavings)}/mo
             </span>{' '}
             estimated open/accepted savings (not realized)
@@ -272,9 +311,9 @@ export function FindingsPage() {
       {/* Saved Filter Views Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#525C55] dark:text-[#A2ACA5]">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-fs-ink-muted">
             <Bookmark className="h-3.5 w-3.5" />
-            Saved views:
+            Saved views (browser-local):
           </span>
           {presets.map((preset) => {
             const active = activePresetId === preset.id;
@@ -285,8 +324,8 @@ export function FindingsPage() {
                 onClick={() => applyPreset(preset)}
                 className={`h-8 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'border-[#245C46] bg-[#245C46] text-white dark:border-[#3B8E6C] dark:bg-[#3B8E6C] dark:text-[#0F1412]'
-                    : 'border-[#DDD9CD] bg-[#FFFFFF] text-[#171D19] hover:bg-[#ECE9DF] dark:border-[#27322D] dark:bg-[#161D1A] dark:text-[#ECEAE2] dark:hover:bg-[#1D2723]'
+                    ? 'border-fs-teal-deep bg-fs-teal-deep text-white dark:text-[#0B1220]'
+                    : 'border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle'
                 }`}
               >
                 {preset.label}
@@ -313,7 +352,7 @@ export function FindingsPage() {
       <Card className="p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-7">
           <div className="relative sm:col-span-2 xl:col-span-2">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525C55]" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fs-ink-muted" />
             <Input
               aria-label="Filter findings by text or resource ID"
               placeholder="Search finding, resource ID, or name..."
@@ -448,7 +487,7 @@ export function FindingsPage() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#DDD9CD] bg-[#FAF9F5] text-[11px] font-semibold text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5]">
+                <tr className="border-b border-fs-border bg-fs-surface-subtle/65 text-[11px] font-semibold text-fs-ink-muted">
                   <th className="px-3 py-3">Finding</th>
                   <th className="px-2.5 py-3 whitespace-nowrap">Service</th>
                   <th className="px-2.5 py-3 whitespace-nowrap">Resource ID</th>
@@ -457,7 +496,7 @@ export function FindingsPage() {
                     <button
                       type="button"
                       onClick={() => handleSort('severity')}
-                      className="inline-flex items-center gap-1 hover:text-[#171D19] dark:hover:text-[#ECEAE2] cursor-pointer"
+                      className="inline-flex items-center gap-1 hover:text-fs-ink cursor-pointer"
                     >
                       <span>Severity</span>
                       {renderSortIcon('severity')}
@@ -467,7 +506,7 @@ export function FindingsPage() {
                     <button
                       type="button"
                       onClick={() => handleSort('savings')}
-                      className="inline-flex items-center justify-end gap-1 hover:text-[#171D19] dark:hover:text-[#ECEAE2] cursor-pointer"
+                      className="inline-flex items-center justify-end gap-1 hover:text-fs-ink cursor-pointer"
                     >
                       <span>Est. Savings (Not Realized)</span>
                       {renderSortIcon('savings')}
@@ -478,7 +517,7 @@ export function FindingsPage() {
                     <button
                       type="button"
                       onClick={() => handleSort('detectedAt')}
-                      className="inline-flex items-center justify-end gap-1 hover:text-[#171D19] dark:hover:text-[#ECEAE2] cursor-pointer"
+                      className="inline-flex items-center justify-end gap-1 hover:text-fs-ink cursor-pointer"
                     >
                       <span>Detected</span>
                       {renderSortIcon('detectedAt')}
@@ -486,32 +525,32 @@ export function FindingsPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAE6DA] dark:divide-[#27322D]">
+              <tbody className="divide-y divide-fs-border-subtle">
                 {pagedItems.map((finding) => (
                   <tr
                     key={finding.id}
                     onClick={() => navigate(`/app/findings/${finding.id}`)}
-                    className="align-top transition-colors hover:bg-[#FAF9F5] dark:hover:bg-[#1D2723] cursor-pointer"
+                    className="align-top transition-colors hover:bg-fs-surface-subtle/50 cursor-pointer"
                   >
                     <td className="px-3 py-2.5 max-w-[235px]">
                       <Link
                         to={`/app/findings/${finding.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="block font-medium text-[#171D19] hover:text-[#245C46] hover:underline dark:text-[#ECEAE2] dark:hover:text-[#C9E879] line-clamp-1"
+                        className="block font-medium text-fs-ink hover:text-fs-teal-deep hover:underline dark:hover:text-fs-teal line-clamp-1"
                       >
                         {finding.title}
                       </Link>
-                      <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5] truncate">
+                      <p className="text-[11px] text-fs-ink-muted truncate">
                         {finding.ruleName} · {finding.resourceName ?? finding.resourceType}
                       </p>
                     </td>
-                    <td className="px-2.5 py-2.5 whitespace-nowrap text-[#171D19] dark:text-[#ECEAE2]">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap text-fs-ink">
                       {finding.awsService}
                     </td>
-                    <td className="px-2.5 py-2.5 whitespace-nowrap font-mono text-[11px] text-[#171D19] dark:text-[#ECEAE2]">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap font-mono text-[11px] text-fs-ink">
                       {finding.resourceId}
                     </td>
-                    <td className="px-2.5 py-2.5 whitespace-nowrap font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap font-mono text-[11px] text-fs-ink-muted">
                       {finding.region}
                     </td>
                     <td className="px-2.5 py-2.5 whitespace-nowrap">
@@ -529,7 +568,9 @@ export function FindingsPage() {
                         onValueChange={(val) =>
                           updateStatus.mutate({ id: finding.id, status: val as FindingStatus })
                         }
-                        disabled={updateStatus.isPending}
+                        disabled={
+                          updateStatus.isPending && updateStatus.variables?.id === finding.id
+                        }
                       >
                         <SelectTrigger
                           aria-label={`Change status for ${finding.resourceId}`}
@@ -545,7 +586,7 @@ export function FindingsPage() {
                         </SelectContent>
                       </Select>
                     </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-right text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
+                    <td className="px-3 py-2.5 whitespace-nowrap text-right text-fs-ink-muted tabular-nums">
                       {formatDateShort(finding.detectedAt)}
                     </td>
                   </tr>
@@ -555,7 +596,7 @@ export function FindingsPage() {
           </div>
 
           {/* Pagination */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DDD9CD] px-4 py-3 text-xs text-[#525C55] dark:border-[#27322D] dark:text-[#A2ACA5]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-fs-border px-4 py-3 text-xs text-fs-ink-muted">
             <span className="tabular-nums">
               Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, totalMatching)} of{' '}
               {totalMatching} findings

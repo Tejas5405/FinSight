@@ -45,6 +45,11 @@ export function FindingDetailPage() {
   const explainFinding = useExplainFindingMutation();
   const [assistantOpen, setAssistantOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    explainFinding.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   const activeExplanation = explainFinding.data ?? finding?.explanation;
 
   if (isLoading) {
@@ -88,7 +93,7 @@ export function FindingDetailPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Link
             to="/app/findings"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525C55] hover:text-[#171D19] dark:text-[#A2ACA5] dark:hover:text-[#ECEAE2]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-fs-ink-muted hover:text-fs-ink transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Findings</span>
@@ -140,31 +145,31 @@ export function FindingDetailPage() {
             <div className="space-y-2 max-w-3xl">
               <div className="flex flex-wrap items-center gap-3">
                 <SeverityLabel severity={finding.severity} />
-                <span aria-hidden="true" className="text-[#9CA39E]">·</span>
+                <span aria-hidden="true" className="text-fs-ink-muted/60">·</span>
                 <StatusLabel status={finding.status} />
-                <span aria-hidden="true" className="text-[#9CA39E]">·</span>
+                <span aria-hidden="true" className="text-fs-ink-muted/60">·</span>
                 <ConfidenceLabel confidence={finding.savings.confidence} />
-                <span aria-hidden="true" className="text-[#9CA39E]">·</span>
-                <span className="font-mono text-xs text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
+                <span aria-hidden="true" className="text-fs-ink-muted/60">·</span>
+                <span className="font-mono text-xs text-fs-ink-muted tabular-nums">
                   Detected {formatDateTime(finding.detectedAt)}
                 </span>
               </div>
-              <h1 className="font-display text-xl font-semibold tracking-tight text-[#171D19] dark:text-[#ECEAE2]">
+              <h1 className="font-display text-xl font-semibold tracking-tight text-fs-ink">
                 {finding.title}
               </h1>
-              <p className="font-mono text-xs text-[#525C55] dark:text-[#A2ACA5]">
+              <p className="font-mono text-xs text-fs-ink-muted">
                 Finding ID: {finding.id} · Scan: {finding.scanId} · Service: {finding.awsService} · Region: {finding.region}
               </p>
             </div>
 
-            <div className="flex flex-col items-start lg:items-end shrink-0 border-t border-[#EAE6DA] pt-3 lg:border-t-0 lg:pt-0 dark:border-[#27322D]">
-              <span className="text-xs text-[#525C55] dark:text-[#A2ACA5]">
+            <div className="flex flex-col items-start lg:items-end shrink-0 border-t border-fs-border-subtle pt-3 lg:border-t-0 lg:pt-0">
+              <span className="text-xs text-fs-ink-muted">
                 Potential Monthly Savings (Estimated)
               </span>
-              <span className="font-mono text-2xl font-semibold text-[#245C46] dark:text-[#C9E879] tabular-nums">
+              <span className="font-mono text-2xl font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
                 {formatCurrency(finding.savings.monthlyUsd)}/mo
               </span>
-              <span className="font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
+              <span className="font-mono text-[11px] text-fs-ink-muted tabular-nums">
                 Current spend: {formatCurrency(finding.currentMonthlyCost)}/mo · Estimated, not realized
               </span>
             </div>
@@ -181,38 +186,38 @@ export function FindingDetailPage() {
             <CardContent className="space-y-3 text-xs">
               <dl className="grid grid-cols-2 gap-y-2.5 gap-x-4">
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">AWS Service</dt>
-                  <dd className="mt-0.5 font-medium text-[#171D19] dark:text-[#ECEAE2]">{finding.awsService}</dd>
+                  <dt className="text-fs-ink-muted">AWS Service</dt>
+                  <dd className="mt-0.5 font-medium text-fs-ink">{finding.awsService}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Resource ID</dt>
-                  <dd className="mt-0.5 font-mono text-[#171D19] dark:text-[#ECEAE2] break-all">{finding.resourceId}</dd>
+                  <dt className="text-fs-ink-muted">Resource ID</dt>
+                  <dd className="mt-0.5 font-mono text-fs-ink break-all">{finding.resourceId}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Resource Name</dt>
-                  <dd className="mt-0.5 font-medium text-[#171D19] dark:text-[#ECEAE2]">
+                  <dt className="text-fs-ink-muted">Resource Name</dt>
+                  <dd className="mt-0.5 font-medium text-fs-ink">
                     {finding.resourceName ?? '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Configuration</dt>
-                  <dd className="mt-0.5 font-mono text-[#171D19] dark:text-[#ECEAE2]">{finding.resourceType}</dd>
+                  <dt className="text-fs-ink-muted">Configuration</dt>
+                  <dd className="mt-0.5 font-mono text-fs-ink">{finding.resourceType}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Region</dt>
-                  <dd className="mt-0.5 font-mono text-[#171D19] dark:text-[#ECEAE2]">{finding.region}</dd>
+                  <dt className="text-fs-ink-muted">Region</dt>
+                  <dd className="mt-0.5 font-mono text-fs-ink">{finding.region}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Pricing Retrieved</dt>
-                  <dd className="mt-0.5 font-mono tabular-nums text-[#171D19] dark:text-[#ECEAE2]">
+                  <dt className="text-fs-ink-muted">Pricing Retrieved</dt>
+                  <dd className="mt-0.5 font-mono tabular-nums text-fs-ink">
                     {formatDateTime(finding.savings.priceRetrievedAt)}
                   </dd>
                 </div>
               </dl>
               {tagEntries.length > 0 && (
-                <div className="border-t border-[#EAE6DA] pt-3 dark:border-[#27322D]">
-                  <p className="mb-1.5 text-[11px] font-medium text-[#525C55] dark:text-[#A2ACA5]">Resource Tags</p>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-[#171D19] dark:text-[#ECEAE2]">
+                <div className="border-t border-fs-border-subtle pt-3">
+                  <p className="mb-1.5 text-[11px] font-medium text-fs-ink-muted">Resource Tags</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-fs-ink">
                     {tagEntries.map(([k, v]) => (
                       <span key={k}>
                         {k}={v}
@@ -232,23 +237,23 @@ export function FindingDetailPage() {
             <CardContent className="space-y-3 text-xs">
               <dl className="grid grid-cols-1 gap-y-2.5 sm:grid-cols-2 sm:gap-x-4">
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Rule Name</dt>
-                  <dd className="mt-0.5 font-semibold text-[#171D19] dark:text-[#ECEAE2]">{finding.ruleName}</dd>
+                  <dt className="text-fs-ink-muted">Rule Name</dt>
+                  <dd className="mt-0.5 font-semibold text-fs-ink">{finding.ruleName}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Rule Identifier</dt>
-                  <dd className="mt-0.5 font-mono text-[#245C46] dark:text-[#C9E879]">{finding.ruleId}</dd>
+                  <dt className="text-fs-ink-muted">Rule Identifier</dt>
+                  <dd className="mt-0.5 font-mono text-fs-teal-deep dark:text-fs-teal">{finding.ruleId}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Assigned Severity</dt>
+                  <dt className="text-fs-ink-muted">Assigned Severity</dt>
                   <dd className="mt-1"><SeverityLabel severity={finding.severity} /></dd>
                 </div>
                 <div>
-                  <dt className="text-[#525C55] dark:text-[#A2ACA5]">Evidence Confidence</dt>
+                  <dt className="text-fs-ink-muted">Evidence Confidence</dt>
                   <dd className="mt-1"><ConfidenceLabel confidence={finding.savings.confidence} /></dd>
                 </div>
               </dl>
-              <div className="rounded border border-[#EAE6DA] bg-[#FAF9F5] p-3 text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5]">
+              <div className="rounded-md border border-fs-border-subtle bg-fs-surface-subtle/60 p-3 text-fs-ink-muted">
                 Detection relies exclusively on AWS API resource metadata and CloudWatch telemetry windows. No AI judgment was used to trigger this rule.
               </div>
             </CardContent>
@@ -265,29 +270,29 @@ export function FindingDetailPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#DDD9CD] bg-[#FAF9F5] text-[11px] font-semibold text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5]">
+                  <tr className="border-b border-fs-border bg-fs-surface-subtle/65 text-[11px] font-semibold text-fs-ink-muted">
                     <th className="px-4 py-2.5">Metric</th>
                     <th className="px-4 py-2.5">Observed Value</th>
                     <th className="px-4 py-2.5">Threshold</th>
                     <th className="px-4 py-2.5">Observed At</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EAE6DA] dark:divide-[#27322D]">
+                <tbody className="divide-y divide-fs-border-subtle">
                   {finding.evidence.map((ev) => (
                     <tr key={ev.metric}>
-                      <td className="px-4 py-2.5 font-medium text-[#171D19] dark:text-[#ECEAE2]">
+                      <td className="px-4 py-2.5 font-medium text-fs-ink">
                         {ev.metric}
-                        <span className="block text-[10px] font-normal text-[#525C55] dark:text-[#A2ACA5]">
+                        <span className="block text-[10px] font-normal text-fs-ink-muted">
                           {ev.window ?? 'Point-in-time'} · {ev.source ?? 'AWS API'}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
+                      <td className="px-4 py-2.5 font-mono text-fs-ink tabular-nums">
                         {ev.value}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[#525C55] dark:text-[#A2ACA5]">
+                      <td className="px-4 py-2.5 font-mono text-fs-ink-muted">
                         {ev.threshold ?? '—'}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums whitespace-nowrap">
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-fs-ink-muted tabular-nums whitespace-nowrap">
                         {formatDateTime(ev.observedAt)}
                       </td>
                     </tr>
@@ -371,19 +376,19 @@ export function FindingDetailPage() {
             {activeExplanation && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-xs leading-relaxed">
                 <div className="space-y-1.5">
-                  <h4 className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">Plain-Language Summary</h4>
-                  <p className="text-[#525C55] dark:text-[#A2ACA5]">{activeExplanation.text}</p>
+                  <h4 className="font-semibold text-fs-ink">Plain-Language Summary</h4>
+                  <p className="text-fs-ink-muted">{activeExplanation.text}</p>
                 </div>
                 {activeExplanation.whyDetected && (
                   <div className="space-y-1.5">
-                    <h4 className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">Detection Rationale</h4>
-                    <p className="text-[#525C55] dark:text-[#A2ACA5]">{activeExplanation.whyDetected}</p>
+                    <h4 className="font-semibold text-fs-ink">Detection Rationale</h4>
+                    <p className="text-fs-ink-muted">{activeExplanation.whyDetected}</p>
                   </div>
                 )}
                 {activeExplanation.operationalContext && (
                   <div className="space-y-1.5">
-                    <h4 className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">Operational Context</h4>
-                    <p className="text-[#525C55] dark:text-[#A2ACA5]">{activeExplanation.operationalContext}</p>
+                    <h4 className="font-semibold text-fs-ink">Operational Context</h4>
+                    <p className="text-fs-ink-muted">{activeExplanation.operationalContext}</p>
                   </div>
                 )}
               </div>
@@ -402,14 +407,14 @@ export function FindingDetailPage() {
               {linkedRemediation ? (
                 <>
                   <div>
-                    <p className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">Proposed Action</p>
-                    <p className="mt-1 text-[#525C55] dark:text-[#A2ACA5]">
+                    <p className="font-semibold text-fs-ink">Proposed Action</p>
+                    <p className="mt-1 text-fs-ink-muted">
                       {linkedRemediation.proposedAction}
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">Ordered Verification Steps</p>
-                    <ol className="mt-1.5 list-decimal list-inside space-y-1 text-[#525C55] dark:text-[#A2ACA5]">
+                    <p className="font-semibold text-fs-ink">Ordered Verification Steps</p>
+                    <ol className="mt-1.5 list-decimal list-inside space-y-1 text-fs-ink-muted">
                       {linkedRemediation.steps.map((s, idx) => (
                         <li key={idx}>{s.description}</li>
                       ))}
@@ -417,7 +422,7 @@ export function FindingDetailPage() {
                   </div>
                 </>
               ) : (
-                <p className="text-[#525C55] dark:text-[#A2ACA5]">
+                <p className="text-fs-ink-muted">
                   Open the Remediation Queue to review copy-ready AWS CLI and Terraform templates for {finding.resourceId}.
                 </p>
               )}
@@ -435,28 +440,28 @@ export function FindingDetailPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-[#854D0E] dark:text-[#D89B45]" />
+                <ShieldAlert className="h-4 w-4 text-fs-warning" />
                 <CardTitle>8. Risk and Caveats</CardTitle>
               </div>
               <CardDescription>Operational checks required before approving infrastructure changes</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs leading-relaxed">
               {activeExplanation?.caveats && (
-                <div className="rounded border border-[#854D0E]/30 bg-[#FDF7EC] p-3 text-[#5C3D0E] dark:border-[#D89B45]/30 dark:bg-[#2A2112] dark:text-[#F5DBA7]">
+                <div className="rounded border border-fs-warning/30 bg-fs-warning-soft p-3 text-fs-warning-ink">
                   <p className="font-semibold">Engineering Caveat</p>
                   <p className="mt-1">{activeExplanation.caveats}</p>
                 </div>
               )}
               {linkedRemediation && (
                 <div className="space-y-2">
-                  <p className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">Identified Risks</p>
-                  <ul className="list-disc list-inside space-y-1 text-[#525C55] dark:text-[#A2ACA5]">
+                  <p className="font-semibold text-fs-ink">Identified Risks</p>
+                  <ul className="list-disc list-inside space-y-1 text-fs-ink-muted">
                     {linkedRemediation.risks.map((risk, idx) => (
                       <li key={idx}>{risk}</li>
                     ))}
                   </ul>
-                  <p className="pt-1 font-semibold text-[#171D19] dark:text-[#ECEAE2]">Rollback Guidance</p>
-                  <p className="text-[#525C55] dark:text-[#A2ACA5]">
+                  <p className="pt-1 font-semibold text-fs-ink">Rollback Guidance</p>
+                  <p className="text-fs-ink-muted">
                     {linkedRemediation.rollbackNotes}
                   </p>
                 </div>

@@ -37,7 +37,7 @@ EC2_DOWNSIZE_MAP: dict[str, str] = {
     "c5.4xlarge": "c5.2xlarge",
     "c5.2xlarge": "c5.xlarge",
     "c5.xlarge": "c5.large",
-    "c6i.4xlarge": "c6i.xlarge",
+    "c6i.4xlarge": "c6i.2xlarge",
     "c6i.2xlarge": "c6i.xlarge",
     "c6i.xlarge": "c6i.large",
     "r5.4xlarge": "r5.2xlarge",
@@ -165,6 +165,14 @@ def calculate_ebs_unattached_savings(
 
     total_dec, formula, calc_inputs, price_source, retrieved = computed
     usd = float(total_dec)
+    limitations = [
+        *COMMON_PRICING_LIMITATIONS,
+        "Snapshot before deleting an unattached volume if rollback retention is required.",
+    ]
+    if str(calc_inputs.get("volumeType", "")).lower() == "gp3":
+        limitations.append(
+            "Provisioned gp3 throughput above the 125 MB/s baseline is not collected from DescribeVolumes and is excluded."
+        )
     return (
         SavingsData(
             monthly_usd=usd,
@@ -172,10 +180,7 @@ def calculate_ebs_unattached_savings(
             inputs=calc_inputs,
             price_source=price_source,
             price_retrieved_at=retrieved,
-            limitations=[
-                *COMMON_PRICING_LIMITATIONS,
-                "Snapshot before deleting an unattached volume if rollback retention is required.",
-            ],
+            limitations=limitations,
             confidence="high",
         ),
         usd,

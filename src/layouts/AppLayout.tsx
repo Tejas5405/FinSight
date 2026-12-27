@@ -2,6 +2,7 @@ import * as React from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  AlertTriangle,
   Bell,
   Calendar,
   ChevronLeft,
@@ -26,12 +27,10 @@ import { useAuth } from '../hooks/useAuth';
 import {
   useAccount,
   useAccountsQuery,
-  useMarkNotificationsMutation,
-  useNotificationsQuery,
   useOverviewQuery,
-  useSettingsQuery,
   type WorkspaceDateRange,
 } from '../hooks/useFinSightQueries';
+import { FinSightMark } from '../components/shared/FinSightMark';
 import { Button } from '../components/ui/button';
 import {
   Select,
@@ -60,23 +59,91 @@ const NAV_ITEMS = [
 ];
 
 const DEFAULT_WORKSPACE_REGIONS = ['us-east-1', 'us-west-2', 'eu-west-1'];
+const READ_NOTIFS_STORAGE_KEY = 'finsight.notifications.read.v1';
+
+function loadReadNotificationIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(READ_NOTIFS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter((id) => typeof id === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
 
 export function AppLayout() {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [avatarFailed, setAvatarFailed] = React.useState(false);
+  const [readNotifIds, setReadNotifIds] = React.useState<Set<string>>(() =>
+    loadReadNotificationIds()
+  );
 
   const { theme, toggleTheme } = useTheme();
   const { user, signOut } = useAuth();
   const { accountId, setAccountId, region, setRegion, dateRange, setDateRange } = useAccount();
   const { data: accounts = [] } = useAccountsQuery();
   const { data: overview } = useOverviewQuery(accountId);
-  const { data: notifications = [] } = useNotificationsQuery();
-  const { data: settings } = useSettingsQuery();
-  const markNotif = useMarkNotificationsMutation();
 
   const navigate = useNavigate();
   const location = useLocation();
+
+  const notifications = React.useMemo(() => {
+    if (!overview) return [];
+    const items: {
+      id: string;
+      title: string;
+      description: string;
+      timestamp: string;
+      read: boolean;
+      linkTo: string;
+    }[] = [];
+    for (const scan of overview.recentScans.slice(0, 2)) {
+      const id = `notif-scan-${scan.id}`;
+      items.push({
+        id,
+        title:
+          scan.status === 'failed'
+            ? `AWS scan failed (${scan.accountId})`
+            : scan.status === 'running'
+            ? `AWS scan in progress (${scan.accountId})`
+            : `AWS scan completed (${scan.findingsCount} findings)`,
+        description:
+          scan.status === 'failed'
+            ? scan.error || 'Inspect scan logs and IAM AssumeRole permissions.'
+            : `${scan.resourcesScanned} resources inspected across ${scan.regions.join(', ') || 'configured regions'}.`,
+        timestamp: scan.finishedAt ?? scan.startedAt,
+        read: readNotifIds.has(id),
+        linkTo: `/app/scans/${scan.id}`,
+      });
+    }
+    for (const finding of overview.topOpportunities.slice(0, 3)) {
+      const id = `notif-finding-${finding.id}`;
+      items.push({
+        id,
+        title: `${finding.severity.toUpperCase()}: ${finding.resourceId}`,
+        description: finding.title,
+        timestamp: finding.detectedAt,
+        read: readNotifIds.has(id),
+        linkTo: `/app/findings/${finding.id}`,
+      });
+    }
+    return items;
+  }, [overview, readNotifIds]);
+
+  const markLocalNotifsRead = React.useCallback((ids: string[]) => {
+    setReadNotifIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.add(id));
+      try {
+        window.localStorage.setItem(READ_NOTIFS_STORAGE_KEY, JSON.stringify(Array.from(next)));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const activeAccount = accounts.find((a) => a.id === accountId);
@@ -109,56 +176,67 @@ export function AppLayout() {
 
   const isMockSession = isMockApiMode || activeAccount?.status === 'mock-dataset';
   const freshnessLabel = overview?.lastScanAt
-    ? `${isMockSession ? 'Demo Dataset' : 'AWS Telemetry'} · Synced ${formatRelativeTime(overview.lastScanAt)}`
+    ? `${isMockSession ? 'Demo' : 'AWS'} · Synced ${formatRelativeTime(overview.lastScanAt)}`
     : isMockSession
-    ? 'Demo Dataset · Illustrative'
-    : 'AWS Sandbox · Ready to Scan';
+    ? 'Demo · Illustrative'
+    : 'AWS · Ready to Scan';
 
   return (
-    <div className="min-h-screen flex bg-[#F3F1E9] text-[#171D19] dark:bg-[#0F1412] dark:text-[#ECEAE2]">
+    <div className="min-h-screen flex bg-fs-canvas text-fs-ink">
       {/* Mobile Sidebar Backdrop */}
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#171D19]/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-[#0B1220]/55 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileNavOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* Collapsible Sidebar (248px expanded / 72px collapsed) */}
+      {/* Collapsible Precision Sidebar (240px expanded / 68px collapsed) */}
       <aside
         aria-label="Primary Workstation Navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#DDD9CD] bg-[#FFFFFF] transition-all duration-150 dark:border-[#27322D] dark:bg-[#161D1A] lg:static',
-          collapsed ? 'lg:w-[72px]' : 'lg:w-[248px]',
-          mobileNavOpen ? 'translate-x-0 w-[248px]' : '-translate-x-full lg:translate-x-0'
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-fs-border bg-fs-surface transition-all duration-200 lg:static',
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[240px]',
+          mobileNavOpen ? 'translate-x-0 w-[256px] shadow-fs-popover lg:shadow-none' : '-translate-x-full lg:translate-x-0'
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-[#EAE6DA] px-4 dark:border-[#27322D]">
+        <div className="flex h-14 items-center justify-between border-b border-fs-border-subtle px-4">
           <NavLink
             to="/app/overview"
-            className="flex items-center gap-2.5 overflow-hidden whitespace-nowrap"
+            className={cn(
+              'flex items-center gap-2.5 overflow-hidden whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal rounded',
+              collapsed && 'lg:mx-auto'
+            )}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#245C46] font-mono text-xs font-semibold text-white dark:bg-[#3B8E6C] dark:text-[#0F1412]">
-              FS
-            </span>
+            <FinSightMark className="h-7 w-7" />
             {!collapsed && (
-              <span className="font-display text-base font-bold tracking-tight text-[#171D19] dark:text-[#ECEAE2]">
-                FinSight
-              </span>
+              <div className="flex flex-col leading-none">
+                <span className="font-display text-[15px] font-semibold tracking-tight text-fs-ink">
+                  FinSight
+                </span>
+                <span className="text-[10px] font-medium tracking-wider uppercase text-fs-ink-muted mt-0.5">
+                  Control Room
+                </span>
+              </div>
             )}
           </NavLink>
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
             aria-label="Close navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[#525C55] hover:bg-[#ECE9DF] dark:text-[#A2ACA5] dark:hover:bg-[#1D2723] lg:hidden cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink lg:hidden cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-0.5 p-2.5">
+          {!collapsed && (
+            <p className="px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-fs-ink-muted">
+              Workspace
+            </p>
+          )}
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -169,11 +247,11 @@ export function AppLayout() {
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap',
+                    'relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal',
                     isActive
-                      ? 'bg-[#245C46] text-white dark:bg-[#3B8E6C] dark:text-[#0F1412]'
-                      : 'text-[#525C55] hover:bg-[#ECE9DF] hover:text-[#171D19] dark:text-[#A2ACA5] dark:hover:bg-[#1D2723] dark:hover:text-[#ECEAE2]',
-                    collapsed && 'lg:justify-center lg:px-2'
+                      ? 'bg-fs-teal-soft text-fs-teal-deep dark:text-fs-teal before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[2.5px] before:rounded-r before:bg-fs-teal-deep dark:before:bg-fs-teal'
+                      : 'text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink',
+                    collapsed && 'lg:justify-center lg:px-2 lg:before:left-0'
                   )
                 }
               >
@@ -184,11 +262,11 @@ export function AppLayout() {
           })}
         </nav>
 
-        <div className="border-t border-[#EAE6DA] p-3 dark:border-[#27322D] space-y-2">
+        <div className="border-t border-fs-border-subtle p-2.5 space-y-1.5">
           {!collapsed && (
-            <div className="flex items-center gap-2 rounded-md border border-[#EAE6DA] bg-[#FAF9F5] px-2.5 py-2 text-[11px] text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#245C46] dark:text-[#C9E879] shrink-0" />
-              <span className="truncate">Read-only IAM posture</span>
+            <div className="flex items-center gap-2 rounded-md border border-fs-border-subtle bg-fs-surface-subtle/60 px-2.5 py-2 text-[11px] text-fs-ink-muted">
+              <ShieldCheck className="h-3.5 w-3.5 text-fs-teal-deep dark:text-fs-teal shrink-0" />
+              <span className="truncate font-medium">Read-only IAM posture</span>
             </div>
           )}
           <Button
@@ -212,23 +290,23 @@ export function AppLayout() {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky 64px Top Utility Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#DDD9CD] bg-[#FFFFFF]/95 px-4 backdrop-blur-xs dark:border-[#27322D] dark:bg-[#161D1A]/95 lg:px-6">
+        {/* Sticky 56px Top Utility Bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2.5 border-b border-fs-border bg-fs-surface/95 px-4 backdrop-blur-xs lg:px-6">
           {/* Left: Mobile Drawer Trigger + Context Selectors */}
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#DDD9CD] bg-[#FAF9F5] text-[#171D19] hover:bg-[#ECE9DF] dark:border-[#27322D] dark:bg-[#1D2723] dark:text-[#ECEAE2] lg:hidden cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
 
             {/* AWS Account / Demo Dataset Selector */}
-            <div className="w-[170px] sm:w-[244px]">
+            <div className="w-[158px] sm:w-[232px]">
               <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger aria-label="Select AWS Account" className="h-9 text-xs">
+                <SelectTrigger aria-label="Select AWS Account" className="h-8 px-2.5 text-xs">
                   <SelectValue placeholder="Select Account" />
                 </SelectTrigger>
                 <SelectContent>
@@ -243,11 +321,11 @@ export function AppLayout() {
             </div>
 
             {/* Region Selector */}
-            <div className="hidden sm:block w-[128px]">
+            <div className="hidden sm:block w-[144px]">
               <Select value={region} onValueChange={setRegion}>
-                <SelectTrigger aria-label="Select AWS Region" className="h-9 text-xs">
+                <SelectTrigger aria-label="Select AWS Region" className="h-8 px-2.5 text-xs">
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    <Globe className="h-3 w-3 text-[#525C55] dark:text-[#A2ACA5] shrink-0" />
+                    <Globe className="h-3.5 w-3.5 text-fs-ink-muted shrink-0" />
                     <SelectValue placeholder="Region" />
                   </span>
                 </SelectTrigger>
@@ -262,14 +340,14 @@ export function AppLayout() {
             </div>
 
             {/* Date Range Selector */}
-            <div className="hidden md:block w-[116px]">
+            <div className="hidden md:block w-[124px]">
               <Select
                 value={dateRange}
                 onValueChange={(val) => setDateRange(val as WorkspaceDateRange)}
               >
-                <SelectTrigger aria-label="Select Date Range" className="h-9 text-xs">
+                <SelectTrigger aria-label="Select Date Range" className="h-8 px-2.5 text-xs">
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    <Calendar className="h-3 w-3 text-[#525C55] dark:text-[#A2ACA5] shrink-0" />
+                    <Calendar className="h-3.5 w-3.5 text-fs-ink-muted shrink-0" />
                     <SelectValue placeholder="Period" />
                   </span>
                 </SelectTrigger>
@@ -283,13 +361,13 @@ export function AppLayout() {
           </div>
 
           {/* Right: Data Freshness, Notifications, Theme Toggle, Profile */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Data Freshness Indicator */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Unboxed Data Freshness Metadata */}
             <div
               title={activeAccount ? `Account ${activeAccount.accountId}` : undefined}
-              className="hidden xl:flex items-center gap-1.5 rounded-md border border-[#EAE6DA] bg-[#FAF9F5] px-2.5 py-1.5 font-mono text-[11px] text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5] whitespace-nowrap"
+              className="hidden xl:flex items-center gap-1.5 pr-2 font-mono text-[11px] text-fs-ink-muted whitespace-nowrap tabular-nums"
             >
-              <Clock className="h-3.5 w-3.5 text-[#245C46] dark:text-[#C9E879]" />
+              <Clock className="h-3.5 w-3.5 text-fs-teal-deep dark:text-fs-teal shrink-0" />
               <span>{freshnessLabel}</span>
             </div>
 
@@ -300,11 +378,11 @@ export function AppLayout() {
                   variant="outline"
                   size="icon"
                   aria-label="Notifications"
-                  className="relative h-9 w-9"
+                  className="relative h-8 w-8"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-[#245C46] px-1 text-[10px] font-semibold text-white tabular-nums dark:bg-[#C9E879] dark:text-[#171D19]">
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded bg-fs-teal-deep px-1 text-[10px] font-semibold text-white tabular-nums dark:text-[#0B1220]">
                       {unreadCount}
                     </span>
                   )}
@@ -312,23 +390,25 @@ export function AppLayout() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80 p-2">
                 <div className="flex items-center justify-between px-2 py-1.5">
-                  <span className="text-xs font-semibold text-[#171D19] dark:text-[#ECEAE2]">
+                  <span className="text-xs font-semibold text-fs-ink">
                     Notifications
                   </span>
                   {unreadCount > 0 && (
                     <button
                       type="button"
-                      onClick={() => markNotif.mutate(undefined)}
-                      className="text-[11px] font-medium text-[#245C46] hover:underline dark:text-[#C9E879] cursor-pointer"
+                      onClick={() => {
+                        markLocalNotifsRead(notifications.map((n) => n.id));
+                      }}
+                      className="text-[11px] font-medium text-fs-teal-deep hover:underline dark:text-fs-teal cursor-pointer"
                     >
                       Mark all read
                     </button>
                   )}
                 </div>
                 <DropdownMenuSeparator />
-                <div className="max-h-72 overflow-y-auto space-y-1">
+                <div className="max-h-72 overflow-y-auto space-y-0.5">
                   {notifications.length === 0 ? (
-                    <p className="px-2 py-4 text-center text-xs text-[#525C55] dark:text-[#A2ACA5]">
+                    <p className="px-2 py-4 text-center text-xs text-fs-ink-muted">
                       No notifications
                     </p>
                   ) : (
@@ -336,7 +416,7 @@ export function AppLayout() {
                       <DropdownMenuItem
                         key={n.id}
                         onClick={() => {
-                          markNotif.mutate(n.id);
+                          markLocalNotifsRead([n.id]);
                           navigate(n.linkTo);
                         }}
                         className="flex flex-col items-start gap-1 py-2"
@@ -345,18 +425,16 @@ export function AppLayout() {
                           <span
                             className={cn(
                               'text-xs font-medium',
-                              !n.read
-                                ? 'text-[#171D19] dark:text-[#ECEAE2]'
-                                : 'text-[#525C55] dark:text-[#A2ACA5]'
+                              !n.read ? 'text-fs-ink' : 'text-fs-ink-muted'
                             )}
                           >
                             {n.title}
                           </span>
-                          <span className="text-[10px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums shrink-0">
+                          <span className="text-[10px] text-fs-ink-muted tabular-nums shrink-0 font-mono">
                             {formatRelativeTime(n.timestamp)}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5] line-clamp-2">
+                        <p className="text-[11px] text-fs-ink-muted line-clamp-2">
                           {n.description}
                         </p>
                       </DropdownMenuItem>
@@ -372,7 +450,7 @@ export function AppLayout() {
               size="icon"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="h-9 w-9"
+              className="h-8 w-8"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
@@ -383,33 +461,38 @@ export function AppLayout() {
                 <button
                   type="button"
                   aria-label="Open profile menu"
-                  className="flex h-9 items-center gap-2 rounded-md border border-[#DDD9CD] bg-[#FFFFFF] px-2 pr-2.5 text-xs font-medium text-[#171D19] hover:bg-[#ECE9DF]/60 dark:border-[#27322D] dark:bg-[#161D1A] dark:text-[#ECEAE2] dark:hover:bg-[#1D2723] cursor-pointer"
+                  className="flex h-8 items-center gap-2 rounded-md border border-fs-border bg-fs-surface px-1.5 pr-2 text-xs font-medium text-fs-ink transition-colors hover:bg-fs-surface-subtle cursor-pointer"
                 >
                   {!avatarFailed ? (
                     <img
                       src={AVATAR_SRC}
-                      alt={settings?.profile.fullName ?? 'Elena Vance'}
+                      alt={user?.fullName ?? 'Workspace User'}
                       referrerPolicy="no-referrer"
                       onError={() => setAvatarFailed(true)}
                       className="h-5 w-5 rounded object-cover"
                     />
                   ) : (
-                    <span className="flex h-5 w-5 items-center justify-center rounded bg-[#245C46] text-[10px] font-semibold text-white">
-                      EV
+                    <span className="flex h-5 w-5 items-center justify-center rounded bg-fs-navy text-[10px] font-semibold text-white">
+                      {(user?.fullName ?? 'WU')
+                        .split(' ')
+                        .map((part) => part[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
                     </span>
                   )}
-                  <span className="hidden lg:inline max-w-[110px] truncate">
-                    {user?.fullName ?? settings?.profile.fullName ?? 'Elena Vance'}
+                  <span className="hidden lg:inline max-w-[112px] truncate">
+                    {user?.fullName ?? 'Workspace User'}
                   </span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <div className="px-2.5 py-2">
-                  <p className="text-xs font-semibold text-[#171D19] dark:text-[#ECEAE2]">
-                    {user?.fullName ?? settings?.profile.fullName ?? 'Elena Vance'}
+                  <p className="text-xs font-semibold text-fs-ink">
+                    {user?.fullName ?? 'Workspace User'}
                   </p>
-                  <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5] truncate">
-                    {user?.email ?? settings?.profile.email ?? 'elena.vance@acme-cloud.io'}
+                  <p className="text-[11px] text-fs-ink-muted truncate font-mono">
+                    {user?.email ?? ''}
                   </p>
                 </div>
                 <DropdownMenuSeparator />
@@ -440,11 +523,15 @@ export function AppLayout() {
         <div
           role="status"
           data-testid="demo-data-banner"
-          className="border-b border-[#854D0E]/25 bg-[#FDF7EC] px-4 py-2 text-xs text-[#5C3D0E] dark:border-[#D89B45]/30 dark:bg-[#1E1A11] dark:text-[#F5DBA7] lg:px-6"
+          className="border-b border-fs-warning/25 bg-fs-warning-soft px-4 py-1.5 text-xs text-fs-warning-ink lg:px-6"
         >
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-medium">
-              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#854D0E] dark:bg-[#D89B45]" aria-hidden="true" />
+              {isMockSession ? (
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-fs-warning" aria-hidden="true" />
+              ) : (
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-fs-warning" aria-hidden="true" />
+              )}
               <span>
                 {isMockSession ? (
                   <>
@@ -459,9 +546,9 @@ export function AppLayout() {
             </p>
             <NavLink
               to="/app/settings"
-              className="font-semibold text-[#854D0E] underline underline-offset-2 hover:opacity-80 dark:text-[#D89B45]"
+              className="font-semibold text-fs-warning underline underline-offset-2 hover:opacity-80 whitespace-nowrap"
             >
-              {isMockSession ? 'AWS IAM Setup & Error Test' : 'AWS Role & Rules'}
+              {isMockSession ? 'AWS IAM Setup' : 'AWS Role & Rules'}
             </NavLink>
           </div>
         </div>

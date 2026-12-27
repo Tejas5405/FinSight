@@ -9,7 +9,7 @@ export const Switch = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SwitchPrimitive.Root
     className={cn(
-      'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245C46] dark:focus-visible:ring-[#C9E879] disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-[#245C46] data-[state=unchecked]:bg-[#CEC9BB] dark:data-[state=checked]:bg-[#3B8E6C] dark:data-[state=unchecked]:bg-[#2C3832]',
+      'peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal focus-visible:ring-offset-2 focus-visible:ring-offset-fs-canvas disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-fs-teal-deep data-[state=unchecked]:bg-[#C5D0DC] dark:data-[state=unchecked]:bg-[#2D4159]',
       className
     )}
     {...props}
@@ -17,7 +17,7 @@ export const Switch = React.forwardRef<
   >
     <SwitchPrimitive.Thumb
       className={cn(
-        'pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0'
+        'pointer-events-none block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-150 data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-[#0B1220]'
       )}
     />
   </SwitchPrimitive.Root>
@@ -33,7 +33,7 @@ export const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex h-10 items-center gap-1 rounded-md border border-[#DDD9CD] bg-[#ECE9DF] p-1 text-[#525C55] dark:border-[#27322D] dark:bg-[#161D1A] dark:text-[#A2ACA5]',
+      'inline-flex h-9 items-center gap-0.5 rounded-md border border-fs-border bg-fs-surface-subtle p-0.5 text-fs-ink-muted',
       className
     )}
     {...props}
@@ -48,7 +48,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245C46] data-[state=active]:bg-[#FFFFFF] data-[state=active]:text-[#171D19] dark:data-[state=active]:bg-[#24302B] dark:data-[state=active]:text-[#ECEAE2]',
+      'inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-[5px] px-3 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal data-[state=active]:bg-fs-surface data-[state=active]:text-fs-ink data-[state=active]:shadow-xs hover:text-fs-ink',
       className
     )}
     {...props}

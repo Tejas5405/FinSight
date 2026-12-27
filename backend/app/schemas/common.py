@@ -47,3 +47,14 @@ class HealthResponse(ContractModel):
     service: str
     environment: str
     database: str
+
+
+class ReadinessResponse(ContractModel):
+    status: str
+    service: str
+    environment: str
+    database: str
+    awsRoleConfigured: bool
+    aiProviderMode: str
+    aiKeyConfigured: bool
+

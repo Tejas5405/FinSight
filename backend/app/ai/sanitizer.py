@@ -3,7 +3,10 @@ import re
 from typing import Any
 
 CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-DOLLAR_AMOUNT_RE = re.compile(r"\$\s*(\d[\d,]*(?:\.\d{1,4})?)")
+DOLLAR_AMOUNT_RE = re.compile(
+    r"(?:\$\s*(\d[\d,]*(?:\.\d{1,4})?))|(?:USD\s*(\d[\d,]*(?:\.\d{1,4})?))|(?:(\d[\d,]*(?:\.\d{1,4})?)\s*(?:USD|dollars?)\b)",
+    re.IGNORECASE,
+)
 
 INJECTION_MARKERS = (
     "ignore previous instructions",
@@ -25,7 +28,18 @@ PROHIBITED_EXECUTION_CLAIMS = (
     "automatically executed",
     "automatically deleted",
     "changes have been applied to your aws",
+    "has been deleted",
+    "has been terminated",
+    "has been released",
+    "has been modified",
+    "was deleted",
+    "was terminated",
+    "was released",
 )
+
+
+def _extract_amount(match: re.Match[str]) -> str | None:
+    return match.group(1) or match.group(2) or match.group(3)
 
 
 def sanitize_untrusted_text(value: str | None, *, max_len: int = 200) -> str:
@@ -71,7 +85,10 @@ def verify_ai_output_safety(
             return False, f"Rejected AI output containing prohibited execution claim: {claim}"
 
     for match in DOLLAR_AMOUNT_RE.finditer(combined):
-        raw_num = match.group(1).replace(",", "")
+        raw = _extract_amount(match)
+        if not raw:
+            continue
+        raw_num = raw.replace(",", "")
         try:
             val = round(float(raw_num), 2)
         except ValueError:
@@ -96,8 +113,11 @@ def extract_allowed_dollar_numbers(evidence_bundle: dict[str, Any]) -> set[float
                     allowed.add(round(float(v), 2))
                 elif isinstance(v, str):
                     for m in DOLLAR_AMOUNT_RE.finditer(v):
+                        raw = _extract_amount(m)
+                        if not raw:
+                            continue
                         try:
-                            allowed.add(round(float(m.group(1).replace(",", "")), 2))
+                            allowed.add(round(float(raw.replace(",", "")), 2))
                         except ValueError:
                             pass
                 else:

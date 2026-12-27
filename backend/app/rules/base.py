@@ -245,6 +245,12 @@ class ScanInventory:
     ec2_metrics: dict[tuple[str, str], Ec2MetricSummary] = field(default_factory=dict)
     rds_metrics: dict[tuple[str, str], RdsMetricSummary] = field(default_factory=dict)
     skips: list[EvaluationSkip] = field(default_factory=list)
+    region_errors: dict[str, list[str]] = field(default_factory=dict)
+    metric_errors: list[str] = field(default_factory=list)
+
+    @property
+    def successful_regions(self) -> list[str]:
+        return [r for r in self.regions if r not in self.region_errors]
 
     @property
     def total_resources_count(self) -> int:

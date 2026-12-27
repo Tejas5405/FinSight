@@ -248,3 +248,48 @@ def test_seeded_dev_user_can_login_and_call_me(
     assert me_resp.status_code == 200
     assert me_resp.json()["email"] == "dev@finsight.dev"
 
+
+def test_csrf_origin_validation_blocks_cross_origin_cookie_mutations(
+    client: TestClient, db_session: Session
+) -> None:
+    from app.core.seed import seed_development_user_and_rules
+
+    user, _ = seed_development_user_and_rules(db_session)
+    login_resp = client.post(
+        "/api/auth/login",
+        json={"email": user.email, "password": "FinSightDev!2026"},
+    )
+    assert login_resp.status_code == 200
+    token = login_resp.json()["accessToken"]
+
+    # Untrusted Origin with cookie auth MUST be rejected with 403
+    blocked = client.patch(
+        "/api/rules/snapshot_old",
+        json={"enabled": False},
+        headers={"Origin": "https://evil.example.com"},
+    )
+    assert blocked.status_code == 403
+    assert blocked.json()["code"] == "FORBIDDEN"
+
+    # Trusted CORS Origin with cookie auth succeeds
+    allowed = client.patch(
+        "/api/rules/snapshot_old",
+        json={"enabled": False},
+        headers={"Origin": "http://localhost:3000"},
+    )
+    assert allowed.status_code == 200
+    assert allowed.json()["enabled"] is False
+
+    # Bearer token clients are not vulnerable to ambient cookie CSRF
+    bearer_ok = client.patch(
+        "/api/rules/snapshot_old",
+        json={"enabled": True},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Origin": "https://evil.example.com",
+        },
+    )
+    assert bearer_ok.status_code == 200
+    assert bearer_ok.json()["enabled"] is True
+
+

@@ -3,8 +3,9 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-COPY package.json package-lock.json* bun.lock* ./
-RUN npm ci --no-audit --no-fund
+COPY package.json package-lock.json ./
+# --legacy-peer-deps works around openapi-typescript@7.13.0 declaring peer typescript@^5.x while the repo uses TypeScript 7.x; package-lock.json includes recharts' react-is peer.
+RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src

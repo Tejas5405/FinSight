@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
+import re
 from statistics import mean
 from typing import Any
 
@@ -30,6 +31,9 @@ from app.rules.base import (
 logger = get_structured_logger("finsight.aws.collector")
 
 
+AWS_REGION_RE = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d{1,2}$")
+
+
 class AwsResourceCollector:
     """Region-aware, read-only AWS inventory and CloudWatch metric collector."""
 
@@ -40,6 +44,13 @@ class AwsResourceCollector:
         if explicit_regions:
             cleaned = [r.strip() for r in explicit_regions if r.strip()]
             if cleaned:
+                invalid = [r for r in cleaned if not AWS_REGION_RE.match(r)]
+                if invalid:
+                    raise AwsClientError(
+                        f"Invalid AWS region identifier(s): {', '.join(invalid)}.",
+                        code="AWS_INVALID_REGION",
+                        status_code=400,
+                    )
                 return list(dict.fromkeys(cleaned))
 
         ec2 = self._ctx.session.client(
@@ -79,11 +90,29 @@ class AwsResourceCollector:
             scan_now=now,
         )
 
+        last_error: AwsClientError | None = None
         for region in target_regions:
-            self._collect_region_resources(region, inventory)
+            try:
+                self._collect_region_resources(region, inventory)
+            except AwsClientError as exc:
+                last_error = exc
+                inventory.region_errors.setdefault(region, []).append(str(exc))
+                logger.warning(
+                    "Region resource discovery partially failed; continuing remaining regions",
+                    extra={"audit_data": {"region": region, "error": str(exc)}},
+                )
+                continue
             if collect_metrics:
                 self._collect_region_metrics(region, inventory, lookback_days=lookback_days)
 
+        if target_regions and len(inventory.region_errors) == len(target_regions):
+            raise last_error or AwsClientError(
+                "AWS discovery failed across all target regions.",
+                code="AWS_ALL_REGIONS_FAILED",
+                status_code=502,
+            )
+
+        self._deduplicate_inventory(inventory)
         return inventory
 
     def collect_resources_only(
@@ -104,22 +133,64 @@ class AwsResourceCollector:
         *,
         lookback_days: int = 14,
     ) -> ScanInventory:
-        for region in inventory.regions:
+        for region in inventory.successful_regions:
             self._collect_region_metrics(region, inventory, lookback_days=lookback_days)
         return inventory
+
+    def _deduplicate_inventory(self, inventory: ScanInventory) -> None:
+        inventory.ec2_instances = list(
+            {(i.region, i.instance_id): i for i in inventory.ec2_instances}.values()
+        )
+        inventory.ebs_volumes = list(
+            {(v.region, v.volume_id): v for v in inventory.ebs_volumes}.values()
+        )
+        inventory.elastic_ips = list(
+            {(e.region, e.allocation_id or e.public_ip): e for e in inventory.elastic_ips}.values()
+        )
+        inventory.ebs_snapshots = list(
+            {(s.region, s.snapshot_id): s for s in inventory.ebs_snapshots}.values()
+        )
+        inventory.rds_instances = list(
+            {(d.region, d.db_instance_identifier): d for d in inventory.rds_instances}.values()
+        )
 
     def _collect_region_resources(self, region: str, inventory: ScanInventory) -> None:
         ec2 = self._ctx.session.client("ec2", region_name=region, config=BOTO_RETRY_CONFIG)
         rds = self._ctx.session.client("rds", region_name=region, config=BOTO_RETRY_CONFIG)
 
-        inventory.ec2_instances.extend(self._collect_ec2_instances(ec2, region))
-        inventory.ebs_volumes.extend(self._collect_ebs_volumes(ec2, region))
-        inventory.elastic_ips.extend(self._collect_elastic_ips(ec2, region))
-        ami_snapshot_ids = self._collect_ami_snapshot_ids(ec2, region)
-        inventory.ebs_snapshots.extend(
-            self._collect_ebs_snapshots(ec2, region, ami_snapshot_ids=ami_snapshot_ids)
-        )
-        inventory.rds_instances.extend(self._collect_rds_instances(rds, region))
+        region_issues: list[str] = []
+        collectors: list[tuple[str, Any]] = [
+            ("ec2:DescribeInstances", lambda: inventory.ec2_instances.extend(self._collect_ec2_instances(ec2, region))),
+            ("ec2:DescribeVolumes", lambda: inventory.ebs_volumes.extend(self._collect_ebs_volumes(ec2, region))),
+            ("ec2:DescribeAddresses", lambda: inventory.elastic_ips.extend(self._collect_elastic_ips(ec2, region))),
+            (
+                "ec2:DescribeSnapshots",
+                lambda: inventory.ebs_snapshots.extend(
+                    self._collect_ebs_snapshots(
+                        ec2, region, ami_snapshot_ids=self._collect_ami_snapshot_ids(ec2, region)
+                    )
+                ),
+            ),
+            ("rds:DescribeDBInstances", lambda: inventory.rds_instances.extend(self._collect_rds_instances(rds, region))),
+        ]
+        succeeded = 0
+        first_err: AwsClientError | None = None
+        for op_name, runner in collectors:
+            try:
+                runner()
+                succeeded += 1
+            except AwsClientError as exc:
+                if first_err is None:
+                    first_err = exc
+                region_issues.append(str(exc))
+                logger.warning(
+                    "Regional collector skipped after AWS error",
+                    extra={"audit_data": {"region": region, "operation": op_name, "error": str(exc)}},
+                )
+        if succeeded == 0 and first_err is not None:
+            raise first_err
+        if region_issues:
+            inventory.region_errors.setdefault(region, []).extend(region_issues)
 
     def _collect_ec2_instances(self, ec2: Any, region: str) -> list[Ec2InstanceResource]:
         instances: list[Ec2InstanceResource] = []
@@ -309,26 +380,56 @@ class AwsResourceCollector:
         for inst in inventory.ec2_instances:
             if inst.region != region or inst.state != "running":
                 continue
-            inventory.ec2_metrics[(region, inst.instance_id)] = self._collect_ec2_metrics(
-                cw=cw,
-                region=region,
-                instance_id=inst.instance_id,
-                start_time=start_time,
-                end_time=end_time,
-                lookback_days=lookback_days,
-            )
+            try:
+                inventory.ec2_metrics[(region, inst.instance_id)] = self._collect_ec2_metrics(
+                    cw=cw,
+                    region=region,
+                    instance_id=inst.instance_id,
+                    start_time=start_time,
+                    end_time=end_time,
+                    lookback_days=lookback_days,
+                )
+            except AwsClientError as exc:
+                inventory.metric_errors.append(
+                    f"{region} EC2 {inst.instance_id}: {exc}"
+                )
+                logger.warning(
+                    "EC2 CloudWatch metrics skipped after AWS error",
+                    extra={
+                        "audit_data": {
+                            "region": region,
+                            "resource_id": inst.instance_id,
+                            "error": str(exc),
+                        }
+                    },
+                )
 
         for db in inventory.rds_instances:
             if db.region != region or db.db_instance_status != "available":
                 continue
-            inventory.rds_metrics[(region, db.db_instance_identifier)] = self._collect_rds_metrics(
-                cw=cw,
-                region=region,
-                db_identifier=db.db_instance_identifier,
-                start_time=start_time,
-                end_time=end_time,
-                lookback_days=lookback_days,
-            )
+            try:
+                inventory.rds_metrics[(region, db.db_instance_identifier)] = self._collect_rds_metrics(
+                    cw=cw,
+                    region=region,
+                    db_identifier=db.db_instance_identifier,
+                    start_time=start_time,
+                    end_time=end_time,
+                    lookback_days=lookback_days,
+                )
+            except AwsClientError as exc:
+                inventory.metric_errors.append(
+                    f"{region} RDS {db.db_instance_identifier}: {exc}"
+                )
+                logger.warning(
+                    "RDS CloudWatch metrics skipped after AWS error",
+                    extra={
+                        "audit_data": {
+                            "region": region,
+                            "resource_id": db.db_instance_identifier,
+                            "error": str(exc),
+                        }
+                    },
+                )
 
     def _get_cw_datapoints(
         self,

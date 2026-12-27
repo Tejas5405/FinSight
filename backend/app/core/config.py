@@ -91,6 +91,10 @@ class Settings(BaseSettings):
         default="lax",
         validation_alias=AliasChoices("COOKIE_SAMESITE"),
     )
+    trusted_hosts: str = Field(
+        default="",
+        validation_alias=AliasChoices("TRUSTED_HOSTS"),
+    )
 
     @field_validator("jwt_algorithm")
     @classmethod
@@ -107,6 +111,10 @@ class Settings(BaseSettings):
     @property
     def aws_scan_region_list(self) -> list[str]:
         return [region.strip() for region in self.aws_scan_regions.split(",") if region.strip()]
+
+    @property
+    def trusted_host_list(self) -> list[str]:
+        return [host.strip() for host in self.trusted_hosts.split(",") if host.strip()]
 
     def validate_startup_config(self) -> None:
         origins = self.cors_origin_list
@@ -129,7 +137,7 @@ class Settings(BaseSettings):
                 "Production JWT_SECRET must be at least 32 characters and not use placeholder values."
             )
 
-        if not self.database_url.startswith("postgresql"):
+        if not self.database_url.startswith(("postgresql", "postgres://")):
             raise ValueError("Production DATABASE_URL must target PostgreSQL.")
         if "finsight:finsight@localhost" in self.database_url:
             raise ValueError("Production DATABASE_URL must not use default local dev credentials.")

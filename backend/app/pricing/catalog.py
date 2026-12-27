@@ -238,14 +238,20 @@ class AwsPricingCatalogClient:
         location = REGION_TO_AWS_LOCATION.get(region)
         if not location:
             return None
+        filters = [
+            {"Type": "TERM_MATCH", "Field": "location", "Value": location},
+            {"Type": "TERM_MATCH", "Field": "instanceType", "Value": db_instance_class},
+            {"Type": "TERM_MATCH", "Field": "databaseEngine", "Value": database_engine},
+            {"Type": "TERM_MATCH", "Field": "deploymentOption", "Value": deployment_option},
+        ]
+        engine_lower = database_engine.lower()
+        if engine_lower in {"postgresql", "mysql", "mariadb", "aurora postgresql", "aurora mysql"}:
+            filters.append({"Type": "TERM_MATCH", "Field": "licenseModel", "Value": "No license required"})
+        elif "sql server" in engine_lower or "oracle" in engine_lower:
+            filters.append({"Type": "TERM_MATCH", "Field": "licenseModel", "Value": "License included"})
         extracted = self._find_positive_ondemand_price(
             service_code="AmazonRDS",
-            filters=[
-                {"Type": "TERM_MATCH", "Field": "location", "Value": location},
-                {"Type": "TERM_MATCH", "Field": "instanceType", "Value": db_instance_class},
-                {"Type": "TERM_MATCH", "Field": "databaseEngine", "Value": database_engine},
-                {"Type": "TERM_MATCH", "Field": "deploymentOption", "Value": deployment_option},
-            ],
+            filters=filters,
         )
         if extracted is None:
             return None

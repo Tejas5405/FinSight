@@ -24,22 +24,22 @@ export function SeverityLabel({ severity }: { severity: Severity }) {
   const styles: Record<Severity, { label: string; text: string; icon: React.ReactNode }> = {
     critical: {
       label: 'Critical',
-      text: 'text-[#B91C1C] dark:text-[#F87171]',
+      text: 'text-fs-critical',
       icon: <ShieldAlert className="h-3.5 w-3.5 shrink-0" />,
     },
     high: {
       label: 'High',
-      text: 'text-[#854D0E] dark:text-[#FBBF24]',
+      text: 'text-fs-warning',
       icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0" />,
     },
     medium: {
       label: 'Medium',
-      text: 'text-[#1D4ED8] dark:text-[#60A5FA]',
+      text: 'text-fs-info',
       icon: <AlertCircle className="h-3.5 w-3.5 shrink-0" />,
     },
     low: {
       label: 'Low',
-      text: 'text-[#525C55] dark:text-[#A2ACA5]',
+      text: 'text-fs-ink-muted',
       icon: <Info className="h-3.5 w-3.5 shrink-0" />,
     },
   };
@@ -57,22 +57,22 @@ export function StatusLabel({ status }: { status: FindingStatus }) {
   const styles: Record<FindingStatus, { label: string; text: string; icon: React.ReactNode }> = {
     open: {
       label: 'Open',
-      text: 'text-[#854D0E] dark:text-[#FBBF24]',
+      text: 'text-fs-warning',
       icon: <CircleDot className="h-3.5 w-3.5 shrink-0" />,
     },
     accepted: {
       label: 'Accepted',
-      text: 'text-[#245C46] dark:text-[#6EE7B7]',
+      text: 'text-fs-teal-deep dark:text-fs-teal',
       icon: <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />,
     },
     ignored: {
       label: 'Ignored',
-      text: 'text-[#525C55] dark:text-[#A2ACA5]',
+      text: 'text-fs-ink-muted',
       icon: <Slash className="h-3.5 w-3.5 shrink-0" />,
     },
     resolved: {
       label: 'Resolved',
-      text: 'text-[#1E6B4B] dark:text-[#C9E879]',
+      text: 'text-fs-success',
       icon: <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />,
     },
   };
@@ -88,9 +88,9 @@ export function StatusLabel({ status }: { status: FindingStatus }) {
 
 export function DecisionLabel({ approval }: { approval: RemediationApproval }) {
   const map: Record<RemediationApproval, { label: string; text: string }> = {
-    not_reviewed: { label: 'Not Reviewed', text: 'text-[#854D0E] dark:text-[#FBBF24]' },
-    approved: { label: 'Approved (Human)', text: 'text-[#245C46] dark:text-[#6EE7B7]' },
-    rejected: { label: 'Rejected', text: 'text-[#B91C1C] dark:text-[#F87171]' },
+    not_reviewed: { label: 'Not Reviewed', text: 'text-fs-warning' },
+    approved: { label: 'Approved (Human)', text: 'text-fs-success' },
+    rejected: { label: 'Rejected', text: 'text-fs-critical' },
   };
   const item = map[approval];
   return <span className={cn('text-xs font-medium whitespace-nowrap', item.text)}>{item.label}</span>;
@@ -98,9 +98,9 @@ export function DecisionLabel({ approval }: { approval: RemediationApproval }) {
 
 export function ScanStatusLabel({ status }: { status: ScanStatus }) {
   const map: Record<ScanStatus, { label: string; text: string }> = {
-    completed: { label: 'Completed', text: 'text-[#245C46] dark:text-[#6EE7B7]' },
-    running: { label: 'Running', text: 'text-[#1D4ED8] dark:text-[#60A5FA]' },
-    failed: { label: 'Failed', text: 'text-[#B91C1C] dark:text-[#F87171]' },
+    completed: { label: 'Completed', text: 'text-fs-success' },
+    running: { label: 'Running', text: 'text-fs-info' },
+    failed: { label: 'Failed', text: 'text-fs-critical' },
   };
   const item = map[status];
   return <span className={cn('text-xs font-medium whitespace-nowrap', item.text)}>{item.label}</span>;
@@ -115,10 +115,10 @@ export function ConfidenceLabel({ confidence }: { confidence: ConfidenceLevel })
       : 'Low confidence';
   const color =
     confidence === 'high'
-      ? 'text-[#245C46] dark:text-[#6EE7B7]'
+      ? 'text-fs-teal-deep dark:text-fs-teal'
       : confidence === 'medium'
-      ? 'text-[#854D0E] dark:text-[#FBBF24]'
-      : 'text-[#525C55] dark:text-[#A2ACA5]';
+      ? 'text-fs-warning'
+      : 'text-fs-ink-muted';
   return <span className={cn('text-xs font-medium whitespace-nowrap', color)}>{label}</span>;
 }
 
@@ -127,21 +127,35 @@ export function AdvisoryBanner({
   title,
   message,
 }: {
-  tone?: 'amber' | 'neutral';
+  tone?: 'amber' | 'neutral' | 'info';
   title: string;
   message: string;
 }) {
+  const icon =
+    tone === 'amber' ? (
+      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-fs-warning" />
+    ) : (
+      <Info
+        className={cn(
+          'h-4 w-4 shrink-0 mt-0.5',
+          tone === 'info' ? 'text-fs-info' : 'text-fs-ink-muted'
+        )}
+      />
+    );
+
   return (
     <div
       role="note"
       className={cn(
         'flex items-start gap-3 rounded-lg border px-4 py-3 text-xs leading-relaxed',
         tone === 'amber'
-          ? 'border-[#854D0E]/30 bg-[#FDF7EC] text-[#5C3D0E] dark:border-[#D89B45]/35 dark:bg-[#2A2112] dark:text-[#F5DBA7]'
-          : 'border-[#DDD9CD] bg-[#ECE9DF]/70 text-[#171D19] dark:border-[#27322D] dark:bg-[#161D1A] dark:text-[#ECEAE2]'
+          ? 'border-fs-warning/30 bg-fs-warning-soft text-fs-warning-ink'
+          : tone === 'info'
+          ? 'border-fs-info/25 bg-fs-info-soft text-fs-ink'
+          : 'border-fs-border bg-fs-surface-subtle text-fs-ink'
       )}
     >
-      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#854D0E] dark:text-[#D89B45]" />
+      {icon}
       <div className="space-y-0.5">
         <p className="font-semibold">{title}</p>
         <p className="opacity-90">{message}</p>
@@ -157,6 +171,7 @@ export function ErrorStateCard({
   recovery,
   error,
   onRetry,
+  retryLabel = 'Retry Request',
 }: {
   title?: string;
   message?: string;
@@ -164,6 +179,7 @@ export function ErrorStateCard({
   recovery?: string;
   error?: unknown;
   onRetry?: () => void;
+  retryLabel?: string;
 }) {
   const apiErr = error instanceof FinSightApiError ? error : null;
   const resolvedMessage =
@@ -177,25 +193,25 @@ export function ErrorStateCard({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[#B91C1C]/30 bg-[#FEF2F2] px-6 py-10 text-center dark:border-[#7F1D1D] dark:bg-[#2B1517]"
+      className="flex flex-col items-center justify-center gap-3 rounded-lg border border-fs-critical/30 bg-fs-critical-soft px-6 py-10 text-center"
     >
-      <AlertCircle className="h-7 w-7 text-[#B91C1C] dark:text-[#F87171]" />
+      <AlertCircle className="h-7 w-7 text-fs-critical" />
       <div className="space-y-1.5 max-w-md">
-        <h3 className="text-sm font-semibold text-[#171D19] dark:text-[#ECEAE2]">{title}</h3>
+        <h3 className="text-sm font-semibold text-fs-ink">{title}</h3>
         {resolvedWhere && (
-          <p className="font-mono text-[11px] font-medium text-[#B91C1C] dark:text-[#FCA5A5]">
+          <p className="font-mono text-[11px] font-medium text-fs-critical">
             Location: {resolvedWhere}
           </p>
         )}
-        <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">{resolvedMessage}</p>
-        <p className="text-xs text-[#171D19] dark:text-[#ECEAE2]">
+        <p className="text-xs text-fs-ink-muted">{resolvedMessage}</p>
+        <p className="text-xs text-fs-ink">
           <span className="font-semibold">Next step:</span> {resolvedRecovery}
         </p>
       </div>
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry}>
           <RefreshCw className="h-3.5 w-3.5" />
-          Retry Request
+          {retryLabel}
         </Button>
       )}
     </div>
@@ -214,11 +230,11 @@ export function EmptyStateCard({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[#CCC7B8] bg-[#FAF9F5] px-6 py-12 text-center dark:border-[#27322D] dark:bg-[#131916]">
-      <Info className="h-6 w-6 text-[#525C55] dark:text-[#A2ACA5]" />
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-fs-border bg-fs-surface-subtle/40 px-6 py-12 text-center">
+      <Info className="h-6 w-6 text-fs-ink-muted" />
       <div className="space-y-1 max-w-md">
-        <h3 className="text-sm font-semibold text-[#171D19] dark:text-[#ECEAE2]">{title}</h3>
-        <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">{description}</p>
+        <h3 className="text-sm font-semibold text-fs-ink">{title}</h3>
+        <p className="text-xs text-fs-ink-muted">{description}</p>
       </div>
       {actionLabel && onAction && (
         <Button variant="secondary" size="sm" onClick={onAction}>

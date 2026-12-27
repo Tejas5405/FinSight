@@ -1,6 +1,22 @@
 import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Loader2, MessageSquareText, Play } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  Clock,
+  Compass,
+  Loader2,
+  MessageSquareText,
+  Play,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+import { isMockApiMode } from '../api';
+import {
+  DEMO_WALKTHROUGH_STORAGE_KEY,
+  DemoWalkthroughCard,
+} from '../components/shared/DemoWalkthroughCard';
 import {
   useAccount,
   useAccountsQuery,
@@ -29,6 +45,7 @@ import {
   ConfidenceLabel,
   EmptyStateCard,
   ErrorStateCard,
+  ScanStatusLabel,
   SeverityLabel,
   StatusLabel,
 } from '../components/shared/StatusIndicators';
@@ -63,6 +80,32 @@ export function OverviewPage() {
   const { data: activeScan } = useScanDetailQuery(activeScanId, true);
 
   const [assistantOpen, setAssistantOpen] = React.useState(false);
+  const [walkthroughDismissed, setWalkthroughDismissed] = React.useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(DEMO_WALKTHROUGH_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissWalkthrough = () => {
+    setWalkthroughDismissed(true);
+    try {
+      window.localStorage.setItem(DEMO_WALKTHROUGH_STORAGE_KEY, 'true');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleOpenWalkthrough = () => {
+    setWalkthroughDismissed(false);
+    try {
+      window.localStorage.removeItem(DEMO_WALKTHROUGH_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
   const [chartView, setChartView] = React.useState<'trend' | 'service' | 'waterfall'>('trend');
   const navigate = useNavigate();
 
@@ -95,17 +138,26 @@ export function OverviewPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6" aria-busy="true">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-9 w-64" />
-          <Skeleton className="h-9 w-36" />
+      <div className="space-y-5" aria-busy="true">
+        <div className="flex items-center justify-between border-b border-fs-border pb-4">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-40" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-8 w-24" />
+          </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 w-full rounded-lg" />
+            <Skeleton key={i} className="h-[108px] w-full rounded-lg" />
           ))}
         </div>
-        <Skeleton className="h-80 w-full rounded-lg" />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <Skeleton className="h-[370px] w-full rounded-lg xl:col-span-7" />
+          <Skeleton className="h-[370px] w-full rounded-lg xl:col-span-5" />
+        </div>
       </div>
     );
   }
@@ -127,42 +179,64 @@ export function OverviewPage() {
       : overview.dailyCostTrend;
   const missingDaysCount = dailyRows.filter((d) => d.hasMissingData).length;
 
-  const prevTotal = costSummary?.previous?.totalUsd ?? 0;
-  const momDeltaPercent =
-    costSummary && prevTotal > 0
-      ? Number((((costSummary.totalUsd - prevTotal) / prevTotal) * 100).toFixed(1))
-      : 0;
+  const prevPeriod = costSummary?.previous ?? null;
+  const prevTotal = prevPeriod?.totalUsd ?? null;
+  const momDeltaPercent: number | null =
+    costSummary && prevTotal !== null
+      ? prevTotal > 0
+        ? Number((((costSummary.totalUsd - prevTotal) / prevTotal) * 100).toFixed(1))
+        : costSummary.totalUsd === 0
+        ? 0
+        : null
+      : null;
 
   const isStaleScan =
     Date.now() - new Date(overview.lastScanAt).getTime() > 24 * 60 * 60 * 1000;
   const isScanning = startScan.isPending || activeScan?.status === 'running';
 
+  const recentScans = overview.recentScans.slice(0, 3);
+
   return (
-    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <div className="min-w-0 flex-1 space-y-6">
-        {/* Top Section */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD9CD] pb-5 dark:border-[#27322D]">
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-[#171D19] dark:text-[#ECEAE2]">
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <div className="min-w-0 flex-1 space-y-5">
+        {/* Page Header */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-fs-border pb-4">
+          <div className="space-y-1 min-w-0">
+            <h1 className="font-display text-[22px] font-semibold tracking-tight text-fs-ink">
               Overview
             </h1>
-            <p className="text-sm text-[#525C55] dark:text-[#A2ACA5]">
-              Understand cloud spend and prioritize optimization opportunities.
+            <p className="text-[13px] text-fs-ink-muted">
+              Cloud spend posture, verified waste signals, and prioritized engineering review queue.
             </p>
-            <p className="font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
-              Account: {activeAccount?.name ?? accountId} ({activeAccount?.accountId ?? 'Demo'}) ·{' '}
-              Region: {region === 'all' ? 'All regions' : region} · Last scan:{' '}
-              {formatDateTime(overview.lastScanAt)} ({formatRelativeTime(overview.lastScanAt)})
+            <p className="font-mono text-[11px] text-fs-ink-muted tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5">
+              <span>{activeAccount?.name ?? accountId} ({activeAccount?.accountId ?? 'Demo'})</span>
+              <span aria-hidden="true">·</span>
+              <span>{region === 'all' ? 'All regions' : region}</span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3 shrink-0" />
+                Last scan {formatDateTime(overview.lastScanAt)} ({formatRelativeTime(overview.lastScanAt)})
+              </span>
             </p>
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            {isMockApiMode && walkthroughDismissed && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleOpenWalkthrough}
+                data-testid="reopen-walkthrough-button"
+              >
+                <Compass className="h-3.5 w-3.5" />
+                <span>Demo Tour</span>
+              </Button>
+            )}
             <Button
-              variant={assistantOpen ? 'default' : 'outline'}
+              variant={assistantOpen ? 'authority' : 'outline'}
               size="sm"
               aria-expanded={assistantOpen}
               onClick={() => setAssistantOpen((o) => !o)}
-              className="whitespace-nowrap"
             >
               <MessageSquareText className="h-3.5 w-3.5" />
               <span>{assistantOpen ? 'Hide Assistant' : 'Evidence Assistant'}</span>
@@ -171,7 +245,6 @@ export function OverviewPage() {
               size="sm"
               onClick={handleStartScan}
               disabled={isScanning}
-              className="whitespace-nowrap"
             >
               {isScanning ? (
                 <>
@@ -192,17 +265,28 @@ export function OverviewPage() {
           </div>
         </div>
 
+        {/* Guided Portfolio Walkthrough (demo mode only) */}
+        {isMockApiMode && !walkthroughDismissed && (
+          <DemoWalkthroughCard
+            onDismiss={handleDismissWalkthrough}
+            onOpenAssistant={() => setAssistantOpen(true)}
+          />
+        )}
+
         {/* Live Scan Status Strip */}
         {activeScan?.status === 'running' && activeScan.progress && (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#245C46]/30 bg-[#C9E879]/25 px-4 py-2.5 text-xs text-[#171D19] dark:border-[#3B8E6C] dark:bg-[#192822] dark:text-[#ECEAE2]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-fs-info/30 bg-fs-info-soft px-4 py-2.5 text-xs text-fs-ink"
           >
-            <span className="font-medium">
-              Scan <span className="font-mono">{activeScan.id}</span>:{' '}
-              {STAGE_LABEL[activeScan.progress.stage] ?? activeScan.progress.stage}
+            <span className="font-medium inline-flex items-center gap-2">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-fs-info" />
+              <span>
+                Scan <span className="font-mono">{activeScan.id}</span>:{' '}
+                {STAGE_LABEL[activeScan.progress.stage] ?? activeScan.progress.stage}
+              </span>
             </span>
-            <span className="font-mono tabular-nums font-semibold text-[#245C46] dark:text-[#C9E879]">
+            <span className="font-mono tabular-nums font-semibold text-fs-info">
               {activeScan.progress.percent}%
             </span>
           </div>
@@ -212,10 +296,10 @@ export function OverviewPage() {
         {isStaleScan && (
           <div
             role="note"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#854D0E]/30 bg-[#FDF7EC] px-4 py-2.5 text-xs text-[#5C3D0E] dark:border-[#D89B45]/35 dark:bg-[#2A2112] dark:text-[#F5DBA7]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-fs-warning/30 bg-fs-warning-soft px-4 py-2.5 text-xs text-fs-warning-ink"
           >
             <span className="inline-flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-[#854D0E] dark:text-[#D89B45]" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-fs-warning" />
               Telemetry snapshot is older than 24 hours ({formatRelativeTime(overview.lastScanAt)}). Run a fresh read-only scan to verify resource state.
             </span>
             <Button size="sm" variant="outline" onClick={handleStartScan} className="h-7 text-[11px]">
@@ -224,137 +308,184 @@ export function OverviewPage() {
           </div>
         )}
 
-        {/* Prioritized Financial Operations KPI Area */}
-        <section aria-label="Primary FinOps KPIs" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Card className="p-4">
-            <p className="text-xs font-medium text-[#525C55] dark:text-[#A2ACA5]">
+        {/* Primary Financial Operations KPI Strip */}
+        <section
+          aria-label="Primary FinOps KPIs"
+          className={
+            assistantOpen
+              ? 'grid grid-cols-1 gap-4 sm:grid-cols-2'
+              : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4'
+          }
+        >
+          {/* 1. Expenditure */}
+          <Card className="p-4 flex flex-col justify-between gap-2">
+            <p className="text-xs font-medium text-fs-ink-muted">
               AWS Expenditure ({dateRange.toUpperCase()})
             </p>
-            <p className="mt-2 font-mono text-2xl font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
-              {costSummary ? formatCurrency(costSummary.totalUsd) : '—'}
-              <span className="text-xs font-normal text-[#525C55] dark:text-[#A2ACA5]">/{dateRange}</span>
-            </p>
-            <p className="mt-1 text-[11px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
-              {costSummary?.previous
-                ? `${momDeltaPercent >= 0 ? '+' : ''}${momDeltaPercent}% vs ${formatCurrency(costSummary.previous.totalUsd)} prior period`
-                : 'Loading comparison baseline...'}
-            </p>
+            <div>
+              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-fs-ink tabular-nums tracking-tight leading-none">
+                <span>{costSummary ? formatCurrency(costSummary.totalUsd) : '—'}</span>
+                <span className="text-xs font-normal text-fs-ink-muted">/{dateRange}</span>
+              </p>
+              <p className="mt-1.5 flex items-center gap-1 text-[11px] text-fs-ink-muted tabular-nums font-mono">
+                {!costSummary ? (
+                  <span className="font-sans">Loading comparison baseline...</span>
+                ) : !prevPeriod || prevTotal === null ? (
+                  <span className="font-sans">Prior baseline unavailable</span>
+                ) : momDeltaPercent === null ? (
+                  <span className="font-sans">
+                    N/A <span className="text-fs-ink-muted">(zero prior baseline)</span>
+                  </span>
+                ) : (
+                  <>
+                    {momDeltaPercent > 0 ? (
+                      <TrendingUp className="h-3.5 w-3.5 text-fs-warning shrink-0" />
+                    ) : momDeltaPercent < 0 ? (
+                      <TrendingDown className="h-3.5 w-3.5 text-fs-success shrink-0" />
+                    ) : null}
+                    <span
+                      className={
+                        momDeltaPercent > 0
+                          ? 'text-fs-warning font-medium'
+                          : momDeltaPercent < 0
+                          ? 'text-fs-success font-medium'
+                          : 'text-fs-ink-muted'
+                      }
+                    >
+                      {momDeltaPercent >= 0 ? '+' : ''}
+                      {momDeltaPercent}%
+                    </span>
+                    <span className="font-sans">vs {formatCurrency(prevTotal)} prior</span>
+                  </>
+                )}
+              </p>
+            </div>
           </Card>
 
-          <Card className="p-4 border-[#245C46]/30 bg-[#C9E879]/25 dark:border-[#3B8E6C] dark:bg-[#192822]">
-            <p className="text-xs font-medium text-[#171D19] dark:text-[#ECEAE2]">
-              Potential Monthly Savings (Estimated)
-            </p>
-            <p className="mt-2 font-mono text-2xl font-semibold text-[#245C46] dark:text-[#C9E879] tabular-nums">
-              {formatCurrency(scopedSummary.potentialMonthlySavings)}
-              <span className="text-xs font-normal text-[#525C55] dark:text-[#A2ACA5]">/mo</span>
-            </p>
-            <p className="mt-1 text-[11px] text-[#171D19]/80 dark:text-[#A2ACA5]">
-              Estimated, not realized · On-Demand list rates
-            </p>
+          {/* 2. Potential Monthly Waste — explicitly qualified as NOT realized */}
+          <Card className="p-4 border-fs-teal/35 bg-fs-teal-soft/45 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-fs-ink-secondary whitespace-nowrap">
+                Potential Savings (Est.)
+              </p>
+              <span className="text-[10px] font-mono font-medium uppercase tracking-wide text-fs-teal-deep dark:text-fs-teal whitespace-nowrap">
+                Not realized
+              </span>
+            </div>
+            <div>
+              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums tracking-tight leading-none">
+                <span>{formatCurrency(scopedSummary.potentialMonthlySavings)}</span>
+                <span className="text-xs font-normal text-fs-ink-muted">/mo</span>
+              </p>
+              <p className="mt-1.5 text-[11px] text-fs-ink-muted">
+                Deterministic On-Demand list rates
+              </p>
+            </div>
           </Card>
 
-          <Card className="p-4">
-            <p className="text-xs font-medium text-[#525C55] dark:text-[#A2ACA5]">
+          {/* 3. Open Findings */}
+          <Card className="p-4 flex flex-col justify-between gap-2">
+            <p className="text-xs font-medium text-fs-ink-muted">
               Open Findings
             </p>
-            <p className="mt-2 font-mono text-2xl font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
-              {scopedSummary.openFindingsCount}
-            </p>
-            <p className="mt-1 text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
-              {region === 'all' ? `${overview.resourcesScanned} resources scanned` : `Filtered to ${region}`}
-            </p>
+            <div>
+              <p className="font-mono text-xl xl:text-[26px] font-semibold text-fs-ink tabular-nums tracking-tight leading-none">
+                {scopedSummary.openFindingsCount}
+              </p>
+              <p className="mt-1.5 text-[11px] text-fs-ink-muted tabular-nums">
+                {region === 'all' ? `${overview.resourcesScanned} resources scanned` : `Filtered to ${region}`}
+              </p>
+            </div>
           </Card>
 
-          <Card className="p-4">
-            <p className="text-xs font-medium text-[#525C55] dark:text-[#A2ACA5]">
+          {/* 4. Critical Findings */}
+          <Card className="p-4 flex flex-col justify-between gap-2">
+            <p className="text-xs font-medium text-fs-ink-muted">
               Critical Findings
             </p>
-            <p className="mt-2 font-mono text-2xl font-semibold text-[#B91C1C] dark:text-[#F87171] tabular-nums">
-              {scopedSummary.criticalFindingsCount}
-            </p>
-            <p className="mt-1 text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
-              High-impact spend waste requiring review
-            </p>
+            <div>
+              <p className="font-mono text-xl xl:text-[26px] font-semibold text-fs-critical tabular-nums tracking-tight leading-none">
+                {scopedSummary.criticalFindingsCount}
+              </p>
+              <p className="mt-1.5 text-[11px] text-fs-ink-muted">
+                Highest-impact waste awaiting review
+              </p>
+            </div>
           </Card>
         </section>
 
         {/* Main Visualization + Optimization Action Queue */}
-        <section aria-label="Spending Trend and Action Queue" className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <Card className="xl:col-span-7">
-            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+        <section
+          aria-label="Spending Trend and Action Queue"
+          className={
+            assistantOpen
+              ? 'grid grid-cols-1 gap-5'
+              : 'grid grid-cols-1 gap-5 xl:grid-cols-12'
+          }
+        >
+          <Card className={assistantOpen ? 'flex flex-col' : 'xl:col-span-7 flex flex-col'}>
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <CardTitle>
                   {chartView === 'trend'
-                    ? `Daily AWS Expenditure Trend (${dateRange.toUpperCase()} · USD/day)`
+                    ? `Daily AWS Expenditure (${dateRange.toUpperCase()} · USD/day)`
                     : chartView === 'service'
-                    ? 'Current Period Spend by AWS Service (Click bar to drill down)'
-                    : `Period Cost Change Waterfall (${dateRange.toUpperCase()} · USD delta)`}
+                    ? 'Spend by AWS Service (Click bar to drill down)'
+                    : `Period Cost Change Delta (${dateRange.toUpperCase()} · USD)`}
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="tabular-nums">
                   {costSummary
-                    ? `Period total: ${formatCurrency(costSummary.totalUsd)} vs prior ${formatCurrency(prevTotal)}${
-                        missingDaysCount > 0 ? ` · ${missingDaysCount} date shows "No data" (pending sync)` : ''
+                    ? `Total ${formatCurrency(costSummary.totalUsd)}${
+                        prevTotal !== null
+                          ? ` vs prior ${formatCurrency(prevTotal)}`
+                          : ' · prior baseline unavailable'
+                      }${
+                        missingDaysCount > 0 ? ` · ${missingDaysCount} date missing (pending sync)` : ''
                       }`
-                    : 'Demo Cost Explorer telemetry'}
+                    : 'Cost Explorer telemetry'}
                 </CardDescription>
               </div>
-              <div className="inline-flex shrink-0 rounded-md border border-[#DDD9CD] bg-[#ECE9DF] p-0.5 dark:border-[#27322D] dark:bg-[#121815]">
-                <button
-                  type="button"
-                  onClick={() => setChartView('trend')}
-                  className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                    chartView === 'trend'
-                      ? 'bg-[#FFFFFF] text-[#171D19] dark:bg-[#24302B] dark:text-[#ECEAE2]'
-                      : 'text-[#525C55] dark:text-[#A2ACA5]'
-                  }`}
-                >
-                  Daily Trend
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartView('service')}
-                  className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                    chartView === 'service'
-                      ? 'bg-[#FFFFFF] text-[#171D19] dark:bg-[#24302B] dark:text-[#ECEAE2]'
-                      : 'text-[#525C55] dark:text-[#A2ACA5]'
-                  }`}
-                >
-                  By Service
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartView('waterfall')}
-                  className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                    chartView === 'waterfall'
-                      ? 'bg-[#FFFFFF] text-[#171D19] dark:bg-[#24302B] dark:text-[#ECEAE2]'
-                      : 'text-[#525C55] dark:text-[#A2ACA5]'
-                  }`}
-                >
-                  Cost Changes
-                </button>
+              <div className="inline-flex shrink-0 rounded-md border border-fs-border bg-fs-surface-subtle p-0.5">
+                {([
+                  { key: 'trend', label: 'Daily Trend' },
+                  { key: 'service', label: 'By Service' },
+                  { key: 'waterfall', label: 'Cost Changes' },
+                ] as const).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setChartView(tab.key)}
+                    className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                      chartView === tab.key
+                        ? 'bg-fs-surface text-fs-ink shadow-xs'
+                        : 'text-fs-ink-muted hover:text-fs-ink'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex-1 flex flex-col justify-between gap-3">
               {chartView === 'trend' ? (
-                <DailyCostTrendChart data={dailyTrendSeries} height={270} />
+                <DailyCostTrendChart data={dailyTrendSeries} height={264} />
               ) : chartView === 'service' ? (
                 <SpendingByServiceChart
                   data={overview.spendingByService}
                   onSelectService={(svc) => navigate(`/app/costs?service=${encodeURIComponent(svc)}`)}
                 />
               ) : (
-                <CostChangeWaterfallChart data={costChanges} height={270} />
+                <CostChangeWaterfallChart data={costChanges} height={264} />
               )}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#EAE6DA] pt-3 text-xs text-[#525C55] dark:border-[#27322D] dark:text-[#A2ACA5]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-fs-border-subtle pt-3 text-xs text-fs-ink-muted">
                 <span>
                   {missingDaysCount > 0
-                    ? 'Missing Cost Explorer intervals are rendered as gaps ("No data"), never as $0.00.'
-                    : 'Open Cost Explorer to inspect service-level spending breakdowns.'}
+                    ? 'Missing Cost Explorer intervals render as gaps ("No data"), never as $0.00.'
+                    : 'Compare service-level trends and billing completeness in Cost Explorer.'}
                 </span>
                 <Link
                   to="/app/costs"
-                  className="inline-flex items-center gap-1 font-medium text-[#245C46] hover:underline dark:text-[#C9E879]"
+                  className="inline-flex items-center gap-1 font-medium text-fs-teal-deep hover:underline dark:text-fs-teal whitespace-nowrap"
                 >
                   Open Cost Explorer <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -362,36 +493,36 @@ export function OverviewPage() {
             </CardContent>
           </Card>
 
-          <Card className="xl:col-span-5 flex flex-col">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Optimization Action Queue</CardTitle>
-                <CardDescription>Highest-priority unresolved opportunities (est. USD/mo)</CardDescription>
+          <Card className={assistantOpen ? 'flex flex-col' : 'xl:col-span-5 flex flex-col'}>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <div className="min-w-0">
+                <CardTitle>Investigate First</CardTitle>
+                <CardDescription>Top unresolved findings by estimated monthly impact</CardDescription>
               </div>
               <Link
                 to="/app/remediation"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#245C46] hover:underline dark:text-[#C9E879] whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs font-medium text-fs-teal-deep hover:underline dark:text-fs-teal whitespace-nowrap shrink-0"
               >
-                Remediation queue <ArrowRight className="h-3.5 w-3.5" />
+                Remediation <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </CardHeader>
-            <div className="divide-y divide-[#EAE6DA] dark:divide-[#27322D] flex-1">
+            <div className="divide-y divide-fs-border-subtle flex-1">
               {opportunityRows.slice(0, 5).map((f) => (
                 <Link
                   key={f.id}
                   to={`/app/findings/${f.id}`}
-                  className="flex items-start justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#FAF9F5] dark:hover:bg-[#1D2723]"
+                  className="flex items-start justify-between gap-3 px-5 py-3 transition-colors duration-150 hover:bg-fs-surface-subtle/60"
                 >
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-xs font-medium text-[#171D19] dark:text-[#ECEAE2] line-clamp-1">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[13px] font-medium text-fs-ink line-clamp-1">
                       {f.title}
                     </p>
-                    <p className="font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5] truncate">
+                    <p className="font-mono text-[11px] text-fs-ink-muted truncate">
                       {f.awsService} · {f.resourceId} · {f.region}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className="font-mono text-xs font-semibold text-[#245C46] dark:text-[#6EE7B7] tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
                       {formatCurrency(f.savings.monthlyUsd)}/mo
                     </span>
                     <SeverityLabel severity={f.severity} />
@@ -399,12 +530,12 @@ export function OverviewPage() {
                 </Link>
               ))}
               {opportunityRows.length === 0 && (
-                <div className="p-6 text-xs text-[#525C55] dark:text-[#A2ACA5]">
+                <div className="p-6 text-xs text-fs-ink-muted">
                   No open opportunities in {region}.{' '}
                   <button
                     type="button"
                     onClick={() => setRegion('all')}
-                    className="font-medium text-[#245C46] underline dark:text-[#C9E879] cursor-pointer"
+                    className="font-medium text-fs-teal-deep underline dark:text-fs-teal cursor-pointer"
                   >
                     Show all regions
                   </button>
@@ -414,21 +545,21 @@ export function OverviewPage() {
           </Card>
         </section>
 
-        {/* Prominent Opportunity Table */}
+        {/* Opportunity Ledger Table */}
         <section aria-label="Optimization Opportunity Table">
           <Card className="overflow-hidden">
             <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Optimization Opportunity Ledger</CardTitle>
                 <CardDescription>
-                  Expand Formula on any row to verify inputs, AWS pricing source, retrieval date, confidence, and limitations (estimated, not realized)
+                  Click Formula on any row to audit inputs, AWS price list source, confidence, and limitations (estimated, not realized)
                 </CardDescription>
               </div>
               <Link
                 to="/app/findings"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#245C46] hover:underline dark:text-[#C9E879] whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs font-medium text-fs-teal-deep hover:underline dark:text-fs-teal whitespace-nowrap"
               >
-                Full Findings Investigation <ArrowRight className="h-3.5 w-3.5" />
+                Full Findings Ledger <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </CardHeader>
 
@@ -445,57 +576,57 @@ export function OverviewPage() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#DDD9CD] bg-[#FAF9F5] text-[11px] font-semibold text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5]">
-                      <th className="px-3 py-3">Resource</th>
-                      <th className="px-2.5 py-3 whitespace-nowrap">Service</th>
-                      <th className="px-2.5 py-3">Problem</th>
-                      <th className="px-2.5 py-3 whitespace-nowrap">Severity</th>
-                      <th className="px-2.5 py-3 text-right whitespace-nowrap">Est. Savings (Not Realized)</th>
-                      <th className="px-2.5 py-3 whitespace-nowrap">Confidence</th>
-                      <th className="px-2.5 py-3 whitespace-nowrap">Region</th>
-                      <th className="px-3 py-3 whitespace-nowrap">Status</th>
+                    <tr className="border-b border-fs-border bg-fs-surface-subtle/65 text-[11px] font-semibold text-fs-ink-muted">
+                      <th className="px-4 py-2.5">Resource</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Service</th>
+                      <th className="px-3 py-2.5">Problem</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Severity</th>
+                      <th className="px-3 py-2.5 text-right whitespace-nowrap">Est. Savings (Not Realized)</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Confidence</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Region</th>
+                      <th className="px-4 py-2.5 whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE6DA] dark:divide-[#27322D]">
+                  <tbody className="divide-y divide-fs-border-subtle">
                     {opportunityRows.map((finding) => (
                       <tr
                         key={finding.id}
                         onClick={() => navigate(`/app/findings/${finding.id}`)}
-                        className="align-top transition-colors hover:bg-[#FAF9F5] dark:hover:bg-[#1D2723] cursor-pointer"
+                        className="align-top transition-colors duration-150 hover:bg-fs-surface-subtle/50 cursor-pointer"
                       >
-                        <td className="px-3 py-2.5 whitespace-nowrap">
-                          <p className="font-mono font-medium text-[#171D19] dark:text-[#ECEAE2]">
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <p className="font-mono font-medium text-fs-ink">
                             {finding.resourceId}
                           </p>
-                          <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
+                          <p className="text-[11px] text-fs-ink-muted">
                             {finding.resourceName ?? finding.resourceType}
                           </p>
                         </td>
-                        <td className="px-2.5 py-2.5 whitespace-nowrap text-[#171D19] dark:text-[#ECEAE2]">
+                        <td className="px-3 py-3 whitespace-nowrap text-fs-ink-secondary">
                           {finding.awsService}
                         </td>
-                        <td className="px-2.5 py-2.5 max-w-[220px]">
+                        <td className="px-3 py-3 max-w-[230px]">
                           <Link
                             to={`/app/findings/${finding.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="font-medium text-[#171D19] hover:text-[#245C46] hover:underline dark:text-[#ECEAE2] dark:hover:text-[#C9E879] line-clamp-2"
+                            className="font-medium text-fs-ink hover:text-fs-teal-deep hover:underline dark:hover:text-fs-teal line-clamp-2"
                           >
                             {finding.title}
                           </Link>
                         </td>
-                        <td className="px-2.5 py-2.5 whitespace-nowrap">
+                        <td className="px-3 py-3 whitespace-nowrap">
                           <SeverityLabel severity={finding.severity} />
                         </td>
-                        <td className="px-2.5 py-2.5 min-w-[175px]">
+                        <td className="px-3 py-3 min-w-[180px]">
                           <SavingsAuditDisclosure finding={finding} compact />
                         </td>
-                        <td className="px-2.5 py-2.5 whitespace-nowrap">
+                        <td className="px-3 py-3 whitespace-nowrap">
                           <ConfidenceLabel confidence={finding.savings.confidence} />
                         </td>
-                        <td className="px-2.5 py-2.5 font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5] whitespace-nowrap">
+                        <td className="px-3 py-3 font-mono text-[11px] text-fs-ink-muted whitespace-nowrap">
                           {finding.region}
                         </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <StatusLabel status={finding.status} />
                         </td>
                       </tr>
@@ -506,6 +637,50 @@ export function OverviewPage() {
             )}
           </Card>
         </section>
+
+        {/* Recent Scan Activity Strip */}
+        {recentScans.length > 0 && (
+          <section aria-label="Recent Scan Activity">
+            <Card className="overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 py-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Activity className="h-4 w-4 text-fs-teal-deep dark:text-fs-teal shrink-0" />
+                  <CardTitle>Recent Scan Activity</CardTitle>
+                </div>
+                <Link
+                  to="/app/scans"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-fs-teal-deep hover:underline dark:text-fs-teal whitespace-nowrap shrink-0"
+                >
+                  All Scans <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </CardHeader>
+              <div className="divide-y divide-fs-border-subtle">
+                {recentScans.map((scan) => (
+                  <Link
+                    key={scan.id}
+                    to={`/app/scans/${scan.id}`}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2.5 text-xs transition-colors duration-150 hover:bg-fs-surface-subtle/50"
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                      <span className="font-mono font-medium text-fs-ink">{scan.id}</span>
+                      <ScanStatusLabel status={scan.status} />
+                      <span className="text-fs-ink-muted truncate font-mono text-[11px]">
+                        {(scan.regions ?? []).join(', ') || 'All regions'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] text-fs-ink-muted font-mono tabular-nums shrink-0">
+                      <span>{scan.resourcesScanned} resources</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{scan.findingsCount} findings</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{formatRelativeTime(scan.startedAt)}</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </Card>
+          </section>
+        )}
       </div>
 
       <AiAssistantPanel

@@ -3,6 +3,8 @@ import type {
   AssistantContext,
   AuthUser,
   AwsAccount,
+  AwsConnectionVerificationResponse,
+  AwsVerifyRequest,
   CostChange,
   CostSummary,
   DetectionRuleConfig,
@@ -51,7 +53,7 @@ export interface FinSightApi {
   getFinding(id: string): Promise<Finding | null>;
   updateFindingStatus(id: string, status: FindingStatus): Promise<Finding>;
   listScans(accountId?: string): Promise<Scan[]>;
-  startScan(accountId?: string): Promise<Scan>;
+  startScan(accountId?: string, regions?: string[]): Promise<Scan>;
   getScan(id: string): Promise<Scan | null>;
   compareScans(a: string, b: string): Promise<ScanComparison>;
   getCostSummary(range: '7d' | '30d' | '90d', accountId?: string): Promise<CostSummary>;
@@ -65,6 +67,7 @@ export interface FinSightApi {
 
   // Workspace support methods
   getAccounts(): Promise<AwsAccount[]>;
+  verifyAwsConnection(input?: AwsVerifyRequest): Promise<AwsConnectionVerificationResponse>;
   getOverview(accountId: string): Promise<OverviewSummary>;
   getNotifications(): Promise<NotificationItem[]>;
   markNotificationRead(id: string): Promise<void>;
@@ -74,4 +77,5 @@ export interface FinSightApi {
   askAssistant(question: string, context: AssistantContext): Promise<AssistantAnswer>;
   setSimulatedErrorMode?(enabled: boolean): void;
   getSimulatedErrorMode?(): boolean;
+  resetDemoData?(): Promise<void>;
 }

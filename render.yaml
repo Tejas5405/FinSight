@@ -1,0 +1,83 @@
+services:
+  # Frontend: React 19 + Vite SPA deployed as a Render Static Site.
+  # Explicitly configure VITE_USE_MOCK_API during blueprint setup:
+  #   - Portfolio demo mode: VITE_USE_MOCK_API=true  (VITE_API_BASE_URL="")
+  #   - Live backend mode:   VITE_USE_MOCK_API=false (VITE_API_BASE_URL=https://<backend>.onrender.com)
+  # Production builds never silently fall back to mock data when both are unset.
+  - type: web
+    name: finsight-frontend
+    runtime: static
+    buildCommand: npm ci --legacy-peer-deps && npm run build
+    staticPublishPath: ./dist
+    autoDeploy: false
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_USE_MOCK_API
+        sync: false
+      - key: VITE_API_BASE_URL
+        sync: false
+
+  # Backend: FastAPI + SQLAlchemy 2.0 + Alembic + Boto3 deployed as a Render Docker Web Service.
+  # All secrets use sync: false and must be entered in the Render Dashboard.
+  # Managed PostgreSQL is NOT bundled here because Render Free PostgreSQL expires after 30 days;
+  # connect an external Neon Free PostgreSQL instance (recommended) or a paid Render PostgreSQL instance.
+  - type: web
+    name: finsight-backend
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRY
+        value: "60"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: TRUSTED_HOSTS
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: AWS_REGION
+        value: us-east-1
+      - key: AWS_SCAN_REGIONS
+        value: us-east-1
+      - key: AWS_ROLE_ARN
+        sync: false
+      - key: AWS_EXTERNAL_ID
+        sync: false
+      - key: SCAN_STALE_MINUTES
+        value: "15"
+      - key: AI_PROVIDER
+        value: none
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-2.5-flash

@@ -289,3 +289,70 @@ def test_ai_provider_factory_and_gemini_adapter(monkeypatch) -> None:  # type: i
     )
     assert model == "gemini-2.5-flash"
     assert res.text == "Grounded summary."
+
+
+def test_ai_endpoints_require_auth_and_enforce_rate_limit(
+    client: TestClient, db_session: Session
+) -> None:
+    from app.core.rate_limit import limiter
+
+    # Reset limiter storage before & after so this test is isolated
+    limiter.reset()
+    try:
+        assert client.post("/api/ai/explain", json={"findingId": "00000000-0000-0000-0000-000000000001"}).status_code == 401
+        assert (
+            client.post(
+                "/api/ai/assistant",
+                json={"question": "Show savings", "context": {}},
+            ).status_code
+            == 401
+        )
+
+        user, _ = seed_development_user_and_rules(db_session)
+        finding = _seed_finding(db_session, user)
+
+        class _StaticProvider(AiProvider):
+            @property
+            def model_name(self) -> str:
+                return "deterministic-test"
+
+            def generate_structured(self, *, system_instruction: str, prompt: str, schema_cls):  # type: ignore[override]
+                _ = (system_instruction, prompt)
+                if schema_cls is _LlmExplanationPayload:
+                    return (
+                        _LlmExplanationPayload(
+                            text="500 GiB gp3 volume estimated at $40.00/mo.",
+                            whyDetected="Unattached.",
+                            operationalContext="Verify snapshot.",
+                            caveats="Estimate only.",
+                        ),
+                        self.model_name,
+                    )
+                return (
+                    _LlmAssistantPayload(text="Unattached volume estimated at $40.00/mo."),
+                    self.model_name,
+                )
+
+        client.app.dependency_overrides[get_ai_service] = lambda: AiService(provider=_StaticProvider())  # type: ignore[union-attr]
+        _login(client, DEFAULT_DEV_USER_EMAIL, "FinSightDev!2026")
+
+        explain_codes = [
+            client.post("/api/ai/explain", json={"findingId": str(finding.id)}).status_code
+            for _ in range(16)
+        ]
+        assert explain_codes[:15] == [200] * 15
+        assert explain_codes[15] == 429
+
+        assistant_codes = [
+            client.post(
+                "/api/ai/assistant",
+                json={"question": "Why is this volume flagged?", "context": {"findingId": str(finding.id)}},
+            ).status_code
+            for _ in range(16)
+        ]
+        assert assistant_codes[:15] == [200] * 15
+        assert assistant_codes[15] == 429
+    finally:
+        client.app.dependency_overrides.clear()  # type: ignore[union-attr]
+        limiter.reset()
+

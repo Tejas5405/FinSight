@@ -296,3 +296,77 @@ def test_apply_deterministic_pricing_pipeline(db_session: Session) -> None:
     assert len(enriched) == 1
     assert enriched[0].savings.monthly_usd == 3.65
     assert enriched[0].savings.price_source == "Fixture VPC EIP"
+
+
+def test_c6i_4xlarge_stepdown_and_rds_license_model_filter() -> None:
+    from app.pricing.calculator import EC2_DOWNSIZE_MAP
+
+    assert EC2_DOWNSIZE_MAP["c6i.4xlarge"] == "c6i.2xlarge"
+
+    session = boto3.Session(
+        aws_access_key_id="test",
+        aws_secret_access_key="test",
+        region_name="us-east-1",
+    )
+    pricing_client = session.client("pricing", region_name="us-east-1")
+
+    class _FixedSession(boto3.Session):
+        def client(self, service_name: str, **kwargs):  # type: ignore[override]
+            if service_name == "pricing":
+                return pricing_client
+            return super().client(service_name, **kwargs)
+
+    ctx = AssumedSessionContext(
+        session=_FixedSession(aws_access_key_id="test", aws_secret_access_key="test"),
+        account_id="123456789012",
+        default_region="us-east-1",
+    )
+    catalog = AwsPricingCatalogClient(ctx)
+
+    with Stubber(pricing_client) as stub:
+        stub.add_response(
+            "get_products",
+            {"PriceList": [_pricing_doc("1.9200", "Hrs")]},
+            expected_params={
+                "ServiceCode": "AmazonRDS",
+                "Filters": [
+                    {"Type": "TERM_MATCH", "Field": "location", "Value": "US East (N. Virginia)"},
+                    {"Type": "TERM_MATCH", "Field": "instanceType", "Value": "db.r6g.2xlarge"},
+                    {"Type": "TERM_MATCH", "Field": "databaseEngine", "Value": "PostgreSQL"},
+                    {"Type": "TERM_MATCH", "Field": "deploymentOption", "Value": "Multi-AZ"},
+                    {"Type": "TERM_MATCH", "Field": "licenseModel", "Value": "No license required"},
+                ],
+                "MaxResults": 20,
+            },
+        )
+        pg_rate = catalog.fetch_rds_hourly_rate(
+            region="us-east-1",
+            db_instance_class="db.r6g.2xlarge",
+            database_engine="PostgreSQL",
+            deployment_option="Multi-AZ",
+        )
+        assert pg_rate is not None and pg_rate[0] == Decimal("1.9200")
+
+        stub.add_response(
+            "get_products",
+            {"PriceList": [_pricing_doc("2.5000", "Hrs")]},
+            expected_params={
+                "ServiceCode": "AmazonRDS",
+                "Filters": [
+                    {"Type": "TERM_MATCH", "Field": "location", "Value": "US East (N. Virginia)"},
+                    {"Type": "TERM_MATCH", "Field": "instanceType", "Value": "db.r5.xlarge"},
+                    {"Type": "TERM_MATCH", "Field": "databaseEngine", "Value": "SQL Server SE"},
+                    {"Type": "TERM_MATCH", "Field": "deploymentOption", "Value": "Single-AZ"},
+                    {"Type": "TERM_MATCH", "Field": "licenseModel", "Value": "License included"},
+                ],
+                "MaxResults": 20,
+            },
+        )
+        sql_rate = catalog.fetch_rds_hourly_rate(
+            region="us-east-1",
+            db_instance_class="db.r5.xlarge",
+            database_engine="SQL Server SE",
+            deployment_option="Single-AZ",
+        )
+        assert sql_rate is not None and sql_rate[0] == Decimal("2.5000")
+

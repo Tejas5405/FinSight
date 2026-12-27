@@ -24,12 +24,12 @@ export function SavingsAuditDisclosure({
     <div className="space-y-2">
       <div className={cn('flex items-center gap-2', compact ? 'justify-end' : 'justify-between')}>
         <span
-          className="font-mono text-sm font-semibold text-[#245C46] dark:text-[#6EE7B7] tabular-nums"
+          className="font-mono text-sm font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums"
           title="Estimated monthly savings, not realized"
         >
           {formatCurrency(amount)}/mo{' '}
           {!compact && (
-            <span className="font-sans text-[11px] font-normal text-[#525C55] dark:text-[#A2ACA5]">
+            <span className="font-sans text-[11px] font-normal text-fs-ink-muted">
               (est., not realized)
             </span>
           )}
@@ -42,9 +42,9 @@ export function SavingsAuditDisclosure({
           }}
           aria-expanded={open}
           aria-label={`${open ? 'Hide' : 'Inspect'} savings calculation for ${finding.resourceId}`}
-          className="inline-flex h-7 items-center gap-1 rounded border border-[#DDD9CD] bg-[#FAF9F5] px-2 text-[11px] font-medium text-[#171D19] transition-colors hover:bg-[#ECE9DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245C46] dark:border-[#27322D] dark:bg-[#1D2723] dark:text-[#ECEAE2] dark:hover:bg-[#24302B] cursor-pointer whitespace-nowrap"
+          className="inline-flex h-7 items-center gap-1 rounded border border-fs-border bg-fs-surface-subtle px-2 text-[11px] font-medium text-fs-ink transition-colors duration-150 hover:bg-[#E2E9F0] dark:hover:bg-[#203149] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer whitespace-nowrap"
         >
-          <Calculator className="h-3 w-3 text-[#245C46] dark:text-[#C9E879]" />
+          <Calculator className="h-3 w-3 text-fs-teal-deep dark:text-fs-teal" />
           <span>{open ? 'Hide math' : 'Formula'}</span>
           {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </button>
@@ -53,10 +53,10 @@ export function SavingsAuditDisclosure({
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="rounded-md border border-[#DDD9CD] bg-[#FAF9F5] p-3 text-left text-xs space-y-2.5 dark:border-[#27322D] dark:bg-[#121815]"
+          className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3 text-left text-xs space-y-2.5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE6DA] pb-2 dark:border-[#27322D]">
-            <span className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fs-border-subtle pb-2">
+            <span className="font-semibold text-fs-ink">
               Deterministic Savings Breakdown · Estimated, Not Realized
             </span>
             <ConfidenceLabel confidence={audit.confidence} />
@@ -64,33 +64,33 @@ export function SavingsAuditDisclosure({
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <p className="text-[11px] font-medium text-[#525C55] dark:text-[#A2ACA5]">Formula</p>
-              <p className="mt-0.5 font-mono text-[11px] text-[#171D19] dark:text-[#ECEAE2] break-words">
+              <p className="text-[11px] font-medium text-fs-ink-muted">Formula</p>
+              <p className="mt-0.5 font-mono text-[11px] text-fs-ink break-words">
                 {audit.formula}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-medium text-[#525C55] dark:text-[#A2ACA5]">Price Source & Retrieval</p>
-              <p className="mt-0.5 text-[11px] text-[#171D19] dark:text-[#ECEAE2]">
+              <p className="text-[11px] font-medium text-fs-ink-muted">Price Source & Retrieval</p>
+              <p className="mt-0.5 text-[11px] text-fs-ink">
                 {audit.pricingSource}
               </p>
-              <p className="mt-0.5 font-mono text-[10px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
+              <p className="mt-0.5 font-mono text-[10px] text-fs-ink-muted tabular-nums">
                 Retrieved {formatDateTime(audit.retrievedAt)}
               </p>
             </div>
           </div>
 
           <div>
-            <p className="text-[11px] font-medium text-[#525C55] dark:text-[#A2ACA5]">Inputs Used</p>
-            <ul className="mt-1 space-y-0.5 text-[11px] font-mono text-[#171D19] dark:text-[#ECEAE2]">
+            <p className="text-[11px] font-medium text-fs-ink-muted">Inputs Used</p>
+            <ul className="mt-1 space-y-0.5 text-[11px] font-mono text-fs-ink">
               {audit.inputsSummary.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           </div>
 
-          <div className="flex items-start gap-1.5 rounded border border-[#854D0E]/30 bg-[#FDF7EC] px-2.5 py-2 text-[11px] text-[#5C3D0E] dark:border-[#D89B45]/30 dark:bg-[#2A2112] dark:text-[#F5DBA7]">
-            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#854D0E] dark:text-[#D89B45]" />
+          <div className="flex items-start gap-1.5 rounded border border-fs-warning/30 bg-fs-warning-soft px-2.5 py-2 text-[11px] text-fs-warning-ink">
+            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-fs-warning" />
             <div className="space-y-1">
               <p className="font-semibold">
                 Limitations (AI never calculates or alters these figures):

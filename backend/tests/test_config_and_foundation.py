@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.core.config import Settings
+from app.core.database import normalize_database_url
 
 
 def test_settings_supports_all_phase1_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -87,3 +88,33 @@ def test_health_endpoint_and_consistent_error_responses(client: TestClient) -> N
     assert err["where"] == "/api/auth/login"
     assert err["retryable"] is False
     assert "detail" in err
+
+
+def test_normalize_database_url_and_trusted_hosts() -> None:
+    assert (
+        normalize_database_url("postgres://u:p@ep-cool.neon.tech/neondb?sslmode=require")
+        == "postgresql+psycopg://u:p@ep-cool.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://u:p@ep-cool.neon.tech/neondb?sslmode=require")
+        == "postgresql+psycopg://u:p@ep-cool.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://u:p@host:5432/db")
+        == "postgresql+psycopg://u:p@host:5432/db"
+    )
+    assert normalize_database_url("sqlite:///./test.db") == "sqlite:///./test.db"
+
+    cfg = Settings(
+        APP_ENV="production",
+        DATABASE_URL="postgres://finsight_app:strongpass@ep-cool.neon.tech/neondb?sslmode=require",
+        JWT_SECRET="prod-super-strong-random-signing-secret-64-chars-long-value",
+        AWS_ROLE_ARN="arn:aws:iam::123456789012:role/FinSightReadOnly",
+        AWS_EXTERNAL_ID="finsight-ext-prod-01",
+        AI_PROVIDER="none",
+        CORS_ORIGINS="https://finsight.vercel.app",
+        COOKIE_SECURE=True,
+        TRUSTED_HOSTS="finsight-backend.onrender.com, api.finsight.example",
+    )
+    cfg.validate_startup_config()
+    assert cfg.trusted_host_list == ["finsight-backend.onrender.com", "api.finsight.example"]

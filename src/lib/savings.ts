@@ -178,45 +178,55 @@ export interface DailyChartRow {
  * strictly preserving null (missing Cost Explorer sync) distinct from $0.00 spend.
  */
 export function aggregateDailyCosts(daily: DailyCost[]): DailyChartRow[] {
-  const byDate = new Map<string, DailyChartRow>();
+  const byDate = new Map<
+    string,
+    { row: DailyChartRow; totalKnown: number; hasKnownValue: boolean }
+  >();
 
   for (const row of daily) {
-    let entry = byDate.get(row.date);
-    if (!entry) {
-      entry = {
-        date: row.date,
-        total: 0,
-        EC2: null,
-        RDS: null,
-        EBS: null,
-        S3: null,
-        VPC: null,
-        hasMissingData: false,
+    let bucket = byDate.get(row.date);
+    if (!bucket) {
+      bucket = {
+        row: {
+          date: row.date,
+          total: 0,
+          EC2: null,
+          RDS: null,
+          EBS: null,
+          S3: null,
+          VPC: null,
+          hasMissingData: false,
+        },
+        totalKnown: 0,
+        hasKnownValue: false,
       };
-      byDate.set(row.date, entry);
+      byDate.set(row.date, bucket);
     }
 
-    if (row.usd === null) {
-      entry.hasMissingData = true;
+    if (row.usd === null || row.service === 'Unavailable') {
+      bucket.row.hasMissingData = true;
+    } else {
+      bucket.totalKnown += row.usd;
+      bucket.hasKnownValue = true;
     }
 
     const svc = row.service;
     if (svc === 'EC2' || svc === 'RDS' || svc === 'EBS' || svc === 'S3' || svc === 'VPC') {
-      entry[svc] = row.usd;
+      bucket.row[svc] = row.usd;
     }
   }
 
-  for (const entry of byDate.values()) {
-    const vals = [entry.EC2, entry.RDS, entry.EBS, entry.S3, entry.VPC];
-    const allMissing = vals.every((v) => v === null);
-    if (allMissing || entry.hasMissingData) {
-      entry.total = null;
+  for (const bucket of byDate.values()) {
+    if (!bucket.hasKnownValue || bucket.row.hasMissingData) {
+      bucket.row.total = null;
     } else {
-      entry.total = roundUsd(vals.reduce<number>((sum, v) => sum + (v ?? 0), 0));
+      bucket.row.total = roundUsd(bucket.totalKnown);
     }
   }
 
-  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  return Array.from(byDate.values())
+    .map((b) => b.row)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function deriveCostChanges(summary: Pick<CostSummary, 'byService' | 'previous'>): CostChange[] {

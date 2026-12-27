@@ -1,8 +1,40 @@
+# Node / Frontend
 node_modules/
 build/
 dist/
 coverage/
+*.tsbuildinfo
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Tooling & security scan artifacts
+.playwright-cli/
+trivy-*.sarif
+
+# OS / Editors / Logs
 .DS_Store
+.vscode/
+.idea/
 *.log
+
+# Environment files
 .env*
 !.env.example

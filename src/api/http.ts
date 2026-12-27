@@ -3,6 +3,8 @@ import type {
   AssistantContext,
   AuthUser,
   AwsAccount,
+  AwsConnectionVerificationResponse,
+  AwsVerifyRequest,
   CostChange,
   CostSummary,
   DetectionRuleConfig,
@@ -21,6 +23,7 @@ import type {
   SettingsState,
 } from '../types';
 import { FinSightApiError, type FinSightApi } from './client';
+import { READ_ONLY_IAM_POLICY } from '../lib/iamPolicy';
 
 interface BackendErrorPayload {
   detail?: string;
@@ -28,30 +31,6 @@ interface BackendErrorPayload {
   where?: string;
   retryable?: boolean;
 }
-
-const READ_ONLY_IAM_POLICY_REFERENCE = `{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "FinSightReadOnlyDiscovery",
-      "Effect": "Allow",
-      "Action": [
-        "ec2:DescribeInstances",
-        "ec2:DescribeVolumes",
-        "ec2:DescribeAddresses",
-        "ec2:DescribeSnapshots",
-        "ec2:DescribeImages",
-        "ec2:DescribeRegions",
-        "rds:DescribeDBInstances",
-        "cloudwatch:GetMetricStatistics",
-        "cloudwatch:GetMetricData",
-        "ce:GetCostAndUsage",
-        "pricing:GetProducts"
-      ],
-      "Resource": "*"
-    }
-  ]
-}`;
 
 export interface HttpClientOptions {
   baseUrl?: string;
@@ -271,7 +250,7 @@ export class HttpFinSightApi implements FinSightApi {
           'REQUEST_TIMEOUT',
           true,
           path,
-          'Check backend health or retry once upstream AWS/AI services respond.'
+          'If hosted on a free-tier service, the backend may be waking from sleep. Wait 30–60 seconds and retry.'
         );
       }
       throw new FinSightApiError(
@@ -279,7 +258,7 @@ export class HttpFinSightApi implements FinSightApi {
         'NETWORK_ERROR',
         true,
         path,
-        'Ensure the FinSight FastAPI server is running and CORS/proxy settings allow this origin.'
+        'Ensure the FinSight FastAPI server is awake and running, and confirm CORS/proxy settings allow this origin.'
       );
     } finally {
       globalThis.clearTimeout(timer);
@@ -362,11 +341,29 @@ export class HttpFinSightApi implements FinSightApi {
     return assertArray<Scan>(data, 'Scan[]', '/api/scans');
   }
 
-  async startScan(accountId?: string): Promise<Scan> {
+  async startScan(accountId?: string, regions?: string[]): Promise<Scan> {
+    const body: { accountId: string | null; regions?: string[] } = {
+      accountId: accountId || null,
+    };
+    if (regions && regions.length > 0) {
+      body.regions = regions;
+    }
     const data = await this.request<Scan>('POST', '/api/scans', {
-      body: { accountId: accountId || null },
+      body,
     });
     assertRecord(data, 'Scan', '/api/scans');
+    return data;
+  }
+
+  async verifyAwsConnection(
+    input: AwsVerifyRequest = {}
+  ): Promise<AwsConnectionVerificationResponse> {
+    const data = await this.request<AwsConnectionVerificationResponse>(
+      'POST',
+      '/api/aws/verify',
+      { body: input }
+    );
+    assertRecord(data, 'AwsConnectionVerificationResponse', '/api/aws/verify');
     return data;
   }
 
@@ -567,15 +564,17 @@ export class HttpFinSightApi implements FinSightApi {
       },
       awsIntegration: {
         connectionStatus:
-          primary?.status === 'connected'
+          primary?.name === 'aws-sandbox-role-configured'
+            ? 'IAM Role Configured (Run Verify to Check STS)'
+            : primary?.status === 'connected'
             ? 'Connected (Read-Only STS AssumeRole)'
             : 'Sandbox Role Unconfigured on Backend',
         roleArn: 'Configured server-side via AWS_ROLE_ARN',
         externalId: 'Configured server-side via AWS_EXTERNAL_ID',
-        readOnlyPolicyPreview: READ_ONLY_IAM_POLICY_REFERENCE,
+        readOnlyPolicyPreview: READ_ONLY_IAM_POLICY,
       },
       security: {
-        mfaEnforced: true,
+        mfaEnforced: false,
         sessionTimeoutMinutes: 60,
         readOnlyModeLocked: true,
         auditRetentionDays: 90,

@@ -42,26 +42,26 @@ function ComparisonSection({
       </CardHeader>
       {items.length === 0 ? (
         <CardContent>
-          <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">{emptyLabel}</p>
+          <p className="text-xs text-fs-ink-muted">{emptyLabel}</p>
         </CardContent>
       ) : (
-        <div className="divide-y divide-[#EAE6DA] dark:divide-[#27322D]">
+        <div className="divide-y divide-fs-border-subtle">
           {items.map((item) => (
             <Link
               key={item.id}
               to={`/app/findings/${item.id}`}
-              className="flex items-center justify-between gap-4 px-5 py-3 text-xs transition-colors hover:bg-[#FAF9F5] dark:hover:bg-[#1D2723]"
+              className="flex items-center justify-between gap-4 px-5 py-3 text-xs transition-colors hover:bg-fs-surface-subtle/50"
             >
               <div className="min-w-0 space-y-0.5">
-                <p className="truncate font-medium text-[#171D19] dark:text-[#ECEAE2]">
+                <p className="truncate font-medium text-fs-ink">
                   {item.title}
                 </p>
-                <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
+                <p className="text-[11px] text-fs-ink-muted">
                   {item.awsService} · <span className="font-mono">{item.resourceId}</span>
                 </p>
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0">
-                <span className="font-mono font-semibold text-[#245C46] dark:text-[#6EE7B7] tabular-nums">
+                <span className="font-mono font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
                   {formatCurrency(item.savings.monthlyUsd)}/mo
                 </span>
                 <SeverityLabel severity={item.severity} />
@@ -132,48 +132,48 @@ export function ScanDetailPage() {
     <div className="space-y-6">
       <Link
         to="/app/scans"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525C55] hover:text-[#171D19] dark:text-[#A2ACA5] dark:hover:text-[#ECEAE2]"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-fs-ink-muted hover:text-fs-ink transition-colors"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>Back to Scan History</span>
       </Link>
 
-      <Card className="p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-mono text-xl font-semibold tracking-tight text-[#171D19] dark:text-[#ECEAE2]">
+      <Card className="p-5 overflow-hidden">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-mono text-xl font-semibold tracking-tight text-fs-ink break-all">
                 {scan.id}
               </h1>
-              <span aria-hidden="true" className="text-[#9CA39E]">·</span>
+              <span aria-hidden="true" className="text-fs-ink-muted/60">·</span>
               <ScanStatusLabel status={scan.status} />
             </div>
-            <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">
+            <p className="text-xs text-fs-ink-muted">
               {scan.triggeredBy} · Started {formatDateTime(scan.startedAt)}
               {scan.finishedAt ? ` · Finished ${formatDateTime(scan.finishedAt)}` : ''}
               {scan.durationSeconds != null ? ` · Duration ${scan.durationSeconds}s` : ''}
             </p>
-            <p className="text-xs text-[#525C55] dark:text-[#A2ACA5] font-mono">
+            <p className="text-xs text-fs-ink-muted font-mono break-words">
               Regions: {scan.regions.join(', ')}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 border-t border-[#EAE6DA] pt-3 sm:grid-cols-3 sm:gap-6 md:border-t-0 md:pt-0 dark:border-[#27322D]">
-            <div>
-              <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">Resources</p>
-              <p className="font-mono text-lg font-semibold tabular-nums text-[#171D19] dark:text-[#ECEAE2]">
+          <div className="grid grid-cols-1 gap-4 border-t border-fs-border-subtle pt-3 sm:grid-cols-3 sm:gap-6 xl:border-t-0 xl:pt-0 xl:shrink-0">
+            <div className="min-w-0">
+              <p className="text-[11px] text-fs-ink-muted">Resources</p>
+              <p className="font-mono text-lg font-semibold tabular-nums text-fs-ink">
                 {scan.resourcesScanned}
               </p>
             </div>
-            <div>
-              <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">Findings</p>
-              <p className="font-mono text-lg font-semibold tabular-nums text-[#171D19] dark:text-[#ECEAE2]">
+            <div className="min-w-0">
+              <p className="text-[11px] text-fs-ink-muted">Findings</p>
+              <p className="font-mono text-lg font-semibold tabular-nums text-fs-ink">
                 {scan.findingsCount}
               </p>
             </div>
-            <div>
-              <p className="text-[11px] text-[#525C55] dark:text-[#A2ACA5]">Est. Savings (Not Realized)</p>
-              <p className="font-mono text-lg font-semibold tabular-nums text-[#245C46] dark:text-[#C9E879]">
+            <div className="min-w-0">
+              <p className="text-[11px] text-fs-ink-muted">Est. Savings (Not Realized)</p>
+              <p className="font-mono text-lg font-semibold tabular-nums text-fs-teal-deep dark:text-fs-teal">
                 {formatCurrency(scan.totalMonthlySavingsUsd)}/mo
               </p>
             </div>
@@ -183,11 +183,11 @@ export function ScanDetailPage() {
 
       {scan.status === 'running' && scan.progress && (
         <Card className="p-4 flex items-center justify-between gap-3 text-xs">
-          <span className="inline-flex items-center gap-2 font-medium text-[#171D19] dark:text-[#ECEAE2]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#245C46] dark:text-[#C9E879]" />
+          <span className="inline-flex items-center gap-2 font-medium text-fs-ink">
+            <Loader2 className="h-4 w-4 animate-spin text-fs-teal-deep dark:text-fs-teal" />
             Stage: {scan.progress.stage}
           </span>
-          <span className="font-mono font-semibold text-[#245C46] dark:text-[#C9E879] tabular-nums">
+          <span className="font-mono font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
             {scan.progress.percent}%
           </span>
         </Card>
@@ -199,26 +199,27 @@ export function ScanDetailPage() {
           where={`GET /scans/${scan.id} (${scan.progress?.stage ?? 'execution'})`}
           message={scan.error ?? 'The read-only scan failed due to an upstream AWS telemetry error.'}
           recovery="Return to Scan History and run a fresh scan."
+          retryLabel="Return to Scan History"
           onRetry={() => navigate('/app/scans')}
         />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Card className="p-4">
-              <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">New Findings</p>
-              <p className="mt-1 font-mono text-2xl font-semibold text-[#854D0E] dark:text-[#FBBF24] tabular-nums">
+              <p className="text-xs text-fs-ink-muted">New Findings</p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-fs-warning tabular-nums">
                 +{comparison?.newFindings.length ?? 0}
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">Resolved Findings</p>
-              <p className="mt-1 font-mono text-2xl font-semibold text-[#245C46] dark:text-[#C9E879] tabular-nums">
+              <p className="text-xs text-fs-ink-muted">Resolved Findings</p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
                 {comparison?.resolvedFindings.length ?? 0}
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">Unchanged Findings</p>
-              <p className="mt-1 font-mono text-2xl font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
+              <p className="text-xs text-fs-ink-muted">Unchanged Findings</p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
                 {comparison?.unchangedFindings.length ?? scan.findingsCount}
               </p>
             </Card>

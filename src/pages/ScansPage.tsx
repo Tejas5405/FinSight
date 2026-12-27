@@ -9,6 +9,7 @@ import {
   useScansQuery,
   useStartScanMutation,
 } from '../hooks/useFinSightQueries';
+import { isMockApiMode } from '../api';
 import type { Scan, ScanStage } from '../types';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -114,13 +115,15 @@ export function ScansPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD9CD] pb-4 dark:border-[#27322D]">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-fs-border pb-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-[#171D19] dark:text-[#ECEAE2]">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-fs-ink">
             Scans
           </h1>
-          <p className="mt-1 text-xs text-[#525C55] dark:text-[#A2ACA5]">
-            Read-only AWS inventory & CloudWatch evaluation history (demo dataset)
+          <p className="mt-1 text-xs text-fs-ink-muted">
+            {isMockApiMode
+              ? 'Read-only AWS inventory & CloudWatch evaluation history (demo dataset)'
+              : 'Read-only AWS inventory & CloudWatch evaluation history'}
           </p>
         </div>
 
@@ -147,16 +150,16 @@ export function ScansPage() {
       {isRunning && (
         <Card className="p-5 space-y-3" role="status" aria-live="polite" data-testid="scan-progress-card">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[#171D19] dark:text-[#ECEAE2]">
+            <span className="font-semibold text-fs-ink">
               {SCAN_STAGE_ORDER[activeStageIdx]?.label ?? 'Discovering resources'}
             </span>
-            <span className="font-mono text-[#245C46] dark:text-[#C9E879] tabular-nums">
+            <span className="font-mono text-fs-teal-deep dark:text-fs-teal tabular-nums">
               {progressPercent}% · Read-Only STS
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-sm bg-[#ECE9DF] dark:bg-[#1D2723]">
+          <div className="h-2 w-full overflow-hidden rounded-sm bg-fs-surface-subtle">
             <div
-              className="h-full bg-[#245C46] dark:bg-[#3B8E6C] transition-all duration-150"
+              className="h-full bg-fs-teal-deep transition-all duration-150"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -166,8 +169,8 @@ export function ScansPage() {
                 key={stage.key}
                 className={
                   i <= activeStageIdx
-                    ? 'text-[#245C46] dark:text-[#C9E879] font-medium'
-                    : 'text-[#525C55] dark:text-[#A2ACA5]'
+                    ? 'text-fs-teal-deep dark:text-fs-teal font-medium'
+                    : 'text-fs-ink-muted'
                 }
               >
                 {stage.label}
@@ -198,17 +201,17 @@ export function ScansPage() {
       {lastCompletedScanId && !isRunning && (
         <div
           role="status"
-          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-[#245C46]/30 bg-[#C9E879]/25 px-4 py-3 text-xs text-[#171D19] dark:border-[#3B8E6C] dark:bg-[#192822] dark:text-[#ECEAE2]"
+          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-fs-teal/35 bg-fs-teal-soft px-4 py-3 text-xs text-fs-ink"
         >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-[#245C46] dark:text-[#C9E879] shrink-0" />
+            <CheckCircle2 className="h-4 w-4 text-fs-teal-deep dark:text-fs-teal shrink-0" />
             <span>
               Scan <span className="font-mono font-semibold">{lastCompletedScanId}</span> completed all 4 evaluation stages.
             </span>
           </div>
           <Link
             to={`/app/scans/${lastCompletedScanId}`}
-            className="inline-flex items-center gap-1 font-medium text-[#245C46] hover:underline dark:text-[#C9E879]"
+            className="inline-flex items-center gap-1 font-medium text-fs-teal-deep hover:underline dark:text-fs-teal"
           >
             <span>Inspect Scan Comparison</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -220,12 +223,12 @@ export function ScansPage() {
       {latest && (
         <section aria-label="Scan Comparison Summary" className="space-y-3">
           {completedScans.length >= 2 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DDD9CD] bg-[#FAF9F5] px-4 py-2.5 text-xs dark:border-[#27322D] dark:bg-[#121815]">
-              <span className="font-medium text-[#171D19] dark:text-[#ECEAE2]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-fs-border bg-fs-surface-subtle/60 px-4 py-2.5 text-xs">
+              <span className="font-medium text-fs-ink">
                 Scan Diff Comparison
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[#525C55] dark:text-[#A2ACA5]">Base:</span>
+                <span className="text-fs-ink-muted">Base:</span>
                 <Select value={baseScanId} onValueChange={setBaseScanId}>
                   <SelectTrigger aria-label="Base scan for comparison" className="h-8 w-[170px] font-mono text-[11px]">
                     <SelectValue />
@@ -238,7 +241,7 @@ export function ScansPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                <span className="text-[#525C55] dark:text-[#A2ACA5]">→ Target:</span>
+                <span className="text-fs-ink-muted">→ Target:</span>
                 <Select value={targetScanId} onValueChange={setTargetScanId}>
                   <SelectTrigger aria-label="Target scan for comparison" className="h-8 w-[170px] font-mono text-[11px]">
                     <SelectValue />
@@ -257,43 +260,43 @@ export function ScansPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card className="p-4">
-              <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">Latest Scan Resources</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
+              <p className="text-xs text-fs-ink-muted">Latest Scan Resources</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
                 {latest.resourcesScanned.toLocaleString()}
               </p>
-              <p className="mt-1 text-[11px] text-[#525C55] dark:text-[#A2ACA5] font-mono">
+              <p className="mt-1 text-[11px] text-fs-ink-muted font-mono">
                 {latest.regions.join(', ')}
               </p>
             </Card>
 
             <Card className="p-4">
-              <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">New Findings</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-[#854D0E] dark:text-[#FBBF24] tabular-nums">
-                +{comparison?.newFindings.length ?? 0}
+              <p className="text-xs text-fs-ink-muted">New Findings</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-warning tabular-nums">
+                {comparison ? `+${comparison.newFindings.length}` : '—'}
               </p>
-              <p className="mt-1 text-[11px] text-[#525C55] dark:text-[#A2ACA5] font-mono truncate">
-                {baseScanId && targetScanId && baseScanId !== targetScanId
+              <p className="mt-1 text-[11px] text-fs-ink-muted font-mono truncate">
+                {comparison && baseScanId && targetScanId && baseScanId !== targetScanId
                   ? `${baseScanId} → ${targetScanId}`
-                  : 'Baseline scan'}
+                  : 'Baseline scan (no prior diff)'}
               </p>
             </Card>
 
             <Card className="p-4">
-              <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">Resolved Findings</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-[#245C46] dark:text-[#C9E879] tabular-nums">
-                {comparison?.resolvedFindings.length ?? 0}
+              <p className="text-xs text-fs-ink-muted">Resolved Findings</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
+                {comparison ? comparison.resolvedFindings.length : '—'}
               </p>
-              <p className="mt-1 text-[11px] text-[#525C55] dark:text-[#A2ACA5]">
-                No longer violating rules
+              <p className="mt-1 text-[11px] text-fs-ink-muted">
+                {comparison ? 'No longer violating rules' : 'Requires 2+ completed scans'}
               </p>
             </Card>
 
             <Card className="p-4">
-              <p className="text-xs text-[#525C55] dark:text-[#A2ACA5]">Unchanged Findings</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-[#171D19] dark:text-[#ECEAE2] tabular-nums">
-                {comparison?.unchangedFindings.length ?? latest.findingsCount}
+              <p className="text-xs text-fs-ink-muted">Unchanged Findings</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
+                {comparison ? comparison.unchangedFindings.length : '—'}
               </p>
-              <p className="mt-1 font-mono text-[11px] text-[#525C55] dark:text-[#A2ACA5] tabular-nums">
+              <p className="mt-1 font-mono text-[11px] text-fs-ink-muted tabular-nums">
                 Est. savings {formatCurrency(latest.totalMonthlySavingsUsd)}/mo (not realized)
               </p>
             </Card>
@@ -317,7 +320,11 @@ export function ScansPage() {
       ) : scans.length === 0 ? (
         <EmptyStateCard
           title="No scans recorded yet"
-          description="Run your first simulated read-only AWS scan to inspect findings and cost savings."
+          description={
+            isMockApiMode
+              ? 'Run your first simulated read-only AWS scan to inspect findings and cost savings.'
+              : 'Run your first read-only AWS scan to discover resources and calculate deterministic savings.'
+          }
           actionLabel="Run Scan"
           onAction={handleRunScan}
         />
@@ -326,7 +333,7 @@ export function ScansPage() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#DDD9CD] bg-[#FAF9F5] text-[11px] font-semibold text-[#525C55] dark:border-[#27322D] dark:bg-[#121815] dark:text-[#A2ACA5]">
+                <tr className="border-b border-fs-border bg-fs-surface-subtle/65 text-[11px] font-semibold text-fs-ink-muted">
                   <th className="px-3 py-3">Scan ID</th>
                   <th className="px-3 py-3">Status</th>
                   <th className="px-3 py-3 text-right whitespace-nowrap">Duration</th>
@@ -337,14 +344,14 @@ export function ScansPage() {
                   <th className="px-3 py-3 text-right whitespace-nowrap">Finished</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAE6DA] dark:divide-[#27322D]">
+              <tbody className="divide-y divide-fs-border-subtle">
                 {scans.map((scan) => (
                   <tr
                     key={scan.id}
                     onClick={() => navigate(`/app/scans/${scan.id}`)}
-                    className="align-top transition-colors hover:bg-[#FAF9F5] dark:hover:bg-[#1D2723] cursor-pointer"
+                    className="align-top transition-colors hover:bg-fs-surface-subtle/50 cursor-pointer"
                   >
-                    <td className="px-3 py-3 font-mono font-medium text-[#245C46] dark:text-[#6EE7B7] whitespace-nowrap">
+                    <td className="px-3 py-3 font-mono font-medium text-fs-teal-deep dark:text-fs-teal whitespace-nowrap">
                       <Link
                         to={`/app/scans/${scan.id}`}
                         onClick={(e) => e.stopPropagation()}
@@ -352,34 +359,34 @@ export function ScansPage() {
                       >
                         {scan.id}
                       </Link>
-                      <p className="font-sans text-[11px] font-normal text-[#525C55] dark:text-[#A2ACA5] truncate max-w-[190px]">
+                      <p className="font-sans text-[11px] font-normal text-fs-ink-muted truncate max-w-[190px]">
                         {scan.triggeredBy}
                       </p>
                     </td>
                     <td className="px-3 py-3">
                       <ScanStatusLabel status={scan.status} />
                       {scan.status === 'failed' && scan.error && (
-                        <p className="mt-0.5 text-[11px] text-[#B91C1C] dark:text-[#FCA5A5] max-w-[230px] line-clamp-2">
+                        <p className="mt-0.5 text-[11px] text-fs-critical max-w-[230px] line-clamp-2">
                           {scan.error}
                         </p>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[#525C55] dark:text-[#A2ACA5] whitespace-nowrap">
+                    <td className="px-3 py-3 text-right font-mono tabular-nums text-fs-ink-muted whitespace-nowrap">
                       {scan.durationSeconds != null ? `${scan.durationSeconds}s` : 'In progress'}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[#171D19] dark:text-[#ECEAE2]">
+                    <td className="px-3 py-3 text-right font-mono tabular-nums text-fs-ink">
                       {scan.resourcesScanned}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[#171D19] dark:text-[#ECEAE2]">
+                    <td className="px-3 py-3 text-right font-mono tabular-nums text-fs-ink">
                       {scan.findingsCount}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono font-semibold text-[#245C46] dark:text-[#6EE7B7] tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-3 text-right font-mono font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums whitespace-nowrap">
                       {formatCurrency(scan.totalMonthlySavingsUsd)}/mo
                     </td>
-                    <td className="px-3 py-3 text-right font-mono text-[#525C55] dark:text-[#A2ACA5] tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-3 text-right font-mono text-fs-ink-muted tabular-nums whitespace-nowrap">
                       {formatDateTime(scan.startedAt)}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono text-[#525C55] dark:text-[#A2ACA5] tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-3 text-right font-mono text-fs-ink-muted tabular-nums whitespace-nowrap">
                       {scan.finishedAt
                         ? formatDateTime(scan.finishedAt)
                         : scan.status === 'failed'

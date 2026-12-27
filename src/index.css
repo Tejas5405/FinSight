@@ -1,36 +1,102 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-fs-canvas: var(--fs-canvas);
+  --color-fs-surface: var(--fs-surface);
+  --color-fs-surface-subtle: var(--fs-surface-subtle);
+  --color-fs-surface-elevated: var(--fs-surface-elevated);
+  --color-fs-ink: var(--fs-ink);
+  --color-fs-ink-secondary: var(--fs-ink-secondary);
+  --color-fs-ink-muted: var(--fs-ink-muted);
+  --color-fs-border: var(--fs-border);
+  --color-fs-border-subtle: var(--fs-border-subtle);
+  --color-fs-navy: var(--fs-navy);
+  --color-fs-slate: var(--fs-slate);
+  --color-fs-teal: var(--fs-teal);
+  --color-fs-teal-deep: var(--fs-teal-deep);
+  --color-fs-teal-deep-hover: var(--fs-teal-deep-hover);
+  --color-fs-teal-soft: var(--fs-teal-soft);
+  --color-fs-mint: var(--fs-mint);
+  --color-fs-success: var(--fs-success);
+  --color-fs-success-soft: var(--fs-success-soft);
+  --color-fs-warning: var(--fs-warning);
+  --color-fs-warning-soft: var(--fs-warning-soft);
+  --color-fs-warning-ink: var(--fs-warning-ink);
+  --color-fs-critical: var(--fs-critical);
+  --color-fs-critical-soft: var(--fs-critical-soft);
+  --color-fs-info: var(--fs-info);
+  --color-fs-info-soft: var(--fs-info-soft);
+  --color-fs-data-blue: var(--fs-data-blue);
+  --color-fs-data-violet: var(--fs-data-violet);
+  --color-fs-data-cyan: var(--fs-data-cyan);
+  --shadow-fs-popover: var(--fs-shadow-popover);
+}
+
 @layer base {
   :root {
-    --fs-canvas: #F3F1E9;
+    --fs-canvas: #F4F7FA;
     --fs-surface: #FFFFFF;
-    --fs-surface-subtle: #ECE9DF;
-    --fs-ink: #171D19;
-    --fs-ink-muted: #525C55;
-    --fs-border: #DDD9CD;
-    --fs-brand: #245C46;
-    --fs-brand-hover: #1C4937;
-    --fs-signal: #C9E879;
-    --fs-amber: #D89B45;
-    --fs-critical: #B91C1C;
-    --fs-info: #1D4ED8;
+    --fs-surface-subtle: #EDF2F6;
+    --fs-surface-elevated: #FFFFFF;
+    --fs-ink: #111C2E;
+    --fs-ink-secondary: #26364B;
+    --fs-ink-muted: #4E6075;
+    --fs-border: #DCE4EC;
+    --fs-border-subtle: #E7EDF3;
+    --fs-navy: #111C2E;
+    --fs-slate: #26364B;
+    --fs-teal: #16A99A;
+    --fs-teal-deep: #087F75;
+    --fs-teal-deep-hover: #06675F;
+    --fs-teal-soft: #E7F6F4;
+    --fs-mint: #A7E8D5;
+    --fs-success: #126B58;
+    --fs-success-soft: #E7F5F1;
+    --fs-warning: #9A630C;
+    --fs-warning-soft: #FDF5E7;
+    --fs-warning-ink: #6B4408;
+    --fs-critical: #B42D39;
+    --fs-critical-soft: #FDEEEF;
+    --fs-info: #2B629E;
+    --fs-info-soft: #EBF3FB;
+    --fs-data-blue: #3F7AD6;
+    --fs-data-violet: #6E63C4;
+    --fs-data-cyan: #1F91A3;
+    --fs-shadow-popover: 0 10px 28px -8px rgba(17, 28, 46, 0.14), 0 2px 6px -1px rgba(17, 28, 46, 0.06);
     --radius: 0.5rem;
   }
 
   .dark {
-    --fs-canvas: #0F1412;
-    --fs-surface: #161D1A;
-    --fs-surface-subtle: #1D2723;
-    --fs-ink: #ECEAE2;
-    --fs-ink-muted: #A2ACA5;
-    --fs-border: #27322D;
-    --fs-brand: #3B8E6C;
-    --fs-brand-hover: #49A67F;
-    --fs-signal: #C9E879;
-    --fs-amber: #D89B45;
-    --fs-critical: #F87171;
-    --fs-info: #60A5FA;
+    --fs-canvas: #0B1220;
+    --fs-surface: #111C2E;
+    --fs-surface-subtle: #18263A;
+    --fs-surface-elevated: #203149;
+    --fs-ink: #EDF3FA;
+    --fs-ink-secondary: #CBD6E4;
+    --fs-ink-muted: #A2B1C3;
+    --fs-border: #293B51;
+    --fs-border-subtle: #1F2F44;
+    --fs-navy: #172438;
+    --fs-slate: #26364B;
+    --fs-teal: #3CCBC0;
+    --fs-teal-deep: #2AB8AA;
+    --fs-teal-deep-hover: #4ED1C4;
+    --fs-teal-soft: #122D33;
+    --fs-mint: #1E4D4E;
+    --fs-success: #4FD4B8;
+    --fs-success-soft: #112A2A;
+    --fs-warning: #EDB456;
+    --fs-warning-soft: #261E12;
+    --fs-warning-ink: #F4CE8B;
+    --fs-critical: #F47C86;
+    --fs-critical-soft: #2F191F;
+    --fs-info: #74AEF2;
+    --fs-info-soft: #15253B;
+    --fs-data-blue: #6B9FF0;
+    --fs-data-violet: #988EE3;
+    --fs-data-cyan: #56BFD0;
+    --fs-shadow-popover: 0 14px 36px -10px rgba(0, 0, 0, 0.6), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
   }
 
   html {
@@ -62,6 +128,14 @@
   text-wrap: balance;
 }
 
+/* Subtle control-room grid overlay for dark authority hero/auth panels */
+.fs-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(167, 232, 213, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(167, 232, 213, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
 /* Reduced motion support per WCAG 2.2 */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -85,10 +159,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(82, 92, 85, 0.28);
+  background: rgba(78, 96, 117, 0.28);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(82, 92, 85, 0.45);
+  background: rgba(78, 96, 117, 0.48);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(162, 177, 195, 0.22);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(162, 177, 195, 0.4);
 }

@@ -13,12 +13,15 @@ import {
   summarizeOpenFindings,
 } from '../lib/savings';
 import { queryFindings } from '../lib/findingsFilter';
+import { READ_ONLY_IAM_POLICY } from '../lib/iamPolicy';
 import type {
   ActivityEvent,
   AssistantAnswer,
   AssistantContext,
   AuthUser,
   AwsAccount,
+  AwsConnectionVerificationResponse,
+  AwsVerifyRequest,
   CostChange,
   CostSummary,
   DailyCost,
@@ -54,8 +57,18 @@ function buildSeries(
 ): UtilizationPoint[] {
   const points: UtilizationPoint[] = [];
   const start = new Date('2026-12-13T00:00:00Z');
+  const hasTelemetry = !(variance === 0 && networkBase === 0 && iopsBase === 0);
   for (let i = 0; i < days; i++) {
     const d = new Date(start.getTime() + i * 86400000);
+    if (!hasTelemetry) {
+      points.push({
+        date: d.toISOString().slice(5, 10),
+        cpuPercent: null,
+        networkMbps: null,
+        iops: null,
+      });
+      continue;
+    }
     const wave = Math.sin(i * 0.9) * variance;
     points.push({
       date: d.toISOString().slice(5, 10),
@@ -392,6 +405,7 @@ const INITIAL_FINDINGS: Finding[] = [
       limitations: [
         'EBS snapshots are incremental; deleting a single snapshot frees only unique blocks not referenced by newer snapshots in the chain.',
         'Verify audit/compliance retention before deletion.',
+        'Demo dataset only: uses illustrative full-volume sizing. Live AWS evaluations omit dollar estimates when incremental snapshot block size cannot be determined.',
       ],
     },
     explanation: {
@@ -713,7 +727,10 @@ const INITIAL_FINDINGS: Finding[] = [
       priceSource: 'AWS EBS Snapshot Standard Storage Pricing (us-east-1)',
       priceRetrievedAt: '2026-12-26T10:30:00Z',
       confidence: 'medium',
-      limitations: ['Incremental blocks shared with newer snapshots remain billed until the full chain is removed.'],
+      limitations: [
+        'Incremental blocks shared with newer snapshots remain billed until the full chain is removed.',
+        'Demo dataset only: uses illustrative full-volume sizing. Live AWS evaluations omit dollar estimates when incremental snapshot block size cannot be determined.',
+      ],
     },
     explanation: {
       text: 'A 1.45 TB snapshot from March remains in standard snapshot storage with no active parent volume or AMI.',
@@ -869,7 +886,10 @@ const INITIAL_FINDINGS: Finding[] = [
       priceSource: 'AWS EBS Snapshot Standard Storage Pricing (us-east-1)',
       priceRetrievedAt: '2026-12-26T10:30:00Z',
       confidence: 'high',
-      limitations: ['Confirm no cold-replay audit requires this May upgrade snapshot.'],
+      limitations: [
+        'Confirm no cold-replay audit requires this May upgrade snapshot.',
+        'Demo dataset only: uses illustrative full-volume sizing. Live AWS evaluations omit dollar estimates when incremental snapshot block size cannot be determined.',
+      ],
     },
     explanation: {
       text: 'Pre-upgrade Kafka broker snapshot is 214 days old and three versions behind active cluster.',
@@ -1107,7 +1127,10 @@ const INITIAL_FINDINGS: Finding[] = [
       priceSource: 'AWS EBS Snapshot Pricing (eu-west-1)',
       priceRetrievedAt: '2026-12-26T08:41:05Z',
       confidence: 'medium',
-      limitations: ['Confirm S3 Parquet checksum parity before deleting Q1 snapshot.'],
+      limitations: [
+        'Confirm S3 Parquet checksum parity before deleting Q1 snapshot.',
+        'Demo dataset only: uses illustrative full-volume sizing. Live AWS evaluations omit dollar estimates when incremental snapshot block size cannot be determined.',
+      ],
     },
     explanation: {
       text: 'A 3.4 TB warehouse snapshot from Q1 exceeds retention thresholds with deleted source volume.',
@@ -1136,6 +1159,24 @@ const SCAN_FINDING_SNAPSHOTS: Record<string, string[]> = {
   'scn-data-1226-01': ['fnd-3001', 'fnd-3002'],
 };
 
+function computeScanSnapshotMetrics(scanId: string): {
+  findingsCount: number;
+  totalMonthlySavingsUsd: number;
+} {
+  const ids = SCAN_FINDING_SNAPSHOTS[scanId] ?? [];
+  const byId = new Map(INITIAL_FINDINGS.map((f) => [f.id, f]));
+  let total = 0;
+  for (const id of ids) {
+    const f = byId.get(id);
+    if (!f || f.status === 'ignored') continue;
+    total += f.savings.monthlyUsd;
+  }
+  return {
+    findingsCount: ids.length,
+    totalMonthlySavingsUsd: roundUsd(total),
+  };
+}
+
 const INITIAL_SCANS: Scan[] = [
   {
     id: 'scn-2026-1226-01',
@@ -1146,8 +1187,7 @@ const INITIAL_SCANS: Scan[] = [
     status: 'completed',
     progress: { stage: 'calculating_savings', percent: 100 },
     resourcesScanned: 418,
-    findingsCount: 18,
-    totalMonthlySavingsUsd: 3172.09,
+    ...computeScanSnapshotMetrics('scn-2026-1226-01'),
     triggeredBy: 'Scheduled (06:00 UTC) / Manual Refresh',
     regions: ['us-east-1', 'us-west-2', 'eu-west-1'],
   },
@@ -1160,8 +1200,7 @@ const INITIAL_SCANS: Scan[] = [
     status: 'completed',
     progress: { stage: 'calculating_savings', percent: 100 },
     resourcesScanned: 412,
-    findingsCount: 18,
-    totalMonthlySavingsUsd: 3196.22,
+    ...computeScanSnapshotMetrics('scn-2026-1224-01'),
     triggeredBy: 'Scheduled Daily Scan',
     regions: ['us-east-1', 'us-west-2', 'eu-west-1'],
   },
@@ -1174,8 +1213,7 @@ const INITIAL_SCANS: Scan[] = [
     status: 'completed',
     progress: { stage: 'calculating_savings', percent: 100 },
     resourcesScanned: 405,
-    findingsCount: 11,
-    totalMonthlySavingsUsd: 2680.4,
+    ...computeScanSnapshotMetrics('scn-2026-1222-01'),
     triggeredBy: 'Scheduled Daily Scan',
     regions: ['us-east-1', 'us-west-2', 'eu-west-1'],
   },
@@ -1203,8 +1241,7 @@ const INITIAL_SCANS: Scan[] = [
     status: 'completed',
     progress: { stage: 'calculating_savings', percent: 100 },
     resourcesScanned: 398,
-    findingsCount: 6,
-    totalMonthlySavingsUsd: 1819.31,
+    ...computeScanSnapshotMetrics('scn-2026-1220-01'),
     triggeredBy: 'Scheduled Daily Scan',
     regions: ['us-east-1', 'us-west-2'],
   },
@@ -1217,8 +1254,7 @@ const INITIAL_SCANS: Scan[] = [
     status: 'completed',
     progress: { stage: 'calculating_savings', percent: 100 },
     resourcesScanned: 164,
-    findingsCount: 3,
-    totalMonthlySavingsUsd: 734.68,
+    ...computeScanSnapshotMetrics('scn-stg-1226-01'),
     triggeredBy: 'Scheduled Daily Scan',
     regions: ['us-west-2'],
   },
@@ -1231,8 +1267,7 @@ const INITIAL_SCANS: Scan[] = [
     status: 'completed',
     progress: { stage: 'calculating_savings', percent: 100 },
     resourcesScanned: 129,
-    findingsCount: 2,
-    totalMonthlySavingsUsd: 806.77,
+    ...computeScanSnapshotMetrics('scn-data-1226-01'),
     triggeredBy: 'Scheduled Daily Scan',
     regions: ['eu-west-1'],
   },
@@ -1534,29 +1569,6 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
 ];
 
-const READ_ONLY_IAM_POLICY = `{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "FinSightReadOnlyDiscovery",
-      "Effect": "Allow",
-      "Action": [
-        "ec2:DescribeInstances",
-        "ec2:DescribeVolumes",
-        "ec2:DescribeSnapshots",
-        "ec2:DescribeAddresses",
-        "ec2:DescribeRegions",
-        "rds:DescribeDBInstances",
-        "cloudwatch:GetMetricData",
-        "cloudwatch:GetMetricStatistics",
-        "ce:GetCostAndUsage",
-        "ce:GetCostForecast"
-      ],
-      "Resource": "*"
-    }
-  ]
-}`;
-
 const INITIAL_RULES: DetectionRuleConfig[] = [
   {
     id: 'ebs_unattached',
@@ -1652,47 +1664,75 @@ const INITIAL_SETTINGS: SettingsState = {
     readOnlyPolicyPreview: READ_ONLY_IAM_POLICY,
   },
   security: {
-    mfaEnforced: true,
+    mfaEnforced: false,
     sessionTimeoutMinutes: 60,
     readOnlyModeLocked: true,
     auditRetentionDays: 365,
   },
 };
 
-function generateCostData(accountId: string, range: '7d' | '30d' | '90d'): CostSummary {
-  const multiplier = accountId === 'acc-prod-01' ? 1 : accountId === 'acc-stg-02' ? 0.34 : 0.42;
-  const daysCount = range === '7d' ? 7 : range === '30d' ? 30 : 90;
-  const daily: DailyCost[] = [];
+function computeDailyServiceSeries(
+  multiplier: number,
+  daysCount: number,
+  offsetDays: number,
+  leaveTrailingDayNull: boolean
+): {
+  daily: DailyCost[];
+  totals: Record<'EC2' | 'RDS' | 'EBS' | 'S3' | 'VPC', number>;
+} {
   const endDate = new Date('2026-12-26T00:00:00Z');
-  const startDate = new Date(endDate.getTime() - (daysCount - 1) * 86400000);
+  const daily: DailyCost[] = [];
+  const totals = { EC2: 0, RDS: 0, EBS: 0, S3: 0, VPC: 0 };
 
   for (let i = daysCount - 1; i >= 0; i--) {
-    const d = new Date(endDate.getTime() - i * 86400000);
+    const dayIndex = i + offsetDays;
+    const d = new Date(endDate.getTime() - dayIndex * 86400000);
     const dateLabel = d.toISOString().slice(5, 10);
     // Final trailing day (2026-12-26) is still finalizing in Cost Explorer -> null (missing data, NOT $0)
-    const isPendingSync = i === 0;
-    const wave = Math.sin(i * 0.45) * 42 + (i % 7 < 2 ? -55 : 22);
+    const isPendingSync = leaveTrailingDayNull && dayIndex === 0;
+    const wave = Math.sin(dayIndex * 0.45) * 42 + (dayIndex % 7 < 2 ? -55 : 22);
+    // Mild upward slope toward current period so prior-period comparisons are realistic and deterministic
+    const trendFactor = 1 - Math.min(0.18, dayIndex * 0.0014);
 
-    const rows: [string, number | null][] = [
-      ['EC2', isPendingSync ? null : roundUsd((420 + wave * 0.45) * multiplier)],
-      ['RDS', isPendingSync ? null : roundUsd((295 + wave * 0.25) * multiplier)],
+    const rows: ['EC2' | 'RDS' | 'EBS' | 'S3' | 'VPC', number | null][] = [
+      ['EC2', isPendingSync ? null : roundUsd((435 + wave * 0.45) * multiplier * trendFactor)],
+      ['RDS', isPendingSync ? null : roundUsd((302 + wave * 0.25) * multiplier * (0.98 + trendFactor * 0.02))],
       ['EBS', isPendingSync ? null : roundUsd((138 + wave * 0.1) * multiplier)],
-      ['S3', isPendingSync ? null : roundUsd((84 + wave * 0.12) * multiplier)],
-      ['VPC', isPendingSync ? null : roundUsd((62 + wave * 0.08) * multiplier)],
+      ['S3', isPendingSync ? null : roundUsd((86 + wave * 0.12) * multiplier * trendFactor)],
+      ['VPC', isPendingSync ? null : roundUsd((62 + wave * 0.08) * multiplier * trendFactor)],
     ];
 
     for (const [service, usd] of rows) {
       daily.push({ date: dateLabel, service, usd });
+      if (usd !== null) {
+        totals[service] = roundUsd(totals[service] + usd);
+      }
     }
   }
 
-  const byService: ServiceSpendSummary[] = [
+  return { daily, totals };
+}
+
+function generateCostData(accountId: string, range: '7d' | '30d' | '90d'): CostSummary {
+  const multiplier = accountId === 'acc-prod-01' ? 1 : accountId === 'acc-stg-02' ? 0.34 : 0.42;
+  const daysCount = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+  const endDate = new Date('2026-12-26T00:00:00Z');
+  const startDate = new Date(endDate.getTime() - (daysCount - 1) * 86400000);
+  const prevEndDate = new Date(startDate.getTime() - 86400000);
+  const prevStartDate = new Date(prevEndDate.getTime() - (daysCount - 1) * 86400000);
+
+  const currentSeries = computeDailyServiceSeries(multiplier, daysCount, 0, true);
+  const previousSeries = computeDailyServiceSeries(multiplier, daysCount, daysCount, false);
+  const daily = currentSeries.daily;
+
+  const serviceMeta: {
+    key: 'EC2' | 'RDS' | 'EBS' | 'S3' | 'VPC';
+    service: string;
+    topResources: ServiceSpendSummary['topResources'];
+  }[] = [
     {
+      key: 'EC2',
       service: 'Amazon EC2',
-      usd: roundUsd(12640 * multiplier),
-      previousUsd: roundUsd(11480 * multiplier),
-      changePercent: 10.1,
-      sharePercent: 42.4,
       topResources: [
         { resourceId: 'i-04d819bc3301fa78e', region: 'us-east-1', monthlyCost: roundUsd(496.4 * multiplier), usageType: 'BoxUsage:c6i.4xlarge' },
         { resourceId: 'i-07e4a21c90b11234a', region: 'us-east-1', monthlyCost: roundUsd(367.92 * multiplier), usageType: 'BoxUsage:r6i.2xlarge' },
@@ -1700,49 +1740,63 @@ function generateCostData(accountId: string, range: '7d' | '30d' | '90d'): CostS
       ],
     },
     {
+      key: 'RDS',
       service: 'Amazon RDS',
-      usd: roundUsd(8820 * multiplier),
-      previousUsd: roundUsd(8410 * multiplier),
-      changePercent: 4.9,
-      sharePercent: 29.6,
       topResources: [
         { resourceId: 'db-prod-reporting-v1', region: 'us-east-1', monthlyCost: roundUsd(1401.6 * multiplier), usageType: 'Multi-AZ:db.r6g.2xlarge' },
         { resourceId: 'db-auth-audit-replica', region: 'us-west-2', monthlyCost: roundUsd(259.88 * multiplier), usageType: 'InstanceUsage:db.m6i.xlarge' },
       ],
     },
     {
+      key: 'EBS',
       service: 'Amazon EBS',
-      usd: roundUsd(4120 * multiplier),
-      previousUsd: roundUsd(4260 * multiplier),
-      changePercent: -3.3,
-      sharePercent: 13.8,
       topResources: [
         { resourceId: 'vol-0f19a842c0e7712b1', region: 'us-east-1', monthlyCost: roundUsd(321.0 * multiplier), usageType: 'EBS:VolumeUsage.io2' },
         { resourceId: 'vol-09c2b114e8a30049d', region: 'us-east-1', monthlyCost: roundUsd(153.6 * multiplier), usageType: 'EBS:VolumeUsage.gp2' },
       ],
     },
     {
+      key: 'S3',
       service: 'Amazon S3',
-      usd: roundUsd(2490 * multiplier),
-      previousUsd: roundUsd(2120 * multiplier),
-      changePercent: 17.5,
-      sharePercent: 8.3,
       topResources: [
         { resourceId: 's3://acme-telemetry-lake', region: 'us-east-1', monthlyCost: roundUsd(1620.0 * multiplier), usageType: 'TimedStorage-ByteHrs' },
         { resourceId: 's3://acme-clickstream-raw', region: 'us-east-1', monthlyCost: roundUsd(590.0 * multiplier), usageType: 'Requests-Tier1' },
       ],
     },
     {
+      key: 'VPC',
       service: 'Amazon VPC',
-      usd: roundUsd(1770 * multiplier),
-      previousUsd: roundUsd(1620 * multiplier),
-      changePercent: 9.3,
-      sharePercent: 5.9,
       topResources: [
         { resourceId: 'nat-094a22c810e12b', region: 'us-east-1', monthlyCost: roundUsd(920.0 * multiplier), usageType: 'NatGateway-Bytes' },
         { resourceId: 'eipalloc-0a781b2294c10391f', region: 'us-east-1', monthlyCost: 3.65, usageType: 'PublicIPv4:IdleAddress' },
       ],
     },
+  ];
+
+  const totalUsd = roundUsd(
+    Object.values(currentSeries.totals).reduce((sum, v) => sum + v, 0)
+  );
+  const previousTotalUsd = roundUsd(
+    Object.values(previousSeries.totals).reduce((sum, v) => sum + v, 0)
+  );
+
+  const byService: ServiceSpendSummary[] = [
+    ...serviceMeta.map((m) => {
+      const usd = currentSeries.totals[m.key];
+      const previousUsd = previousSeries.totals[m.key];
+      const changePercent =
+        previousUsd > 0 ? Number((((usd - previousUsd) / previousUsd) * 100).toFixed(1)) : 0;
+      const sharePercent =
+        totalUsd > 0 ? Number(((usd / totalUsd) * 100).toFixed(1)) : 0;
+      return {
+        service: m.service,
+        usd,
+        previousUsd,
+        changePercent,
+        sharePercent,
+        topResources: m.topResources,
+      };
+    }),
     {
       service: 'Amazon Glacier',
       usd: 0,
@@ -1753,28 +1807,37 @@ function generateCostData(accountId: string, range: '7d' | '30d' | '90d'): CostS
     },
   ];
 
-  const totalUsd = roundUsd(byService.reduce((sum, s) => sum + s.usd, 0));
-  const previousTotalUsd = roundUsd(byService.reduce((sum, s) => sum + s.previousUsd, 0));
-
   const previous: PeriodTotals = {
-    periodStart: '2026-11-01',
-    periodEnd: '2026-11-30',
+    periodStart: prevStartDate.toISOString().slice(0, 10),
+    periodEnd: prevEndDate.toISOString().slice(0, 10),
     totalUsd: previousTotalUsd,
     byService: byService.map((s) => ({
       ...s,
       usd: s.previousUsd,
       previousUsd: s.previousUsd,
+      sharePercent:
+        previousTotalUsd > 0 ? Number(((s.previousUsd / previousTotalUsd) * 100).toFixed(1)) : 0,
       changePercent: 0,
     })),
   };
+
+  // Monthly trend stays grounded on 30-day totals regardless of active range selector
+  const month30 = range === '30d' ? { totalUsd, previousTotalUsd } : (() => {
+    const cur = computeDailyServiceSeries(multiplier, 30, 0, true);
+    const prev = computeDailyServiceSeries(multiplier, 30, 30, false);
+    return {
+      totalUsd: roundUsd(Object.values(cur.totals).reduce((s, v) => s + v, 0)),
+      previousTotalUsd: roundUsd(Object.values(prev.totals).reduce((s, v) => s + v, 0)),
+    };
+  })();
 
   const monthlyTrend: MonthlySpendPoint[] = [
     { month: 'Jul', spend: roundUsd(24120 * multiplier) },
     { month: 'Aug', spend: roundUsd(25380 * multiplier) },
     { month: 'Sep', spend: roundUsd(26140 * multiplier) },
     { month: 'Oct', spend: roundUsd(26890 * multiplier) },
-    { month: 'Nov', spend: previousTotalUsd },
-    { month: 'Dec', spend: totalUsd, projected: roundUsd(31100 * multiplier) },
+    { month: 'Nov', spend: month30.previousTotalUsd },
+    { month: 'Dec', spend: month30.totalUsd, projected: roundUsd((month30.totalUsd / 29) * 31) },
   ];
 
   return {
@@ -1803,6 +1866,7 @@ class MockFinSightApi implements FinSightApi {
   private settings: SettingsState = structuredClone(INITIAL_SETTINGS);
   private simulateErrors = false;
   private activeAccountId = 'acc-prod-01';
+  private pendingScanTimers = new Set<ReturnType<typeof setTimeout>>();
   private currentUser: AuthUser | null = {
     id: 'demo-user-01',
     email: 'elena.vance@acme-cloud.io',
@@ -1817,6 +1881,33 @@ class MockFinSightApi implements FinSightApi {
 
   getSimulatedErrorMode(): boolean {
     return this.simulateErrors;
+  }
+
+  async resetDemoData(): Promise<void> {
+    for (const timer of this.pendingScanTimers) {
+      clearTimeout(timer);
+    }
+    this.pendingScanTimers.clear();
+    this.findings = structuredClone(INITIAL_FINDINGS);
+    this.scans = structuredClone(INITIAL_SCANS);
+    this.scanSnapshots = structuredClone(SCAN_FINDING_SNAPSHOTS);
+    this.remediationPlans = structuredClone(INITIAL_REMEDIATION_PLANS);
+    this.rules = structuredClone(INITIAL_RULES);
+    this.activity = structuredClone(INITIAL_ACTIVITY);
+    this.notifications = structuredClone(INITIAL_NOTIFICATIONS);
+    this.settings = structuredClone(INITIAL_SETTINGS);
+    this.simulateErrors = false;
+    this.activeAccountId = 'acc-prod-01';
+
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem('finsight.findings.presets.v1');
+        window.localStorage.removeItem('finsight.notifications.read.v1');
+        window.localStorage.removeItem('finsight.demoWalkthrough.dismissed.v1');
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+    }
   }
 
   private async simulateLatency(ms = 140, where = 'FinSight Mock API'): Promise<void> {
@@ -1916,7 +2007,7 @@ class MockFinSightApi implements FinSightApi {
     return found ? structuredClone(found) : null;
   }
 
-  async startScan(accountId = 'acc-prod-01'): Promise<Scan> {
+  async startScan(accountId = 'acc-prod-01', regions?: string[]): Promise<Scan> {
     this.activeAccountId = accountId;
     await this.simulateLatency(150, 'Start Read-Only Scan');
     const previous = this.scans.find((s) => s.accountId === accountId) ?? null;
@@ -1937,7 +2028,7 @@ class MockFinSightApi implements FinSightApi {
       findingsCount: openFindings.length,
       totalMonthlySavingsUsd: potentialMonthlySavings,
       triggeredBy: `Manual Run (${this.settings.profile.fullName})`,
-      regions: ['us-east-1', 'us-west-2', 'eu-west-1'],
+      regions: regions && regions.length > 0 ? regions : ['us-east-1', 'us-west-2', 'eu-west-1'],
     };
 
     this.scans.unshift(scan);
@@ -1952,7 +2043,8 @@ class MockFinSightApi implements FinSightApi {
     ];
 
     for (const step of transitions) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        this.pendingScanTimers.delete(timer);
         const target = this.scans.find((s) => s.id === scanId);
         if (!target) return;
         target.progress = { stage: step.stage, percent: step.percent };
@@ -1975,6 +2067,7 @@ class MockFinSightApi implements FinSightApi {
           });
         }
       }, step.delay);
+      this.pendingScanTimers.add(timer);
     }
 
     return structuredClone(scan);
@@ -2238,6 +2331,58 @@ class MockFinSightApi implements FinSightApi {
     this.notifications.forEach((n) => {
       n.read = true;
     });
+  }
+
+  async verifyAwsConnection(
+    input: AwsVerifyRequest = {}
+  ): Promise<AwsConnectionVerificationResponse> {
+    await this.simulateLatency(180, 'Verify AWS Connection (Demo Simulation)');
+    const requestedRegions =
+      input.regions && input.regions.length > 0 ? input.regions : ['us-east-1'];
+    return {
+      status: 'unconfigured',
+      roleArnConfigured: false,
+      roleArnValid: false,
+      externalIdConfigured: false,
+      accountIdMasked: null,
+      accountIdentityMatched: false,
+      temporaryCredentialsAvailable: false,
+      credentialsExpireAt: null,
+      primaryRegion: requestedRegions[0] ?? 'us-east-1',
+      availableRegions: [],
+      unavailableRegions: [],
+      checks: [
+        {
+          name: 'demo_mode_notice',
+          status: 'warning',
+          detail:
+            'Simulated response in demo mode. No live AWS STS AssumeRole call was executed.',
+        },
+        {
+          name: 'aws_role_arn',
+          status: 'skipped',
+          detail: 'Connect FinSight to the FastAPI backend with AWS_ROLE_ARN and AWS_EXTERNAL_ID to verify live access.',
+        },
+        {
+          name: 'service_probes',
+          status: 'skipped',
+          detail: input.probeServices
+            ? 'Read-only EC2/RDS/Pricing probes skipped in demo mode.'
+            : 'Service probes not requested.',
+        },
+        {
+          name: 'cost_explorer_probe',
+          status: 'skipped',
+          detail: input.includeCostExplorer
+            ? 'Cost Explorer probe skipped in demo mode.'
+            : 'Cost Explorer probe not requested.',
+        },
+      ],
+      checkedAt: new Date().toISOString(),
+      errorCode: 'DEMO_MODE_SIMULATED',
+      summary:
+        'Demo mode is active — live AWS verification was not executed. Connect to the FastAPI backend with an IAM read-only role to run STS verification.',
+    };
   }
 
   async getSettings(): Promise<SettingsState> {

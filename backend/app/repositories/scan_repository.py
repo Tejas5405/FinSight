@@ -363,15 +363,19 @@ class ScanRepository:
                 OverviewDailyTrend(date=dt, spend=val) for dt, val in sorted(daily_totals.items())
             ]
 
+        valid_categories = {"scan", "finding", "remediation", "rule"}
         history_rows = list(
             self.db.execute(
                 select(AnalysisHistory)
-                .where(AnalysisHistory.user_id == user_id)
+                .where(
+                    AnalysisHistory.user_id == user_id,
+                    (AnalysisHistory.account_id == account_id) | (AnalysisHistory.account_id.is_(None)),
+                    AnalysisHistory.category.in_(valid_categories),
+                )
                 .order_by(desc(AnalysisHistory.created_at))
                 .limit(10)
             ).scalars()
         )
-        valid_categories = {"scan", "finding", "remediation", "rule"}
         recent_activity = [
             ActivityEventSchema(
                 id=str(ev.id),
@@ -380,7 +384,7 @@ class ScanRepository:
                 actor=ev.actor,
                 action=ev.action,
                 target=ev.target,
-                category=ev.category if ev.category in valid_categories else "scan",  # type: ignore[arg-type]
+                category=ev.category,  # type: ignore[arg-type]
             )
             for ev in history_rows
         ]

@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { finSightApi } from '../api';
+import { finSightApi, isMockApiMode } from '../api';
 import type {
   AssistantContext,
+  AwsVerifyRequest,
   FindingQuery,
   FindingStatus,
   RemediationApproval,
@@ -24,7 +25,7 @@ interface AccountContextValue {
 const AccountContext = React.createContext<AccountContextValue | undefined>(undefined);
 
 export function AccountProvider({ children }: { children: React.ReactNode }) {
-  const [accountId, setAccountId] = React.useState<string>('acc-prod-01');
+  const [accountId, setAccountId] = React.useState<string>(isMockApiMode ? 'acc-prod-01' : '');
   const [region, setRegion] = React.useState<string>('all');
   const [dateRange, setDateRange] = React.useState<WorkspaceDateRange>('30d');
 
@@ -59,6 +60,7 @@ export function useOverviewQuery(accountId: string) {
   return useQuery({
     queryKey: ['overview', accountId],
     queryFn: () => finSightApi.getOverview(accountId),
+    enabled: Boolean(accountId),
   });
 }
 
@@ -94,6 +96,7 @@ export function useScansQuery(accountId: string) {
   return useQuery({
     queryKey: ['scans', accountId],
     queryFn: () => finSightApi.listScans(accountId),
+    enabled: Boolean(accountId),
   });
 }
 
@@ -120,7 +123,7 @@ export function useCompareScansQuery(a: string | undefined, b: string | undefine
 export function useStartScanMutation(accountId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => finSightApi.startScan(accountId),
+    mutationFn: (regions?: string[]) => finSightApi.startScan(accountId, regions),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['scans', accountId] });
       queryClient.invalidateQueries({ queryKey: ['overview', accountId] });
@@ -129,10 +132,17 @@ export function useStartScanMutation(accountId: string) {
   });
 }
 
+export function useVerifyAwsConnectionMutation() {
+  return useMutation({
+    mutationFn: (input?: AwsVerifyRequest) => finSightApi.verifyAwsConnection(input),
+  });
+}
+
 export function useCostsQuery(accountId: string, range: WorkspaceDateRange) {
   return useQuery({
     queryKey: ['costs', accountId, range],
     queryFn: () => finSightApi.getCostSummary(range, accountId),
+    enabled: Boolean(accountId),
   });
 }
 
@@ -140,6 +150,7 @@ export function useCostChangesQuery(accountId: string, range: WorkspaceDateRange
   return useQuery({
     queryKey: ['cost-changes', accountId, range],
     queryFn: () => finSightApi.getCostChanges(range, accountId),
+    enabled: Boolean(accountId),
   });
 }
 
@@ -147,6 +158,7 @@ export function useRemediationPlansQuery(accountId: string) {
   return useQuery({
     queryKey: ['remediations', accountId],
     queryFn: () => finSightApi.listRemediationPlans(accountId),
+    enabled: Boolean(accountId),
   });
 }
 
