@@ -1,0 +1,77 @@
+import type {
+  AssistantAnswer,
+  AssistantContext,
+  AuthUser,
+  AwsAccount,
+  CostChange,
+  CostSummary,
+  DetectionRuleConfig,
+  Finding,
+  FindingExplanation,
+  FindingQuery,
+  FindingStatus,
+  NotificationItem,
+  OverviewSummary,
+  Paged,
+  RemediationApproval,
+  RemediationPlan,
+  RuleId,
+  Scan,
+  ScanComparison,
+  SettingsState,
+} from '../types';
+
+export class FinSightApiError extends Error {
+  readonly code: string;
+  readonly where: string;
+  readonly recovery: string;
+  readonly retryable: boolean;
+
+  constructor(
+    message: string,
+    code = 'API_ERROR',
+    retryable = true,
+    where = 'FinSight API',
+    recovery = 'Retry the request or verify your active account scope.'
+  ) {
+    super(message);
+    this.name = 'FinSightApiError';
+    this.code = code;
+    this.where = where;
+    this.recovery = recovery;
+    this.retryable = retryable;
+  }
+}
+
+export interface FinSightApi {
+  me(): Promise<AuthUser | null>;
+  login(email: string, password: string): Promise<{ accessToken: string; user: AuthUser }>;
+  logout?(): Promise<void>;
+  listFindings(q: FindingQuery): Promise<Paged<Finding>>;
+  getFinding(id: string): Promise<Finding | null>;
+  updateFindingStatus(id: string, status: FindingStatus): Promise<Finding>;
+  listScans(accountId?: string): Promise<Scan[]>;
+  startScan(accountId?: string): Promise<Scan>;
+  getScan(id: string): Promise<Scan | null>;
+  compareScans(a: string, b: string): Promise<ScanComparison>;
+  getCostSummary(range: '7d' | '30d' | '90d', accountId?: string): Promise<CostSummary>;
+  getCostChanges(range: '7d' | '30d' | '90d', accountId?: string): Promise<CostChange[]>;
+  getRemediationPlan(findingId: string): Promise<RemediationPlan | null>;
+  listRemediationPlans(accountId?: string): Promise<RemediationPlan[]>;
+  reviewPlan(findingId: string, decision: RemediationApproval): Promise<RemediationPlan>;
+  listRules(): Promise<DetectionRuleConfig[]>;
+  setRuleEnabled(id: RuleId, enabled: boolean): Promise<DetectionRuleConfig>;
+  explainFinding(findingId: string): Promise<FindingExplanation>;
+
+  // Workspace support methods
+  getAccounts(): Promise<AwsAccount[]>;
+  getOverview(accountId: string): Promise<OverviewSummary>;
+  getNotifications(): Promise<NotificationItem[]>;
+  markNotificationRead(id: string): Promise<void>;
+  markAllNotificationsRead(): Promise<void>;
+  getSettings(): Promise<SettingsState>;
+  updateSettings(patch: Partial<SettingsState>): Promise<SettingsState>;
+  askAssistant(question: string, context: AssistantContext): Promise<AssistantAnswer>;
+  setSimulatedErrorMode?(enabled: boolean): void;
+  getSimulatedErrorMode?(): boolean;
+}

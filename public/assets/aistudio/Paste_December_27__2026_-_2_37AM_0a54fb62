@@ -1,0 +1,1033 @@
+You're right to push for a higher standard. The earlier prompts were too focused on features and not detailed enough about visual direction, interaction design, layout discipline and product quality.
+
+**We're changing the approach. FinSight should look and behave like a serious commercial SaaS product, not an AI-generated portfolio template.**
+
+I have reviewed established guidance from the W3C, FinOps Foundation, AWS Well-Architected Framework, Michelin's data-visualization design guidelines and government user-centred design guidance.
+
+The most important findings:
+
+- A dashboard must prioritize the information needed to make decisions, not fill the screen with decorative charts.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://designsystem.michelin.com\&sz=32)
+
+  Michelin Design System+1
+
+- FinOps requires accurate, timely and accessible cost information, with accountability across engineering, finance and business teams.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://www.finops.org\&sz=32)
+
+  finops.org+1
+
+- Cloud optimization must balance expenditure with utilization, business outcomes and workload requirements.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://docs.aws.amazon.com\&sz=32)
+
+  AWS Well-Architected Framework+1
+
+- WCAG 2.2 provides measurable accessibility criteria, including 4.5:1 normal-text contrast and minimum pointer target sizes.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://www.w3.org\&sz=32)
+
+  w3.org+1
+
+- Errors should tell users what happened, where it happened and how to recover, rather than displaying generic failure messages.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://design.homeoffice.gov.uk\&sz=32)
+
+  Home Office User-Centred Design Manual+1
+
+
+
+## **1. A new visual identity for FinSight**
+
+I'm rejecting the conventional dark navy + purple gradient + glass-card AI template.
+
+Instead, the direction will be:
+
+Proposed design direction
+
+# **FinSight**
+
+**Cloud intelligence, without the guesswork.**
+
+A financial research workstation meets a modern cloud infrastructure control plane.
+
+**Brand palette**
+
+Warm paper
+
+\#F3F1E9
+
+Ink
+
+\#171D19
+
+Forest
+
+\#245C46
+
+Signal lime
+
+\#C9E879
+
+Amber
+
+\#D89B45
+
+**Typography**
+
+# **Know where your cloud money goes.**
+
+Inter or Geist for interface typography.
+
+# &#x20;$12,840.60&#x20;
+
+IBM Plex Mono or Geist Mono for financial and infrastructure data.
+
+**Visual character**
+
+Precise grids, editorial typography, restrained accent colors, excellent whitespace, meaningful data density, and purposeful motion.
+
+The public website will use a warm, editorial light theme. The application will use a sophisticated light-first data workspace, with a properly designed dark-mode alternative.
+
+This is a deliberate design choice—not a default template.
+
+## **2. The visual quality bar**
+
+[Best Lovable Websites: 123 Real Examples (2026)](https://images.openai.com/static-rsc-4/7g_Zi2CCMxJzYh1L396SgC27gYqiex_asqMwie4CW-IKQ5HIQq0_3vN51Gp0-C6S6qg4dcLkxPQLzcgPOleqUuXnRh2DCgrsvW1dgkrBqLnAE8ygJVLkL4mc5G7nvbFMT9JqwZ9djg1mCSZzIYA7TmU167dEBY8v43k8-NrbFFo?purpose=inline)
+
+**Public website**
+
+Strong editorial composition, asymmetric hero, excellent product screenshots, purposeful typography and clear product positioning.
+
+[Hypergene - Less hassle. More control. | Hypergene](https://images.openai.com/static-rsc-4/KmBXKmckY13mHduGJCH_L1TfH3c8GMp33gFgP4paElq7Kgk9wZ7vOcesnDwr7yKc3fS_F79H4W4FHQWvN1jsrddQYYTxjlZYIfekeYW7udeK41DJgbIogBbxl1NNKls09xMF3eSh9MQeGAmiTyliRK8tyBtGFAqKwK80TBtDudM?purpose=inline)
+
+**Application**
+
+A calm, information-dense financial workspace. Tables, resource evidence, cost trends and recommendations take priority over cards.
+
+[Eon | Intelligent Cloud Infrastructure for Protection & Access](https://images.openai.com/static-rsc-4/UjILz4r7d1q8jUglhmG0o3ut5QtsvTOc0s5j1ZbxKVBW27rh2kN4ZRhE9ii67dgy1s0MFsdYc-q8FlqRw9l32zj-8QGdplJ0VImU5DszOzb1OEZeXEwNQGuaPJn7sIFJh2CUms4Gt50ttaBNJkqxQJqMGYUkQs9kkOYA9aPNprk?purpose=inline)
+
+**Details and interactions**
+
+Well-designed drawers, inline editing, clear confirmation states, useful tooltips, keyboard support and contextual explanations.
+
+These are visual-direction references, not templates to copy.
+
+## **3. The upgraded build prompts**
+
+Do not run the previous generic UI prompts alongside these. These replace their visual design instructions while retaining your original AWS-first product scope, technical architecture and four-week delivery plan.
+
+Use them sequentially.
+
+### **Prompt 0 — Principal product designer and design system**
+
+Start here · Google AI Studio Build mode
+
+# FINSIGHT — PRINCIPAL PRODUCT DESIGN & ENGINEERING BRIEF
+
+You are not a generic website generator.
+
+You are acting as a Principal Product Designer, Staff Frontend Engineer, Design Systems Architect and UX Researcher at a leading enterprise SaaS company.
+
+Your task is to design and implement FinSight, a sophisticated cloud financial management and optimization platform.
+
+The result must look like a carefully art-directed commercial software product, not an AI-generated landing page or a collection of prebuilt dashboard cards.
+
+## 1. Product understanding
+
+FinSight helps cloud engineering and finance teams:
+
+- Understand where AWS spending originates.
+- Identify potentially wasteful resources.
+- Investigate cost increases.
+- Evaluate utilization evidence.
+- Calculate estimated savings transparently.
+- Receive AI-assisted explanations.
+- Review safe optimization recommendations.
+
+The product is AWS-first.
+
+The frontend will initially use realistic mock data. A separate FastAPI backend will be implemented later.
+
+AI explains evidence. It never calculates savings or executes infrastructure changes.
+
+## 2. Design philosophy
+
+Create a distinctive design language called:
+
+FINANCIAL PRECISION × INFRASTRUCTURE INTELLIGENCE
+
+The interface should communicate:
+
+- Trust.
+- Clarity.
+- Technical precision.
+- Financial responsibility.
+- Engineering maturity.
+- Information confidence.
+
+Think of a sophisticated financial research terminal redesigned for modern cloud engineering teams.
+
+Do not simply copy Linear, Stripe or Vercel. Learn from their discipline, consistency and interaction quality while creating a distinct FinSight identity.
+
+## 3. Brand system
+
+Use this visual foundation:
+
+Primary canvas: warm neutral #F3F1E9\
+Primary text: graphite #171D19\
+Secondary text: muted neutral\
+Primary brand: forest green #245C46\
+Signal accent: soft lime #C9E879\
+Borders: quiet warm grey\
+Panels: clean white\
+Warning: restrained amber\
+Critical: accessible red\
+Information: restrained blue
+
+Create coherent dark-theme equivalents.
+
+Typography:
+
+- Inter or Geist for UI.
+- Geist Mono or IBM Plex Mono for numerical data.
+- Strong typographic hierarchy.
+- Tabular numerals for financial amounts.
+
+Avoid excessive rounded corners. Use mostly 6–12px radius depending on component purpose.
+
+Use a disciplined spacing system based on 4px and 8px increments.
+
+## 4. Layout principles
+
+Desktop:
+
+- 12-column grid.
+- Maximum primary content width around 1440px.
+- Consistent gutters.
+- Clear alignment.
+- Intentional asymmetric layouts where useful.
+- Avoid unnecessary nested containers.
+
+Mobile:
+
+- Reflow content intentionally.
+- Convert tables into readable alternative layouts when needed.
+- Preserve important data and actions.
+- Prevent horizontal overflow.
+
+## 5. Visual restrictions
+
+Do not use:
+
+- Purple/blue AI gradients.
+- Glowing orb illustrations.
+- Floating glass cards.
+- Random decorative blobs.
+- Excessive drop shadows.
+- Giant rounded cards everywhere.
+- Emoji as interface icons.
+- Random gradients on buttons.
+- Stock-photo illustrations of robots or AI brains.
+- Fake customer logos.
+- Fake testimonials.
+- Fake metrics or unsupported claims.
+- Arbitrary charts with invented meanings.
+- Excessive entrance animations.
+
+Use real product UI as the primary visual asset.
+
+Use Lucide icons consistently.
+
+## 6. UX research principles
+
+Design around these real user tasks:
+
+1. Understand current cloud spending.
+2. Identify what has become more expensive.
+3. Find potentially wasted infrastructure.
+4. Understand why a resource was flagged.
+5. Examine the underlying evidence.
+6. Verify how potential savings were calculated.
+7. Decide whether a recommendation is safe.
+8. Track the result of an optimization decision.
+
+The interface must make these tasks obvious.
+
+Never optimize for screenshots at the expense of usability.
+
+## 7. Data visualization standards
+
+Every visualization must have:
+
+- A meaningful title.
+- Correct units.
+- A labelled time period.
+- Clear axes where applicable.
+- Accessible legends.
+- Useful tooltips.
+- Consistent data formatting.
+
+Use chart types according to the question.
+
+Examples:
+
+- Line charts for spending over time.
+- Horizontal bar charts for service comparison.
+- Stacked bars for cost composition.
+- Tables for detailed resource investigation.
+- Waterfall-style visualizations for explaining cost changes.
+
+Do not use charts merely to fill space.
+
+Every major chart must answer a meaningful question.
+
+## 8. Accessibility
+
+Target WCAG 2.2 AA.
+
+Implement:
+
+- Appropriate text contrast.
+- Visible keyboard focus.
+- Semantic HTML.
+- Keyboard-accessible navigation.
+- Accessible form labels.
+- Text labels in addition to status colors.
+- Minimum 24px pointer targets, aiming for 40–44px for important controls.
+- Reduced-motion support.
+- Clear validation messages.
+- Responsive layouts.
+
+## 9. Interaction quality
+
+Every control must have a defined behavior.
+
+Provide:
+
+- Hover states.
+- Active states.
+- Focus states.
+- Disabled states.
+- Loading states.
+- Empty states.
+- Error states.
+- Success feedback.
+
+Use transitions sparingly, generally around 150–200ms for small interface interactions.
+
+Respect prefers-reduced-motion.
+
+Avoid animated elements that distract from financial information.
+
+## 10. Product architecture
+
+Use:
+
+React + TypeScript + Vite\
+Tailwind CSS\
+shadcn/ui as a component foundation, not as a complete visual template\
+Lucide React\
+React Router\
+Recharts\
+TanStack Query
+
+Create reusable components and design tokens.
+
+Keep the existing FinSightApi interface and exact domain types from the project specification.
+
+All mock data must come through the API abstraction.
+
+Do not build a Node or Express backend.
+
+## 11. Required deliverables
+
+Before implementation, create:
+
+- DESIGN_SYSTEM.md
+- UX_SPEC.md
+- COMPONENT_INVENTORY.md
+- ROUTE_MAP.md
+
+Document:
+
+- Brand decisions.
+- Color tokens.
+- Typography.
+- Spacing.
+- Layout grid.
+- Component variants.
+- Navigation behavior.
+- Responsive behavior.
+- Accessibility rules.
+- Primary user journeys.
+
+Then implement the frontend using this design specification.
+
+Do not stop after creating documentation or wireframes.
+
+## 12. Quality gate
+
+Before declaring completion:
+
+- Run the app.
+- Check every route.
+- Inspect the actual rendered interface.
+- Fix overflow and spacing issues.
+- Verify text contrast.
+- Verify keyboard navigation.
+- Remove inconsistent component styles.
+- Fix compilation and browser-console errors.
+
+If a visual decision makes the interface less usable, choose usability.
+
+The final result should feel deliberately designed by an experienced product design team.
+
+### **Prompt 1 — Public landing page**
+
+Second · Public website
+
+# FINSIGHT — HIGH-END PUBLIC WEBSITE
+
+Implement the public marketing website for FinSight using the established design system.
+
+Do not change the existing brand or create a second visual identity.
+
+## Art direction
+
+Create an editorial, premium B2B SaaS website.
+
+The page should feel closer to a carefully art-directed financial technology publication than a conventional AI startup landing page.
+
+Use:
+
+- Warm neutral canvas.
+- Bold graphite typography.
+- Forest green accents.
+- Restrained signal-lime highlights.
+- Precise grid alignment.
+- Large but controlled whitespace.
+- Realistic product interfaces.
+
+The website should be visually distinctive even without animations.
+
+## Navigation
+
+Create a refined sticky navigation:
+
+Left:\
+FinSight wordmark.
+
+Center:\
+Product, Capabilities, How it works, Security, Documentation.
+
+Right:\
+Sign in and Get started.
+
+The navigation should be functional and responsive.
+
+Do not place a large pill-shaped navigation inside another pill-shaped container.
+
+## Hero section
+
+Use an asymmetric two-column composition.
+
+Left:\
+Eyebrow:\
+AWS COST INTELLIGENCE FOR ENGINEERING TEAMS
+
+Headline:\
+"Cloud spending deserves better answers."
+
+Supporting copy:\
+"Find unnecessary cloud expenditure, understand the evidence behind it, and make more informed AWS optimization decisions."
+
+Primary CTA:\
+Explore the demo.
+
+Secondary CTA:\
+See how it works.
+
+Right:\
+Show an original FinSight product preview.
+
+Do not use a stock image or generic AI illustration.
+
+Construct the dashboard preview using actual reusable UI components, real chart elements and realistic sample data.
+
+Show:
+
+- Cloud spending trend.
+- Potential savings estimate.
+- Open findings.
+- Resource optimization opportunities.
+
+Mark the entire preview as illustrative demo data.
+
+## Product narrative
+
+Build the sections in the following order:
+
+1. Hero.
+2. Product preview.
+3. Cloud cost visibility problem.
+4. FinSight capabilities.
+5. How FinSight works.
+6. Evidence-backed savings.
+7. Security and read-only architecture.
+8. Final CTA.
+9. Footer.
+
+Do not add pricing, fabricated customer stories or fake company logos.
+
+## Capabilities
+
+Use six carefully designed modules:
+
+- Cost intelligence.
+- Resource waste detection.
+- Utilization analysis.
+- AI explanations.
+- Transparent savings calculations.
+- Human-reviewed remediation.
+
+Do not make all six sections look like identical icon cards.
+
+Use different visual compositions where appropriate.
+
+## How it works
+
+Present four stages:
+
+CONNECT → SCAN → UNDERSTAND → OPTIMIZE
+
+Use a distinctive connected visual sequence showing how a resource becomes an actionable optimization recommendation.
+
+## Evidence-backed savings
+
+Build an interactive illustrative calculation.
+
+Show:
+
+- Resource type.
+- Quantity.
+- Unit price.
+- Pricing source.
+- Formula.
+- Monthly estimate.
+- Confidence.
+- Important caveats.
+
+Make it clear that potential savings are not realized savings.
+
+AI does not calculate these values.
+
+## Security
+
+Communicate:
+
+- Read-only AWS access.
+- Least-privilege IAM permissions.
+- No automatic infrastructure modifications.
+- Human review before acting.
+
+Do not claim security certifications or independent audits.
+
+## Footer
+
+Include navigation, documentation, GitHub and product information.
+
+Use clearly labelled placeholder routes for legal documents that have not yet been written.
+
+## Responsive requirements
+
+Test desktop, tablet and mobile.
+
+The mobile hero must be intentionally redesigned rather than simply stacking desktop elements.
+
+## Completion requirements
+
+Every CTA must work.
+
+All page sections must have consistent spacing.
+
+The product preview must use the same interface design language as the actual dashboard.
+
+No fake data may be represented as live AWS data.
+
+Review the final rendered page and refine typography, alignment, visual rhythm and responsiveness before completion.
+
+### **Prompt 2 — Actual FinSight application**
+
+Third · Application experience
+
+# FINSIGHT — ENTERPRISE APPLICATION UX IMPLEMENTATION
+
+Now implement the actual FinSight application.
+
+Use the established design system. Do not redesign the public website.
+
+The application must feel like a serious cloud financial management workstation.
+
+## Application structure
+
+Create a separate authenticated application shell.
+
+Routes:
+
+/app/overview\
+/app/findings\
+/app/scans\
+/app/costs\
+/app/remediation\
+/app/settings
+
+## Application shell
+
+Desktop:
+
+- 248px expandable navigation sidebar.
+- Compact 72px collapsed sidebar.
+- 64px top navigation bar.
+- Consistent content grid.
+- Sticky header where appropriate.
+
+The sidebar should include:
+
+- FinSight brand.
+- Overview.
+- Findings.
+- Scans.
+- Costs.
+- Remediation.
+- Settings.
+
+Top navigation:
+
+- AWS account selector.
+- Region selector.
+- Date range.
+- Data freshness indicator.
+- Notifications.
+- User profile.
+- Theme toggle.
+
+On mobile, create an accessible navigation drawer and compact contextual header.
+
+## Overview dashboard
+
+Do not fill the page with generic KPI cards.
+
+Design it as a prioritized financial operations workspace.
+
+### Top section
+
+Page title:\
+Overview
+
+Supporting line:\
+"Understand cloud spend and prioritize optimization opportunities."
+
+Display account context and last successful scan.
+
+### KPI area
+
+Show:
+
+- Current monthly AWS expenditure.
+- Potential monthly savings.
+- Open findings.
+- Critical findings.
+
+Each KPI must show relevant context, such as period comparison, count, or data freshness.
+
+Avoid decorative trend percentages without a meaningful comparison baseline.
+
+### Main visualization
+
+Use a large spending trend visualization.
+
+Include:
+
+- Actual expenditure.
+- Date range.
+- Comparison period where data exists.
+- Tooltip with exact amount.
+- Service drill-down.
+
+Alongside it, create an optimization action queue showing the most important unresolved findings.
+
+### Opportunity table
+
+Columns:
+
+- Resource.
+- AWS service.
+- Problem.
+- Severity.
+- Estimated savings.
+- Confidence.
+- Region.
+- Status.
+
+This must be one of the most important visual elements of the dashboard.
+
+## Findings
+
+Build a highly usable investigation interface.
+
+Provide:
+
+- Search.
+- Filters.
+- Sorting.
+- Pagination.
+- Saved filter states where feasible.
+- Clear status controls.
+
+Use a table layout with good density and readable column spacing.
+
+Clicking a finding opens a well-designed detail drawer or route.
+
+The detail experience must have:
+
+1. Resource overview.
+2. Detection rule.
+3. Evidence.
+4. Utilization metrics.
+5. Savings calculation.
+6. AI explanation.
+7. Remediation recommendation.
+8. Risk and caveats.
+
+Do not hide important evidence behind decorative tabs.
+
+## Scans
+
+Show:
+
+- Scan history.
+- Scan duration.
+- Resource count.
+- Findings count.
+- Scan status.
+- Completion timestamps.
+
+Add scan comparison:
+
+- New findings.
+- Resolved findings.
+- Unchanged findings.
+
+Run Scan must create a working simulated scan through the API layer.
+
+Show real progress states rather than a permanently spinning animation.
+
+## Costs
+
+Create a financial exploration workspace.
+
+Include:
+
+- Date-range control.
+- Daily cost trend.
+- Service breakdown.
+- Cost comparisons.
+- Top spending services.
+- Service drill-down.
+
+Always distinguish missing data from zero expenditure.
+
+Show the period and data freshness prominently.
+
+## Remediation
+
+Create an action-oriented review workflow.
+
+Display:
+
+- Finding.
+- Proposed optimization.
+- Estimated savings.
+- Risk.
+- Approval status.
+
+Show step-by-step commands and rollback notes.
+
+Include copy-to-clipboard with clear confirmation.
+
+Never execute commands.
+
+## Settings
+
+Provide:
+
+- Profile.
+- Theme.
+- AWS connection instructions.
+- Role ARN.
+- External ID.
+- Read-only policy preview.
+- Detection rules.
+- Notifications.
+
+Clearly distinguish planned integrations from actual connections.
+
+## Important financial UX rules
+
+Every monetary amount must include an understandable unit and period.
+
+Every savings estimate must be expandable to reveal:
+
+- Formula.
+- Inputs.
+- Price source.
+- Retrieval date.
+- Confidence.
+- Limitations.
+
+Show stale data warnings.
+
+Do not represent estimated savings as realized financial savings.
+
+Do not let AI modify deterministic results.
+
+## Interaction requirements
+
+All controls must work.
+
+Search must actually filter.
+
+Sorting must actually sort.
+
+Date filters must update displayed data.
+
+Status changes must persist in the mock service.
+
+Charts must respond to interaction.
+
+Navigation must work using keyboard and pointer.
+
+Loading, error and empty states must be intentionally designed.
+
+## Data and API
+
+Maintain the exact existing FinSight TypeScript domain types and API abstraction.
+
+Keep demo data isolated in the mock API.
+
+Never hardcode page content as independent data sources.
+
+Prepare the frontend for FastAPI integration.
+
+## Final quality gate
+
+Check:
+
+- 1440px desktop.
+- 1280px laptop.
+- 1024px tablet landscape.
+- 768px tablet portrait.
+- 390px mobile.
+
+Verify table usability, chart readability, sidebar behavior, drawers, filters and responsive layouts.
+
+Do not deliver a visually polished dashboard with nonfunctional controls.
+
+Do not stop until the actual application has been tested and refined.
+
+### **Prompt 3 — The anti-generic visual review**
+
+Final gate · Use in Antigravity
+
+This is particularly important. Don't let Antigravity simply tell you that the UI looks good. Make it inspect and correct the actual rendered product.
+
+# FINSIGHT — PRINCIPAL DESIGN CRITIQUE & VISUAL QUALITY AUDIT
+
+Act as an independent Principal Product Designer and Senior Frontend QA Engineer.
+
+Your task is to critically review the complete FinSight website and application.
+
+Do not assume the existing implementation is good.
+
+Run the project locally and inspect its actual rendered pages using the browser.
+
+## Review 1: Design quality
+
+Check:
+
+- Typography consistency.
+- Font weights.
+- Line heights.
+- Heading hierarchy.
+- Spacing rhythm.
+- Alignment.
+- Component proportions.
+- Card density.
+- Table readability.
+- Color consistency.
+- Border consistency.
+- Icon sizing.
+- Chart styling.
+- Navigation clarity.
+
+Identify:
+
+- Generic AI template patterns.
+- Repeated unnecessary cards.
+- Excessive rounded containers.
+- Weak visual hierarchy.
+- Decorative elements without purpose.
+- Empty space used poorly.
+- Inconsistent components.
+- Unnecessary animations.
+
+## Review 2: Landing page
+
+Inspect:
+
+- Hero composition.
+- Headline line breaks.
+- CTA hierarchy.
+- Product screenshot quality.
+- Section transitions.
+- Content width.
+- Navigation.
+- Footer.
+- Mobile composition.
+
+The landing page must have a distinct visual identity.
+
+## Review 3: Application usability
+
+Test:
+
+- Navigation.
+- Account selector.
+- Region selector.
+- Search.
+- Filters.
+- Sorting.
+- Pagination.
+- Drawers.
+- Forms.
+- Copy commands.
+- Theme switching.
+- Notifications.
+- Empty states.
+- Loading states.
+- Error recovery.
+
+Do not leave dead buttons or decorative controls that imply nonexistent functionality.
+
+## Review 4: Accessibility
+
+Check WCAG 2.2 AA basics:
+
+- Text contrast.
+- Focus visibility.
+- Keyboard navigation.
+- Accessible names.
+- Form labels.
+- Status descriptions.
+- Reduced motion.
+- Responsive reflow.
+- Pointer target dimensions.
+
+Use automated accessibility tools where available, then manually inspect important interactions.
+
+## Review 5: Visual regression
+
+Capture and inspect screenshots at:
+
+1440 × 900\
+1280 × 800\
+1024 × 768\
+768 × 1024\
+390 × 844
+
+Look for:
+
+- Text clipping.
+- Overlapping elements.
+- Misaligned rows.
+- Broken chart dimensions.
+- Horizontal overflow.
+- Buttons crossing labels.
+- Incorrect responsive breakpoints.
+- Sidebar collisions.
+- Modal and drawer overflow.
+
+## Review 6: Product truthfulness
+
+Verify that:
+
+- Demo data is labelled.
+- Estimated savings are not represented as realized savings.
+- AWS connections are not falsely presented as live.
+- AI-generated explanations are labelled.
+- No infrastructure modification can be triggered.
+- No credentials are present in frontend code.
+- All routes reflect their actual implementation.
+
+## Final action
+
+Create DESIGN_AUDIT.md containing:
+
+1. Critical issues.
+2. Major usability issues.
+3. Visual inconsistencies.
+4. Accessibility problems.
+5. Responsive issues.
+6. Functionality failures.
+
+Then fix the issues directly in the code.
+
+Re-run the application and repeat the visual inspection.
+
+Do not merely list problems and stop.
+
+Do not claim successful tests that were not actually run.
+
+The final implementation should look deliberate, consistent, mature and professionally art-directed.
+
+Prioritize quality over adding more features.
+
+## **4. How I want you to execute this**
+
+## **FinSight design-to-build sequence**
+
+1. **Google AI Studio**
+
+   Paste Prompt 0. Establish the design system and product architecture.
+2. **Google AI Studio**
+
+   Paste Prompt 1. Complete the public website.
+3. **Google AI Studio**
+
+   Paste Prompt 2. Build the application experience.
+4. **GitHub**
+
+   Commit the frontend into your `finsight/frontend` directory.
+5. **Antigravity**
+
+   Run Prompt 3 with the app running locally. Make it inspect and repair the implementation.
+
+My recommendation is to use the landing page and dashboard as two different design exercises sharing one underlying design system. Do not force the marketing website to look like a dashboard.
+
+## **5. Reference standards**
+
+These are the actual references behind the design requirements, worth keeping alongside your project documentation:
+
+| Reference                                                                                                                                                | What to learn                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/?cq_net=g\&utm_source=chatgpt.com)                                                                           | Accessibility and interaction standards       |
+| [Michelin Dashboard Guidelines](https://designsystem.michelin.com/data-visualization/design-guidelines/principles-of-a-dashboard?utm_source=chatgpt.com) | Chart design and dashboard hierarchy          |
+| [FinOps Foundation Framework](https://www.finops.org/framework/?utm_source=chatgpt.com)                                                                  | Financial decision-making and product context |
+| [AWS Cost Optimization Principles](https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-design-principles.html?utm_source=chatgpt.com)      | Cost and utilization context                  |
+| [Home Office UX Error Guidance](https://design.homeoffice.gov.uk/accessibility/interactivity/error-messages?utm_source=chatgpt.com)                      | Clear errors and user recovery                |
+
+**One final design rule:** don't judge FinSight by how impressive the first screenshot looks. Judge it by whether a user can understand an unexpected AWS bill, investigate a questionable resource, verify a savings estimate and decide what to do next without confusion.
+
+That is the quality bar I would hold this project to.

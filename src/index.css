@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --fs-canvas: #F3F1E9;
+    --fs-surface: #FFFFFF;
+    --fs-surface-subtle: #ECE9DF;
+    --fs-ink: #171D19;
+    --fs-ink-muted: #525C55;
+    --fs-border: #DDD9CD;
+    --fs-brand: #245C46;
+    --fs-brand-hover: #1C4937;
+    --fs-signal: #C9E879;
+    --fs-amber: #D89B45;
+    --fs-critical: #B91C1C;
+    --fs-info: #1D4ED8;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --fs-canvas: #0F1412;
+    --fs-surface: #161D1A;
+    --fs-surface-subtle: #1D2723;
+    --fs-ink: #ECEAE2;
+    --fs-ink-muted: #A2ACA5;
+    --fs-border: #27322D;
+    --fs-brand: #3B8E6C;
+    --fs-brand-hover: #49A67F;
+    --fs-signal: #C9E879;
+    --fs-amber: #D89B45;
+    --fs-critical: #F87171;
+    --fs-info: #60A5FA;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--fs-canvas);
+    color: var(--fs-ink);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Reduced motion support per WCAG 2.2 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle scrollbar refinement for data tables and code blocks */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(82, 92, 85, 0.28);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(82, 92, 85, 0.45);
+}
