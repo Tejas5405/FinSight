@@ -322,7 +322,7 @@ export function FindingsPage() {
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`h-8 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`h-8 rounded-md border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer whitespace-nowrap ${
                   active
                     ? 'border-fs-teal-deep bg-fs-teal-deep text-white dark:text-[#0B1220]'
                     : 'border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle'
@@ -536,7 +536,7 @@ export function FindingsPage() {
                       <Link
                         to={`/app/findings/${finding.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="block font-medium text-fs-ink hover:text-fs-teal-deep hover:underline dark:hover:text-fs-teal line-clamp-1"
+                        className="font-medium text-fs-ink hover:text-fs-teal-deep hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal rounded dark:hover:text-fs-teal line-clamp-1"
                       >
                         {finding.title}
                       </Link>

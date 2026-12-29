@@ -122,7 +122,7 @@ export function CostsPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
             <Tabs value={dateRange} onValueChange={(v) => setDateRange(v as WorkspaceDateRange)}>
               <TabsList aria-label="Select date range">
                 <TabsTrigger value="7d">7 Days</TabsTrigger>
@@ -189,7 +189,7 @@ export function CostsPage() {
                 <p className="text-xs text-fs-ink-muted">
                   Total Spending ({dateRange.toUpperCase()})
                 </p>
-                <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
+                <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums tracking-[-0.03em]">
                   {formatCurrency(data.totalUsd)}
                 </p>
                 <p className="mt-1 font-mono text-[11px] text-fs-ink-muted">
@@ -203,7 +203,7 @@ export function CostsPage() {
                 </p>
                 {prevTotal === null ? (
                   <>
-                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink-muted tabular-nums">
+                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink-muted tabular-nums tracking-[-0.03em]">
                       Unavailable
                     </p>
                     <p className="mt-1 text-[11px] text-fs-ink-muted">
@@ -212,7 +212,7 @@ export function CostsPage() {
                   </>
                 ) : periodDeltaPercent === null ? (
                   <>
-                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink-muted tabular-nums">
+                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink-muted tabular-nums tracking-[-0.03em]">
                       N/A
                     </p>
                     <p className="mt-1 font-mono text-[11px] text-fs-ink-muted tabular-nums">
@@ -221,7 +221,7 @@ export function CostsPage() {
                   </>
                 ) : (
                   <>
-                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-warning tabular-nums">
+                    <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-warning tabular-nums tracking-[-0.03em]">
                       {periodDeltaPercent >= 0 ? '+' : ''}
                       {periodDeltaPercent}%
                     </p>
@@ -237,7 +237,7 @@ export function CostsPage() {
                 <p className="text-xs text-fs-ink-muted">
                   Previous Period Total
                 </p>
-                <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
+                <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums tracking-[-0.03em]">
                   {prevTotal !== null ? formatCurrency(prevTotal) : '—'}
                 </p>
                 <p className="mt-1 font-mono text-[11px] text-fs-ink-muted">

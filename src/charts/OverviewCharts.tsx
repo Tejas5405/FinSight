@@ -59,9 +59,15 @@ export function SavingsByRuleChart({
   data: { ruleName: string; savings: number; count: number }[];
 }) {
   const palette = useChartPalette();
+  const totalSavings = data.reduce((sum, d) => sum + d.savings, 0);
 
   return (
-    <div className="h-[248px] w-full" data-testid="chart-savings-by-rule">
+    <div
+      role="img"
+      aria-label={`Horizontal bar chart of estimated monthly savings by detection rule (${data.length} rules, total ${formatCurrency(totalSavings)} per month, not realized)`}
+      className="h-[248px] w-full"
+      data-testid="chart-savings-by-rule"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} horizontal={false} />
@@ -105,8 +111,15 @@ export function FindingsBySeverityChart({
     low: palette.low,
   };
 
+  const totalCount = data.reduce((sum, d) => sum + d.count, 0);
+
   return (
-    <div className="h-[248px] w-full" data-testid="chart-findings-by-severity">
+    <div
+      role="img"
+      aria-label={`Bar chart of open and accepted findings by severity (${totalCount} total across ${data.map((d) => `${d.label}: ${d.count}`).join(', ')})`}
+      className="h-[248px] w-full"
+      data-testid="chart-findings-by-severity"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
@@ -146,9 +159,15 @@ export function SpendingByServiceChart({
   onSelectService?: (service: string) => void;
 }) {
   const palette = useChartPalette();
+  const totalSpend = data.reduce((sum, d) => sum + d.spend, 0);
 
   return (
-    <div className="h-[248px] w-full" data-testid="chart-spending-by-service">
+    <div
+      role="img"
+      aria-label={`Bar chart of AWS spending by service (${data.length} services, total ${formatCurrency(totalSpend)})`}
+      className="h-[248px] w-full"
+      data-testid="chart-spending-by-service"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
@@ -198,9 +217,17 @@ export function DailyCostTrendChart({
   height?: number;
 }) {
   const palette = useChartPalette();
+  const missingCount = data.filter((d) => d.spend === null || d.spend === undefined).length;
+  const knownTotal = data.reduce((sum, d) => sum + (typeof d.spend === 'number' ? d.spend : 0), 0);
 
   return (
-    <div style={{ height }} className="w-full" data-testid="chart-daily-cost-trend">
+    <div
+      role="img"
+      aria-label={`Line chart of daily AWS expenditure in USD (${data.length} days, ${formatCurrency(knownTotal)} known spend${missingCount > 0 ? `, ${missingCount} day missing data shown as gap` : ''})`}
+      style={{ height }}
+      className="w-full"
+      data-testid="chart-daily-cost-trend"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
@@ -252,9 +279,17 @@ export function ServiceComparisonChart({
   onSelectService?: (service: string) => void;
 }) {
   const palette = useChartPalette();
+  const currentTotal = data.reduce((sum, d) => sum + d.currentUsd, 0);
+  const previousTotal = data.reduce((sum, d) => sum + d.previousUsd, 0);
 
   return (
-    <div style={{ height }} className="w-full" data-testid="chart-service-comparison">
+    <div
+      role="img"
+      aria-label={`Horizontal grouped bar chart comparing current period (${formatCurrency(currentTotal)}) versus previous period (${formatCurrency(previousTotal)}) AWS spend across ${data.length} services`}
+      style={{ height }}
+      className="w-full"
+      data-testid="chart-service-comparison"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} horizontal={false} />
@@ -321,9 +356,17 @@ export function CostChangeWaterfallChart({
   height?: number;
 }) {
   const palette = useChartPalette();
+  const netDelta = data.reduce((sum, d) => sum + d.deltaUsd, 0);
+  const deltaPrefix = netDelta > 0 ? '+' : netDelta < 0 ? '-' : '';
 
   return (
-    <div style={{ height }} className="w-full" data-testid="chart-cost-change-waterfall">
+    <div
+      role="img"
+      aria-label={`Bar chart of period-over-period AWS cost changes by service (${data.length} services, net variance ${deltaPrefix}${formatCurrency(Math.abs(netDelta))})`}
+      style={{ height }}
+      className="w-full"
+      data-testid="chart-cost-change-waterfall"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 12, right: 16, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
@@ -401,10 +444,16 @@ export function UtilizationTrendChart({ data }: { data: UtilizationPoint[] }) {
   }
 
   const maxCpu = Math.max(...cpuValues);
+  const avgCpu = cpuValues.reduce((sum, v) => sum + v, 0) / cpuValues.length;
   const yDomainMax = maxCpu < 20 ? 25 : 100;
 
   return (
-    <div className="h-[210px] w-full" data-testid="chart-utilization">
+    <div
+      role="img"
+      aria-label={`Area chart of daily CPU utilization percentage (${cpuValues.length} recorded days, average ${avgCpu.toFixed(1)}%, peak ${maxCpu.toFixed(1)}%)`}
+      className="h-[210px] w-full"
+      data-testid="chart-utilization"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 20, left: 0, bottom: 4 }}>
           <defs>

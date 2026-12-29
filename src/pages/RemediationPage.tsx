@@ -165,7 +165,7 @@ export function RemediationPage() {
                     key={item.findingId}
                     type="button"
                     onClick={() => handleSelectPlan(item.findingId)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer space-y-1.5 ${
+                    className={`w-full text-left px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fs-teal cursor-pointer space-y-1.5 ${
                       isSelected
                         ? 'bg-fs-teal-soft'
                         : 'hover:bg-fs-surface-subtle/50'
@@ -298,9 +298,9 @@ export function RemediationPage() {
                       <ol className="list-decimal list-inside space-y-1.5 text-fs-ink-muted leading-relaxed">
                         {selectedPlan.steps.map((step, idx) => (
                           <li key={idx}>
-                            <span className="text-fs-ink">{step.description}</span>{' '}
-                            <span className="font-mono text-[10px] uppercase text-fs-ink-muted">
-                              [{step.kind}]
+                            <span className="text-fs-ink">{step.description}</span>
+                            <span className="ml-1.5 text-[11px] text-fs-ink-muted">
+                              · {step.kind === 'aws-cli' ? 'AWS CLI' : step.kind === 'terraform' ? 'Terraform' : step.kind}
                             </span>
                           </li>
                         ))}
@@ -365,7 +365,7 @@ export function RemediationPage() {
                             {cliBlock}
                           </pre>
                           {copyErrorId === `${selectedPlan.findingId}-cli` && (
-                            <p role="alert" className="mt-1.5 text-[11px] text-fs-danger">
+                            <p role="alert" className="mt-1.5 text-[11px] text-fs-critical">
                               Unable to copy automatically. Select and copy the CLI snippet manually.
                             </p>
                           )}
@@ -396,7 +396,7 @@ export function RemediationPage() {
                             {tfBlock}
                           </pre>
                           {copyErrorId === `${selectedPlan.findingId}-tf` && (
-                            <p role="alert" className="mt-1.5 text-[11px] text-fs-danger">
+                            <p role="alert" className="mt-1.5 text-[11px] text-fs-critical">
                               Unable to copy automatically. Select and copy the Terraform snippet manually.
                             </p>
                           )}

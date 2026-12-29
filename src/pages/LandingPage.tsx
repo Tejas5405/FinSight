@@ -19,6 +19,7 @@ import { useTheme } from '../hooks/useTheme';
 import { FinSightMark } from '../components/shared/FinSightMark';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Reveal, SpotlightCard, TiltFrame } from '../components/ui/interactive';
 import { formatCurrency } from '../lib/utils';
 import {
   calculateEc2IdleSavings,
@@ -103,6 +104,9 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-fs-canvas text-fs-ink">
+      <a href="#main-content" className="fs-skip-link">
+        Skip to main content
+      </a>
       {/* Sticky Control Room Navigation */}
       <header className="sticky top-0 z-40 border-b border-fs-border bg-fs-surface/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-8 px-5 sm:px-8">
@@ -182,7 +186,7 @@ export function LandingPage() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileMenuOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-md border border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -226,7 +230,7 @@ export function LandingPage() {
         )}
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
         {/* 1. HERO SECTION */}
         <section className="mx-auto max-w-[1320px] px-5 pt-12 pb-16 sm:px-8 lg:pt-20 lg:pb-24">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
@@ -280,12 +284,12 @@ export function LandingPage() {
 
             {/* Real Workstation Screenshot */}
             <div className="lg:col-span-7">
-              <div className="overflow-hidden rounded-xl border border-fs-border bg-fs-surface shadow-fs-popover">
+              <TiltFrame className="overflow-hidden rounded-xl border border-fs-border bg-fs-surface shadow-fs-popover">
                 <div className="flex items-center justify-between gap-2 border-b border-fs-border-subtle bg-fs-surface-subtle/75 px-4 py-2.5 text-xs">
                   <span className="font-mono font-medium text-fs-ink truncate">
                     /app/overview · FinSight Cost &amp; Waste Overview
                   </span>
-                  <span className="rounded border border-fs-warning/30 bg-fs-warning-soft px-2 py-0.5 font-mono text-[10px] font-medium text-fs-warning-ink whitespace-nowrap shrink-0">
+                  <span className="font-mono text-[11px] font-medium text-fs-warning whitespace-nowrap shrink-0">
                     Demo Capture
                   </span>
                 </div>
@@ -294,7 +298,7 @@ export function LandingPage() {
                   alt="FinSight overview dashboard showing 30-day AWS spend trend, potential monthly savings estimate, open findings summary, and prioritized optimization queue"
                   className="block w-full h-auto"
                 />
-              </div>
+              </TiltFrame>
             </div>
           </div>
         </section>
@@ -316,8 +320,8 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-              <div className="lg:col-span-8 overflow-hidden rounded-xl border border-fs-border bg-fs-surface shadow-fs-popover">
+            <Reveal className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+              <TiltFrame className="lg:col-span-8 overflow-hidden rounded-xl border border-fs-border bg-fs-surface shadow-fs-popover">
                 <div className="flex items-center justify-between gap-2 border-b border-fs-border-subtle bg-fs-surface-subtle/75 px-4 py-2.5 text-xs">
                   <span className="font-mono font-medium text-fs-ink truncate">
                     /app/findings · Findings Ledger &amp; Formula Disclosure
@@ -331,7 +335,7 @@ export function LandingPage() {
                   alt="FinSight findings table displaying AWS resource IDs, severity levels, expandable savings formula controls, and status management"
                   className="block w-full h-auto"
                 />
-              </div>
+              </TiltFrame>
 
               <div className="lg:col-span-4 space-y-4">
                 <div className="rounded-lg border border-fs-border bg-fs-surface-subtle/50 p-4">
@@ -362,7 +366,7 @@ export function LandingPage() {
                   </p>
                 </div>
               </div>
-            </div>
+            </Reveal>
           </div>
         </section>
 
@@ -377,8 +381,8 @@ export function LandingPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="lg:col-span-7 rounded-lg border border-fs-border bg-fs-surface p-6 flex flex-col justify-between gap-6">
+          <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <SpotlightCard className="lg:col-span-7 rounded-lg border border-fs-border bg-fs-surface p-6 flex flex-col justify-between gap-6">
               <div className="space-y-2">
                 <span className="font-mono text-xs font-medium text-fs-teal-deep dark:text-fs-teal">
                   01 · Cost intelligence
@@ -404,9 +408,9 @@ export function LandingPage() {
                   <p className="mt-1 font-mono font-semibold text-fs-ink">6h PostgreSQL</p>
                 </div>
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="lg:col-span-5 rounded-lg border border-fs-border bg-fs-surface-subtle/55 p-6 space-y-4">
+            <SpotlightCard className="lg:col-span-5 rounded-lg border border-fs-border bg-fs-surface-subtle/55 p-6 space-y-4">
               <div className="space-y-2">
                 <span className="font-mono text-xs font-medium text-fs-teal-deep dark:text-fs-teal">
                   02 · Resource waste detection
@@ -432,9 +436,9 @@ export function LandingPage() {
                   <span className="text-fs-ink-muted">connections &lt; 5</span>
                 </li>
               </ul>
-            </div>
+            </SpotlightCard>
 
-            <div className="lg:col-span-4 rounded-lg border border-fs-border bg-fs-surface p-6 space-y-4">
+            <SpotlightCard className="lg:col-span-4 rounded-lg border border-fs-border bg-fs-surface p-6 space-y-4">
               <div className="space-y-2">
                 <span className="font-mono text-xs font-medium text-fs-teal-deep dark:text-fs-teal">
                   03 · Utilization analysis
@@ -456,9 +460,9 @@ export function LandingPage() {
                 </div>
                 <p className="text-[11px] text-fs-ink-muted">Threshold: &lt; 20.0% over 14 days</p>
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="lg:col-span-4 rounded-lg border border-fs-border bg-fs-surface-subtle/55 p-6 space-y-4">
+            <SpotlightCard className="lg:col-span-4 rounded-lg border border-fs-border bg-fs-surface-subtle/55 p-6 space-y-4">
               <div className="space-y-2">
                 <span className="font-mono text-xs font-medium text-fs-teal-deep dark:text-fs-teal">
                   04 · AI explanations
@@ -476,9 +480,9 @@ export function LandingPage() {
                   AI never calculates savings, invents missing metrics, or executes infrastructure changes.
                 </p>
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="lg:col-span-4 rounded-lg border border-fs-border bg-fs-surface p-6 space-y-4">
+            <SpotlightCard className="lg:col-span-4 rounded-lg border border-fs-border bg-fs-surface p-6 space-y-4">
               <div className="space-y-2">
                 <span className="font-mono text-xs font-medium text-fs-teal-deep dark:text-fs-teal">
                   05 · Transparent savings math
@@ -493,7 +497,7 @@ export function LandingPage() {
               <div className="rounded-md border border-fs-teal/35 bg-fs-teal-soft/65 p-3 font-mono text-xs text-fs-teal-deep dark:text-fs-teal">
                 Potential savings are estimates, not guaranteed or realized savings.
               </div>
-            </div>
+            </SpotlightCard>
 
             <div className="lg:col-span-12 rounded-xl border border-[#293B51] bg-[#111C2E] fs-grid-pattern p-6 sm:p-7 text-[#EDF3FA]">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
@@ -517,7 +521,7 @@ export function LandingPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </Reveal>
         </section>
 
         {/* 4. HOW FINSIGHT WORKS */}
@@ -535,7 +539,7 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Reveal className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               {[
                 {
                   step: '01 · Connect',
@@ -562,7 +566,7 @@ export function LandingPage() {
                   artifact: 'Status: Approved by Platform Lead',
                 },
               ].map((stage, idx) => (
-                <div
+                <SpotlightCard
                   key={stage.step}
                   className="relative flex flex-col justify-between rounded-lg border border-fs-border bg-fs-surface-subtle/50 p-5 space-y-4"
                 >
@@ -584,9 +588,9 @@ export function LandingPage() {
                   <div className="rounded-md border border-fs-border-subtle bg-fs-surface px-3 py-2 font-mono text-[11px] text-fs-ink">
                     {stage.artifact}
                   </div>
-                </div>
+                </SpotlightCard>
               ))}
-            </div>
+            </Reveal>
           </div>
         </section>
 
@@ -611,8 +615,9 @@ export function LandingPage() {
                   <button
                     key={scenario.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setSelectedScenarioId(scenario.id)}
-                    className={`h-9 rounded-md px-3.5 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap border ${
+                    className={`h-9 rounded-md px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer whitespace-nowrap border ${
                       active
                         ? 'border-fs-teal-deep bg-fs-teal-deep text-white dark:text-[#0B1220]'
                         : 'border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle'
@@ -726,14 +731,14 @@ export function LandingPage() {
                   ].map((item) => {
                     const Icon = item.icon;
                     return (
-                      <div
+                      <SpotlightCard
                         key={item.title}
                         className="rounded-lg border border-fs-border bg-fs-surface-subtle/50 p-4 space-y-2"
                       >
                         <Icon className="h-4 w-4 text-fs-teal-deep dark:text-fs-teal" />
                         <h3 className="text-sm font-semibold text-fs-ink">{item.title}</h3>
                         <p className="text-xs leading-relaxed text-fs-ink-muted">{item.copy}</p>
-                      </div>
+                      </SpotlightCard>
                     );
                   })}
                 </div>

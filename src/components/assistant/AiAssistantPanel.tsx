@@ -164,7 +164,7 @@ export function AiAssistantPanel({
                       key={q}
                       type="button"
                       onClick={() => sendQuestion(q)}
-                      className="flex items-center justify-between gap-2 rounded-md border border-fs-border bg-fs-surface-subtle/50 px-3 py-2 text-left text-xs text-fs-ink transition-colors duration-150 hover:border-fs-teal hover:bg-fs-teal-soft/50 cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-md border border-fs-border bg-fs-surface-subtle/50 px-3 py-2 text-left text-xs text-fs-ink transition-colors duration-150 hover:border-fs-teal hover:bg-fs-teal-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
                     >
                       <span>{q}</span>
                       <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fs-ink-muted" />
@@ -298,7 +298,7 @@ export function AiAssistantPanel({
                 type="button"
                 disabled={isLoading}
                 onClick={() => sendQuestion(q)}
-                className="shrink-0 rounded border border-fs-border px-2.5 py-1 text-[11px] text-fs-ink-muted transition-colors hover:bg-fs-surface-subtle hover:text-fs-ink cursor-pointer"
+                className="shrink-0 rounded border border-fs-border px-2.5 py-1 text-[11px] text-fs-ink-muted transition-colors hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
               >
                 {q}
               </button>

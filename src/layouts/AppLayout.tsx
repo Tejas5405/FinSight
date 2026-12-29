@@ -183,6 +183,10 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen flex bg-fs-canvas text-fs-ink">
+      <a href="#main-content" className="fs-skip-link">
+        Skip to main content
+      </a>
+
       {/* Mobile Sidebar Backdrop */}
       {mobileNavOpen && (
         <div
@@ -196,7 +200,7 @@ export function AppLayout() {
       <aside
         aria-label="Primary Workstation Navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-fs-border bg-fs-surface transition-all duration-200 lg:static',
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-fs-border bg-fs-surface transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:shrink-0',
           collapsed ? 'lg:w-[68px]' : 'lg:w-[240px]',
           mobileNavOpen ? 'translate-x-0 w-[256px] shadow-fs-popover lg:shadow-none' : '-translate-x-full lg:translate-x-0'
         )}
@@ -215,7 +219,7 @@ export function AppLayout() {
                 <span className="font-display text-[15px] font-semibold tracking-tight text-fs-ink">
                   FinSight
                 </span>
-                <span className="text-[10px] font-medium tracking-wider uppercase text-fs-ink-muted mt-0.5">
+                <span className="text-[11px] font-medium text-fs-ink-muted mt-0.5">
                   Control Room
                 </span>
               </div>
@@ -225,7 +229,7 @@ export function AppLayout() {
             type="button"
             onClick={() => setMobileNavOpen(false)}
             aria-label="Close navigation menu"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink lg:hidden cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal lg:hidden cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -289,22 +293,22 @@ export function AppLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         {/* Sticky 56px Top Utility Bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2.5 border-b border-fs-border bg-fs-surface/95 px-4 backdrop-blur-xs lg:px-6">
           {/* Left: Mobile Drawer Trigger + Context Selectors */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-1 items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle lg:hidden cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
 
             {/* AWS Account / Demo Dataset Selector */}
-            <div className="w-[158px] sm:w-[232px]">
+            <div className="min-w-0 flex-1 max-w-[172px] sm:flex-none sm:w-[232px] sm:max-w-none">
               <Select value={accountId} onValueChange={setAccountId}>
                 <SelectTrigger aria-label="Select AWS Account" className="h-8 px-2.5 text-xs">
                   <SelectValue placeholder="Select Account" />
@@ -461,7 +465,7 @@ export function AppLayout() {
                 <button
                   type="button"
                   aria-label="Open profile menu"
-                  className="flex h-8 items-center gap-2 rounded-md border border-fs-border bg-fs-surface px-1.5 pr-2 text-xs font-medium text-fs-ink transition-colors hover:bg-fs-surface-subtle cursor-pointer"
+                  className="flex h-8 items-center gap-2 rounded-md border border-fs-border bg-fs-surface px-1.5 pr-2 text-xs font-medium text-fs-ink transition-colors hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
                 >
                   {!avatarFailed ? (
                     <img
@@ -523,30 +527,38 @@ export function AppLayout() {
         <div
           role="status"
           data-testid="demo-data-banner"
-          className="border-b border-fs-warning/25 bg-fs-warning-soft px-4 py-1.5 text-xs text-fs-warning-ink lg:px-6"
+          className="border-b border-fs-warning/25 bg-fs-warning-soft px-4 py-1.5 text-[11px] leading-snug text-fs-warning-ink sm:text-xs lg:px-6"
         >
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 font-medium">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p className="flex items-start sm:items-center gap-1.5 sm:gap-2 font-medium min-w-0">
               {isMockSession ? (
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-fs-warning" aria-hidden="true" />
+                <AlertTriangle className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0 text-fs-warning" aria-hidden="true" />
               ) : (
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-fs-warning" aria-hidden="true" />
+                <ShieldCheck className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0 text-fs-warning" aria-hidden="true" />
               )}
-              <span>
+              <span className="min-w-0">
                 {isMockSession ? (
                   <>
-                    <strong>Demo data, not connected to AWS</strong> — Savings shown are deterministic estimates (not realized) and no live AWS changes are executed.
+                    <strong>Demo data (no live AWS)</strong>
+                    <span className="hidden sm:inline">
+                      {' '}— Savings shown are deterministic estimates (not realized) and no live AWS changes are executed.
+                    </span>
+                    <span className="sm:hidden"> — Estimates only; no AWS changes executed.</span>
                   </>
                 ) : (
                   <>
-                    <strong>Read-only AWS posture active</strong> — Potential savings are estimates, not guaranteed or realized savings, and FinSight never modifies AWS resources.
+                    <strong>Read-only AWS posture</strong>
+                    <span className="hidden sm:inline">
+                      {' '}— Potential savings are estimates, not guaranteed or realized savings, and FinSight never modifies AWS resources.
+                    </span>
+                    <span className="sm:hidden"> — Estimates only; read-only IAM.</span>
                   </>
                 )}
               </span>
             </p>
             <NavLink
               to="/app/settings"
-              className="font-semibold text-fs-warning underline underline-offset-2 hover:opacity-80 whitespace-nowrap"
+              className="font-semibold text-fs-warning underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal rounded whitespace-nowrap shrink-0"
             >
               {isMockSession ? 'AWS IAM Setup' : 'AWS Role & Rules'}
             </NavLink>
@@ -554,7 +566,11 @@ export function AppLayout() {
         </div>
 
         {/* Page Viewport */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 min-w-0 p-4 sm:p-6 max-w-[1440px] w-full mx-auto focus:outline-none"
+        >
           <Outlet />
         </main>
       </div>

@@ -2,6 +2,8 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
   Compass,
   RotateCcw,
   X,
@@ -10,6 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { finSightApi } from '../../api';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
+import { SpotlightCard } from '../ui/interactive';
 
 export const DEMO_WALKTHROUGH_STORAGE_KEY = 'finsight.demoWalkthrough.dismissed.v1';
 
@@ -69,6 +72,7 @@ export function DemoWalkthroughCard({
   const queryClient = useQueryClient();
   const [resetting, setResetting] = React.useState(false);
   const [resetDone, setResetDone] = React.useState(false);
+  const [mobileExpanded, setMobileExpanded] = React.useState(false);
 
   const handleReset = async () => {
     if (!finSightApi.resetDemoData) return;
@@ -88,24 +92,38 @@ export function DemoWalkthroughCard({
     <Card
       aria-label="Guided demo walkthrough"
       data-testid="demo-walkthrough-card"
-      className="relative border-fs-border bg-fs-surface px-4 py-3.5"
+      className="relative overflow-hidden border-fs-border bg-fs-surface"
     >
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="flex flex-1 items-start gap-2.5 min-w-0 pr-8 sm:pr-0">
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-fs-border bg-fs-surface-subtle text-fs-teal-deep dark:text-fs-teal">
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-          </div>
+      <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex flex-1 items-start sm:items-center gap-2.5 min-w-0 pr-8 sm:pr-0">
+          <Compass
+            className="mt-0.5 sm:mt-0 h-4 w-4 shrink-0 text-fs-teal-deep dark:text-fs-teal"
+            aria-hidden="true"
+          />
           <div className="min-w-0">
             <h2 className="text-xs font-semibold text-fs-ink">
-              Interactive Portfolio Walkthrough (Simulated AWS Dataset)
+              Interactive Walkthrough (Simulated AWS Dataset)
             </h2>
-            <p className="mt-0.5 text-[11px] text-fs-ink-muted leading-relaxed">
-              Explore deterministic formulas, evidence guardrails, scan diffs, and human-gated remediation plans. No live AWS credentials required.
+            <p className="mt-0.5 text-[11px] text-fs-ink-muted leading-snug hidden sm:block">
+              Audit deterministic formulas, evidence guardrails, scan diffs, and human-gated remediation plans.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 pl-9 sm:pl-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 pl-6 sm:pl-0">
+          <button
+            type="button"
+            onClick={() => setMobileExpanded((prev) => !prev)}
+            aria-expanded={mobileExpanded}
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-fs-border bg-fs-surface-subtle/60 px-2.5 text-[11px] font-medium text-fs-ink hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal sm:hidden cursor-pointer"
+          >
+            <span>{mobileExpanded ? 'Hide 6 steps' : 'Show 6 steps'}</span>
+            {mobileExpanded ? (
+              <ChevronUp className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3 w-3" aria-hidden="true" />
+            )}
+          </button>
           {onOpenAssistant && (
             <Button
               type="button"
@@ -133,36 +151,43 @@ export function DemoWalkthroughCard({
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss demo walkthrough"
-            className="absolute right-3 top-3 sm:static flex h-7 w-7 items-center justify-center rounded-md text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink cursor-pointer"
+            className="absolute right-2.5 top-2.5 sm:static flex h-7 w-7 items-center justify-center rounded-md text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Hairline-divided step grid (no nested bordered sub-cards) */}
+      <ol
+        className={`${
+          mobileExpanded ? 'grid' : 'hidden'
+        } sm:grid grid-cols-1 border-t border-fs-border-subtle bg-fs-border-subtle gap-px sm:grid-cols-2 lg:grid-cols-3`}
+      >
         {WALKTHROUGH_STEPS.map((step, idx) => (
-          <li key={step.id}>
-            <Link
-              to={step.to}
-              className="group flex items-center justify-between gap-2 rounded-md border border-fs-border-subtle bg-fs-surface-subtle/50 px-3 py-2 text-left transition-colors hover:border-fs-teal/45 hover:bg-fs-surface-subtle"
-            >
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-fs-ink">
-                  <span className="font-mono text-[10px] text-fs-ink-muted tabular-nums">
-                    {String(idx + 1).padStart(2, '0')}
+          <li key={step.id} className="bg-fs-surface">
+            <SpotlightCard className="h-full">
+              <Link
+                to={step.to}
+                className="group flex h-full items-center justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-fs-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fs-teal"
+              >
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-xs font-medium text-fs-ink">
+                    <span className="font-mono text-[10px] text-fs-ink-muted tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="truncate">{step.label}</span>
                   </span>
-                  <span className="truncate">{step.label}</span>
+                  <span className="mt-0.5 block pl-5 text-[11px] text-fs-ink-muted truncate">
+                    {step.detail}
+                  </span>
                 </span>
-                <span className="mt-0.5 block pl-5 text-[11px] text-fs-ink-muted truncate">
-                  {step.detail}
-                </span>
-              </span>
-              <ArrowRight
-                className="h-3.5 w-3.5 shrink-0 text-fs-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-fs-teal-deep dark:group-hover:text-fs-teal"
-                aria-hidden="true"
-              />
-            </Link>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 text-fs-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-fs-teal-deep dark:group-hover:text-fs-teal motion-reduce:transform-none"
+                  aria-hidden="true"
+                />
+              </Link>
+            </SpotlightCard>
           </li>
         ))}
       </ol>

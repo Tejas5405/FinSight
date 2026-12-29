@@ -22,6 +22,9 @@ function PublicPageLayout({
 
   return (
     <div className="min-h-screen bg-fs-canvas text-fs-ink">
+      <a href="#main-content" className="fs-skip-link">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 border-b border-fs-border bg-fs-surface/95 backdrop-blur-xs">
         <div className="mx-auto flex h-14 max-w-[1100px] items-center justify-between px-5 sm:px-8">
           <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap">
@@ -53,7 +56,7 @@ function PublicPageLayout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1100px] px-5 py-12 sm:px-8 space-y-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1100px] px-5 py-12 sm:px-8 space-y-8 focus:outline-none">
         <div>
           <Link
             to="/"

@@ -261,7 +261,7 @@ export function ScansPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card className="p-4">
               <p className="text-xs text-fs-ink-muted">Latest Scan Resources</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums tracking-[-0.03em]">
                 {latest.resourcesScanned.toLocaleString()}
               </p>
               <p className="mt-1 text-[11px] text-fs-ink-muted font-mono">
@@ -271,7 +271,7 @@ export function ScansPage() {
 
             <Card className="p-4">
               <p className="text-xs text-fs-ink-muted">New Findings</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-warning tabular-nums">
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-warning tabular-nums tracking-[-0.03em]">
                 {comparison ? `+${comparison.newFindings.length}` : '—'}
               </p>
               <p className="mt-1 text-[11px] text-fs-ink-muted font-mono truncate">
@@ -283,7 +283,7 @@ export function ScansPage() {
 
             <Card className="p-4">
               <p className="text-xs text-fs-ink-muted">Resolved Findings</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums">
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums tracking-[-0.03em]">
                 {comparison ? comparison.resolvedFindings.length : '—'}
               </p>
               <p className="mt-1 text-[11px] text-fs-ink-muted">
@@ -293,7 +293,7 @@ export function ScansPage() {
 
             <Card className="p-4">
               <p className="text-xs text-fs-ink-muted">Unchanged Findings</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums">
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-fs-ink tabular-nums tracking-[-0.03em]">
                 {comparison ? comparison.unchangedFindings.length : '—'}
               </p>
               <p className="mt-1 font-mono text-[11px] text-fs-ink-muted tabular-nums">

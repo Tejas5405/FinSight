@@ -136,6 +136,102 @@
   background-size: 28px 28px;
 }
 
+/* Accessible skip-to-main link (hidden until keyboard focus) */
+.fs-skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.375rem;
+  background-color: var(--fs-teal-deep);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform 120ms ease;
+}
+
+.dark .fs-skip-link {
+  color: #0B1220;
+}
+
+.fs-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--fs-teal);
+  outline-offset: 2px;
+}
+
+/* Subtle pointer-tracking radial sheen (0 React re-renders; CSS vars only) */
+.fs-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  --spot-x: 50%;
+  --spot-y: 50%;
+  --spot-opacity: 0;
+}
+
+.fs-spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--spot-opacity);
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    280px circle at var(--spot-x) var(--spot-y),
+    rgba(22, 169, 154, 0.085),
+    transparent 65%
+  );
+  z-index: 0;
+}
+
+.dark .fs-spotlight-card::before {
+  background: radial-gradient(
+    300px circle at var(--spot-x) var(--spot-y),
+    rgba(60, 203, 192, 0.11),
+    transparent 65%
+  );
+}
+
+.fs-spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Restrained GPU-only 3D tilt frame for public showcase screenshots */
+.fs-tilt-frame {
+  --tilt-rx: 0deg;
+  --tilt-ry: 0deg;
+  transform: perspective(1100px) rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry));
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .fs-spotlight-card::before {
+    display: none;
+  }
+  .fs-tilt-frame {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* Lightweight compositor entrance for below-the-fold marketing sections */
+.fs-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* Reduced motion support per WCAG 2.2 */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -145,6 +241,17 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .fs-spotlight-card::before {
+    display: none;
+  }
+  .fs-tilt-frame {
+    transform: none !important;
+    will-change: auto;
+  }
+  .fs-reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 

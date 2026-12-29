@@ -124,11 +124,6 @@ export function SettingsPage() {
               STS AssumeRole architecture and least-privilege IAM policy reference
             </CardDescription>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded border border-fs-warning/30 bg-fs-warning-soft px-2.5 py-1 text-xs font-medium text-fs-warning-ink whitespace-nowrap">
-            {isMockApiMode
-              ? 'Demo account — live AWS connection not configured.'
-              : settings.awsIntegration.connectionStatus}
-          </span>
         </CardHeader>
         <CardContent className="space-y-5 text-xs">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -189,7 +184,7 @@ export function SettingsPage() {
                 </Button>
               </div>
               {copyPolicyError && (
-                <p role="alert" className="text-[11px] text-fs-danger">
+                <p role="alert" className="text-[11px] text-fs-critical">
                   {copyPolicyError}
                 </p>
               )}
@@ -247,7 +242,7 @@ export function SettingsPage() {
                   type="checkbox"
                   checked={probeServices}
                   onChange={(e) => setProbeServices(e.target.checked)}
-                  className="rounded border-fs-border"
+                  className="h-3.5 w-3.5 rounded border-fs-border accent-fs-teal-deep dark:accent-fs-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal"
                 />
                 <span>Probe EC2 / RDS / Pricing read permissions</span>
               </label>
@@ -256,7 +251,7 @@ export function SettingsPage() {
                   type="checkbox"
                   checked={includeCostExplorer}
                   onChange={(e) => setIncludeCostExplorer(e.target.checked)}
-                  className="rounded border-fs-border"
+                  className="h-3.5 w-3.5 rounded border-fs-border accent-fs-teal-deep dark:accent-fs-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal"
                 />
                 <span>Probe Cost Explorer (optional, API request cost may apply)</span>
               </label>
@@ -385,7 +380,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setTheme('light')}
-              className={`w-full flex items-center justify-between rounded-md border p-3 text-left transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer ${
                 theme === 'light'
                   ? 'border-fs-teal-deep bg-fs-teal-soft/50 dark:border-fs-teal'
                   : 'border-fs-border hover:bg-fs-surface-subtle/60'
@@ -406,7 +401,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setTheme('dark')}
-              className={`w-full flex items-center justify-between rounded-md border p-3 text-left transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer ${
                 theme === 'dark'
                   ? 'border-fs-teal bg-fs-teal-soft/60'
                   : 'border-fs-border hover:bg-fs-surface-subtle/60'

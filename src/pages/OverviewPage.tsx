@@ -323,9 +323,9 @@ export function OverviewPage() {
               AWS Expenditure ({dateRange.toUpperCase()})
             </p>
             <div>
-              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-fs-ink tabular-nums tracking-tight leading-none">
+              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-fs-ink tabular-nums tracking-[-0.03em] leading-none">
                 <span>{costSummary ? formatCurrency(costSummary.totalUsd) : '—'}</span>
-                <span className="text-xs font-normal text-fs-ink-muted">/{dateRange}</span>
+                <span className="text-xs font-normal tracking-normal text-fs-ink-muted">/{dateRange}</span>
               </p>
               <p className="mt-1.5 flex items-center gap-1 text-[11px] text-fs-ink-muted tabular-nums font-mono">
                 {!costSummary ? (
@@ -368,14 +368,14 @@ export function OverviewPage() {
               <p className="text-xs font-medium text-fs-ink-secondary whitespace-nowrap">
                 Potential Savings (Est.)
               </p>
-              <span className="text-[10px] font-mono font-medium uppercase tracking-wide text-fs-teal-deep dark:text-fs-teal whitespace-nowrap">
+              <span className="text-[11px] font-medium text-fs-teal-deep dark:text-fs-teal whitespace-nowrap">
                 Not realized
               </span>
             </div>
             <div>
-              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums tracking-tight leading-none">
+              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums tracking-[-0.03em] leading-none">
                 <span>{formatCurrency(scopedSummary.potentialMonthlySavings)}</span>
-                <span className="text-xs font-normal text-fs-ink-muted">/mo</span>
+                <span className="text-xs font-normal tracking-normal text-fs-ink-muted">/mo</span>
               </p>
               <p className="mt-1.5 text-[11px] text-fs-ink-muted">
                 Deterministic On-Demand list rates
@@ -389,7 +389,7 @@ export function OverviewPage() {
               Open Findings
             </p>
             <div>
-              <p className="font-mono text-xl xl:text-[26px] font-semibold text-fs-ink tabular-nums tracking-tight leading-none">
+              <p className="font-mono text-xl xl:text-[26px] font-semibold text-fs-ink tabular-nums tracking-[-0.03em] leading-none">
                 {scopedSummary.openFindingsCount}
               </p>
               <p className="mt-1.5 text-[11px] text-fs-ink-muted tabular-nums">
@@ -404,7 +404,7 @@ export function OverviewPage() {
               Critical Findings
             </p>
             <div>
-              <p className="font-mono text-xl xl:text-[26px] font-semibold text-fs-critical tabular-nums tracking-tight leading-none">
+              <p className="font-mono text-xl xl:text-[26px] font-semibold text-fs-critical tabular-nums tracking-[-0.03em] leading-none">
                 {scopedSummary.criticalFindingsCount}
               </p>
               <p className="mt-1.5 text-[11px] text-fs-ink-muted">
@@ -423,29 +423,29 @@ export function OverviewPage() {
               : 'grid grid-cols-1 gap-5 xl:grid-cols-12'
           }
         >
-          <Card className={assistantOpen ? 'flex flex-col' : 'xl:col-span-7 flex flex-col'}>
-            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <Card className={assistantOpen ? 'flex flex-col min-w-0' : 'xl:col-span-7 flex flex-col min-w-0'}>
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between xl:flex-nowrap">
               <div className="min-w-0">
-                <CardTitle>
+                <CardTitle className="truncate">
                   {chartView === 'trend'
-                    ? `Daily AWS Expenditure (${dateRange.toUpperCase()} · USD/day)`
+                    ? `Daily Spend (${dateRange.toUpperCase()} · USD/day)`
                     : chartView === 'service'
-                    ? 'Spend by AWS Service (Click bar to drill down)'
-                    : `Period Cost Change Delta (${dateRange.toUpperCase()} · USD)`}
+                    ? 'Spend by Service'
+                    : `Cost Change Delta (${dateRange.toUpperCase()} · USD)`}
                 </CardTitle>
-                <CardDescription className="tabular-nums">
+                <CardDescription className="tabular-nums truncate">
                   {costSummary
                     ? `Total ${formatCurrency(costSummary.totalUsd)}${
                         prevTotal !== null
                           ? ` vs prior ${formatCurrency(prevTotal)}`
                           : ' · prior baseline unavailable'
                       }${
-                        missingDaysCount > 0 ? ` · ${missingDaysCount} date missing (pending sync)` : ''
+                        missingDaysCount > 0 ? ` · ${missingDaysCount} pending sync` : ''
                       }`
                     : 'Cost Explorer telemetry'}
                 </CardDescription>
               </div>
-              <div className="inline-flex shrink-0 rounded-md border border-fs-border bg-fs-surface-subtle p-0.5">
+              <div className="inline-flex shrink-0 self-start sm:self-auto rounded-md border border-fs-border bg-fs-surface-subtle p-0.5">
                 {([
                   { key: 'trend', label: 'Daily Trend' },
                   { key: 'service', label: 'By Service' },
@@ -454,8 +454,9 @@ export function OverviewPage() {
                   <button
                     key={tab.key}
                     type="button"
+                    aria-pressed={chartView === tab.key}
                     onClick={() => setChartView(tab.key)}
-                    className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                    className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer ${
                       chartView === tab.key
                         ? 'bg-fs-surface text-fs-ink shadow-xs'
                         : 'text-fs-ink-muted hover:text-fs-ink'
@@ -573,7 +574,7 @@ export function OverviewPage() {
                 />
               </CardContent>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="w-full min-w-0 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-fs-border bg-fs-surface-subtle/65 text-[11px] font-semibold text-fs-ink-muted">
