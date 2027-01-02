@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import boto3
@@ -151,7 +151,7 @@ def test_cost_explorer_null_preservation_pagination_cache_and_changes(
             assert by_date["2026-12-26"] is None
             assert by_date["2026-12-25"] == 0.0
 
-            # Cache hit within 6h TTL does NOT touch CE Stubber
+            # Cache hit within 24h TTL does NOT touch CE Stubber
             cached_summary = service.get_cost_summary(
                 db=db_session,
                 user=u1,
@@ -160,7 +160,7 @@ def test_cost_explorer_null_preservation_pagination_cache_and_changes(
             )
             assert cached_summary.totalUsd == 215.50
 
-        # Refresh snapshot freshness to current clock so HTTP GET hits DB cache within 6h TTL
+        # Refresh snapshot freshness to current clock so HTTP GET hits DB cache within 24h TTL
         snap = db_session.query(CostSnapshot).one()
         snap.data_fresh_at = datetime.now(timezone.utc)
         db_session.commit()
@@ -181,7 +181,12 @@ def test_cost_explorer_null_preservation_pagination_cache_and_changes(
         # Cache row exists for user 1 only
         assert db_session.query(CostSnapshot).count() == 1
 
-        # ?refresh=true hits CE; simulate AccessDenied error -> 502 cleanly
+        # ?refresh=true after cooldown hits CE; simulate AccessDenied error -> 502 cleanly
+        from app.services.cost_service import COST_REFRESH_COOLDOWN
+
+        snap = db_session.query(CostSnapshot).one()
+        snap.data_fresh_at = datetime.now(timezone.utc) - COST_REFRESH_COOLDOWN - timedelta(minutes=1)
+        db_session.commit()
         with Stubber(ce_client) as stub:
             stub.add_client_error(
                 "get_cost_and_usage",

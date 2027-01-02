@@ -1,45 +1,15 @@
-services:
-  # Frontend: React 19 + Vite SPA deployed as a Render Static Site.
-  # Explicitly configure VITE_USE_MOCK_API during blueprint setup:
-  #   - Portfolio demo mode: VITE_USE_MOCK_API=true  (VITE_API_BASE_URL="")
-  #   - Live backend mode:   VITE_USE_MOCK_API=false (VITE_API_BASE_URL=https://<backend>.onrender.com)
-  # Production builds never silently fall back to mock data when both are unset.
-  - type: web
-    name: finsight-frontend
-    runtime: static
-    buildCommand: npm ci --legacy-peer-deps && npm run build
-    staticPublishPath: ./dist
-    autoDeploy: false
-    headers:
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=()
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_USE_MOCK_API
-        sync: false
-      - key: VITE_API_BASE_URL
-        sync: false
+# FinSight backend-only Render Blueprint (free web service, primary API host).
+#
+# $0 / no credit card stack (Tejas deploys; this agent creates nothing):
+#   Frontend → Vercel Hobby + vercel.json rewrites (same-origin cookies)
+#   API      → this Render free Docker service (if Render demands a card, use
+#              Hugging Face Spaces Docker fallback — see DEPLOY.md; same Dockerfile)
+#   Postgres → Neon Free pooled URL (NOT Render Postgres)
+#   Redis    → Upstash Free via REDIS_URL (optional; never add a card on Upstash)
+#
+# Scans run in-process in this single web service (no separate worker).
 
-  # Backend: FastAPI + SQLAlchemy 2.0 + Alembic + Boto3 deployed as a Render Docker Web Service.
-  # All secrets use sync: false and must be entered in the Render Dashboard.
-  # Managed PostgreSQL is NOT bundled here because Render Free PostgreSQL expires after 30 days;
-  # connect an external Neon Free PostgreSQL instance (recommended) or a paid Render PostgreSQL instance.
+services:
   - type: web
     name: finsight-backend
     runtime: docker
@@ -52,23 +22,29 @@ services:
       - key: APP_ENV
         value: production
       - key: DATABASE_URL
-        sync: false
+        sync: false # Neon pooled connection string (sslmode=require)
+      - key: REDIS_URL
+        sync: false # Upstash rediss:// URL (optional — leave empty for in-memory)
       - key: JWT_SECRET
-        sync: false
+        generateValue: true
       - key: JWT_EXPIRY
         value: "60"
       - key: CORS_ORIGINS
-        sync: false
-      - key: TRUSTED_HOSTS
-        sync: false
+        sync: false # https://your-app.vercel.app
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
-        value: none
+        value: lax
+      - key: TRUSTED_HOSTS
+        sync: false # e.g. finsight-backend.onrender.com
       - key: AWS_REGION
         value: us-east-1
       - key: AWS_SCAN_REGIONS
         value: us-east-1
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
       - key: AWS_ROLE_ARN
         sync: false
       - key: AWS_EXTERNAL_ID

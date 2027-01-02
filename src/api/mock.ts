@@ -2145,7 +2145,8 @@ class MockFinSightApi implements FinSightApi {
 
   async getCostSummary(
     range: '7d' | '30d' | '90d',
-    accountId = 'acc-prod-01'
+    accountId = 'acc-prod-01',
+    _options?: { refresh?: boolean }
   ): Promise<CostSummary> {
     this.activeAccountId = accountId;
     await this.simulateLatency(180, 'Cost Explorer Summary');
@@ -2154,7 +2155,8 @@ class MockFinSightApi implements FinSightApi {
 
   async getCostChanges(
     range: '7d' | '30d' | '90d',
-    accountId = 'acc-prod-01'
+    accountId = 'acc-prod-01',
+    _options?: { refresh?: boolean }
   ): Promise<CostChange[]> {
     this.activeAccountId = accountId;
     await this.simulateLatency(140, 'Cost Changes Waterfall');

@@ -1,10 +1,11 @@
 import * as React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Clock, Info, MessageSquareText } from 'lucide-react';
+import { AlertCircle, ArrowRight, Clock, Info, MessageSquareText, RefreshCw } from 'lucide-react';
 import {
   useAccount,
   useCostChangesQuery,
   useCostsQuery,
+  useRefreshCostsMutation,
   type WorkspaceDateRange,
 } from '../hooks/useFinSightQueries';
 import {
@@ -37,6 +38,7 @@ export function CostsPage() {
 
   const { data, isLoading, isError, error, refetch } = useCostsQuery(accountId, dateRange);
   const { data: costChanges = [] } = useCostChangesQuery(accountId, dateRange);
+  const refreshCosts = useRefreshCostsMutation(accountId, dateRange);
 
   React.useEffect(() => {
     const svcParam = searchParams.get('service');
@@ -130,6 +132,17 @@ export function CostsPage() {
                 <TabsTrigger value="90d">90 Days</TabsTrigger>
               </TabsList>
             </Tabs>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={refreshCosts.isPending || !accountId}
+              title="Asks AWS Cost Explorer at most once per cooldown (cached 24h otherwise)"
+              onClick={() => refreshCosts.mutate()}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshCosts.isPending ? 'animate-spin' : ''}`} />
+              <span>{refreshCosts.isPending ? 'Refreshing…' : 'Refresh from AWS'}</span>
+            </Button>
 
             <Button
               variant={assistantOpen ? 'default' : 'outline'}

@@ -71,8 +71,16 @@ export interface FinSightApi {
   startScan(accountId?: string, regions?: string[]): Promise<Scan>;
   getScan(id: string): Promise<Scan | null>;
   compareScans(a: string, b: string): Promise<ScanComparison>;
-  getCostSummary(range: '7d' | '30d' | '90d', accountId?: string): Promise<CostSummary>;
-  getCostChanges(range: '7d' | '30d' | '90d', accountId?: string): Promise<CostChange[]>;
+  getCostSummary(
+    range: '7d' | '30d' | '90d',
+    accountId?: string,
+    options?: { refresh?: boolean }
+  ): Promise<CostSummary>;
+  getCostChanges(
+    range: '7d' | '30d' | '90d',
+    accountId?: string,
+    options?: { refresh?: boolean }
+  ): Promise<CostChange[]>;
   getRemediationPlan(findingId: string): Promise<RemediationPlan | null>;
   listRemediationPlans(accountId?: string): Promise<RemediationPlan[]>;
   reviewPlan(findingId: string, decision: RemediationApproval): Promise<RemediationPlan>;

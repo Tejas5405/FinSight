@@ -171,6 +171,24 @@ export function useCostChangesQuery(accountId: string, range: WorkspaceDateRange
   });
 }
 
+/** Explicit Cost Explorer refresh (server enforces a cooldown; page loads never call this). */
+export function useRefreshCostsMutation(accountId: string, range: WorkspaceDateRange) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const [summary] = await Promise.all([
+        finSightApi.getCostSummary(range, accountId, { refresh: true }),
+        finSightApi.getCostChanges(range, accountId, { refresh: true }),
+      ]);
+      return summary;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['costs', accountId, range] });
+      void queryClient.invalidateQueries({ queryKey: ['cost-changes', accountId, range] });
+    },
+  });
+}
+
 export function useRemediationPlansQuery(accountId: string) {
   return useQuery({
     queryKey: ['remediations', accountId],

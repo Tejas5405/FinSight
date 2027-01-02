@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -7,16 +8,45 @@ from app.aws.client import AwsClientError
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.tables import User
-from app.schemas.finsight import CostChange, CostSummary
+from app.schemas.finsight import CostChange, CostSummary, PeriodTotals
 from app.services.cost_service import CostIntelligenceService
+from app.services.scan_service import ScanOrchestrator
 
 router = APIRouter(prefix="/api/costs", tags=["costs"])
 
 _cost_service = CostIntelligenceService()
+_RANGE_DAYS = {"7d": 7, "30d": 30, "90d": 90}
 
 
 def get_cost_service() -> CostIntelligenceService:
     return _cost_service
+
+
+def _empty_cost_summary(range_key: Literal["7d", "30d", "90d"]) -> CostSummary:
+    """Placeholder summary when the backend has no base AWS credentials yet."""
+    days = _RANGE_DAYS[range_key]
+    end = datetime.now(timezone.utc).date()
+    start = end - timedelta(days=days - 1)
+    account = ScanOrchestrator().resolve_sandbox_account_id()
+    empty_period = PeriodTotals(
+        periodStart=start.isoformat(),
+        periodEnd=end.isoformat(),
+        totalUsd=0.0,
+        byService=[],
+    )
+    return CostSummary(
+        periodStart=empty_period.periodStart,
+        periodEnd=empty_period.periodEnd,
+        totalUsd=0.0,
+        byService=[],
+        accountId=account,
+        range=range_key,
+        daily=[],
+        previous=empty_period,
+        dataFreshAt=datetime.now(timezone.utc),
+        monthlyTrend=[],
+        isMockData=False,
+    )
 
 
 @router.get("", response_model=CostSummary)
@@ -37,6 +67,8 @@ def get_costs(
             refresh=refresh,
         )
     except AwsClientError as exc:
+        if exc.code == "AWS_NO_SOURCE_CREDENTIALS":
+            return _empty_cost_summary(cost_range)
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
@@ -58,4 +90,6 @@ def get_cost_changes(
             refresh=refresh,
         )
     except AwsClientError as exc:
+        if exc.code == "AWS_NO_SOURCE_CREDENTIALS":
+            return []
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
