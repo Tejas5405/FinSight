@@ -1,14 +1,138 @@
-import type { AwsService, Finding, FindingQuery, FindingSortField, Paged, SortDirection } from '../types';
+import type {
+  AwsService,
+  Finding,
+  FindingQuery,
+  FindingSortField,
+  Paged,
+  RuleId,
+  SortDirection,
+} from '../types';
 
-const FINDING_SERVICES = new Set<string>(['EC2', 'EBS', 'VPC', 'RDS', 'S3']);
+/**
+ * Canonical AWS service filter values aligned with `AwsService` across
+ * `src/types/index.ts`, `src/api/openapi.types.ts`, and `backend/app/schemas/finsight.py`.
+ * Elastic IP findings (`ruleId: 'eip_unassociated'`) are classified under `VPC`.
+ */
+export const CANONICAL_AWS_SERVICES: readonly AwsService[] = ['EC2', 'EBS', 'VPC', 'RDS', 'S3'];
 
-export function parseFindingServiceParam(raw: string | null): AwsService | 'all' {
+export const CANONICAL_RULE_IDS: readonly RuleId[] = [
+  'ec2_idle',
+  'ec2_stopped_with_volumes',
+  'ebs_unattached',
+  'eip_unassociated',
+  'snapshot_old',
+  'rds_idle',
+];
+
+const CANONICAL_SERVICE_SET = new Set<string>(CANONICAL_AWS_SERVICES);
+const CANONICAL_RULE_SET = new Set<string>(CANONICAL_RULE_IDS);
+
+export interface NormalizedFindingFilterParams {
+  service: AwsService | 'all';
+  ruleId: RuleId | 'all';
+}
+
+export function parseCanonicalService(raw: string | null | undefined): AwsService | 'all' {
   if (!raw) return 'all';
   const normalized = raw.trim().toUpperCase();
-  // Costs previously deep-linked VPC spend as ?service=EIP; findings use AwsService "VPC".
-  if (normalized === 'EIP') return 'VPC';
-  if (FINDING_SERVICES.has(normalized)) return normalized as AwsService;
+  if (CANONICAL_SERVICE_SET.has(normalized)) {
+    return normalized as AwsService;
+  }
   return 'all';
+}
+
+export function parseFindingServiceParam(raw: string | null): AwsService | 'all' {
+  if (raw && raw.trim().toUpperCase() === 'EIP') return 'VPC';
+  return parseCanonicalService(raw);
+}
+
+export function parseCanonicalRuleId(raw: string | null | undefined): RuleId | 'all' {
+  if (!raw) return 'all';
+  const normalized = raw.trim().toLowerCase();
+  if (CANONICAL_RULE_SET.has(normalized)) {
+    return normalized as RuleId;
+  }
+  return 'all';
+}
+
+/**
+ * Normalize URL query params or saved filter presets into canonical API filter values.
+ *
+ * - Canonical services (`EC2`, `EBS`, `VPC`, `RDS`, `S3`) pass through unchanged.
+ * - Legacy `service=EIP` links/presets explicitly narrow to `service='VPC'` +
+ *   `ruleId='eip_unassociated'` instead of silently widening to all VPC findings or
+ *   sending an invalid `EIP` enum value to the backend API (which returns HTTP 422).
+ * - If `service=EIP` conflicts with an explicitly selected non-EIP `ruleId`, `service`
+ *   resets to `'all'` rather than conflating distinct rules.
+ */
+export function normalizeFindingsServiceAndRule(input: {
+  service?: string | null;
+  ruleId?: string | null;
+}): NormalizedFindingFilterParams {
+  const rawService = input.service?.trim().toUpperCase() ?? '';
+  const parsedRule = parseCanonicalRuleId(input.ruleId);
+
+  if (rawService === 'EIP') {
+    if (parsedRule === 'all' || parsedRule === 'eip_unassociated') {
+      return { service: 'VPC', ruleId: 'eip_unassociated' };
+    }
+    return { service: 'all', ruleId: parsedRule };
+  }
+
+  return {
+    service: parseCanonicalService(rawService),
+    ruleId: parsedRule,
+  };
+}
+
+/**
+ * Map a Cost Explorer service label to a canonical Findings drill-down filter.
+ * Returns `null` when no unambiguous canonical finding service matches.
+ */
+export function mapCostServiceToFindingFilter(
+  costService: string
+): { service: AwsService; ruleId?: RuleId } | null {
+  const normalized = costService.trim().toUpperCase();
+  if (!normalized) return null;
+
+  if (normalized === 'AMAZON ELASTIC COMPUTE CLOUD - COMPUTE' || normalized === 'AMAZON EC2' || normalized === 'EC2') {
+    return { service: 'EC2' };
+  }
+  if (normalized === 'AMAZON RELATIONAL DATABASE SERVICE' || normalized === 'AMAZON RDS' || normalized === 'RDS') {
+    return { service: 'RDS' };
+  }
+  if (normalized === 'AMAZON EBS' || normalized === 'EBS') {
+    return { service: 'EBS' };
+  }
+  if (
+    normalized === 'AMAZON VIRTUAL PRIVATE CLOUD' ||
+    normalized === 'AMAZON VPC' ||
+    normalized === 'VPC'
+  ) {
+    return { service: 'VPC' };
+  }
+  if (
+    normalized === 'AMAZON SIMPLE STORAGE SERVICE' ||
+    normalized === 'AMAZON S3' ||
+    normalized === 'S3'
+  ) {
+    return { service: 'S3' };
+  }
+  if (normalized === 'ELASTIC IP' || normalized === 'EIP') {
+    return { service: 'VPC', ruleId: 'eip_unassociated' };
+  }
+  return null;
+}
+
+export function buildFindingsDrilldownUrl(costService: string): string {
+  const mapped = mapCostServiceToFindingFilter(costService);
+  if (!mapped) return '/app/findings';
+  const params = new URLSearchParams();
+  params.set('service', mapped.service);
+  if (mapped.ruleId) {
+    params.set('rule', mapped.ruleId);
+  }
+  return `/app/findings?${params.toString()}`;
 }
 
 const SEVERITY_RANK: Record<Finding['severity'], number> = {

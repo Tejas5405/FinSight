@@ -26,6 +26,10 @@ import {
   ServiceComparisonChart,
 } from '../charts/OverviewCharts';
 import { aggregateDailyCosts } from '../lib/savings';
+import {
+  buildFindingsDrilldownUrl,
+  mapCostServiceToFindingFilter,
+} from '../lib/findingsFilter';
 import { formatCurrency, formatDateTime } from '../lib/utils';
 
 export function CostsPage() {
@@ -436,29 +440,11 @@ export function CostsPage() {
                       </p>
 
                       {activeServiceSummary.usd > 0 && (() => {
-                        const rawSvc = activeServiceSummary.service.toUpperCase();
-                        const mappedService = rawSvc.includes('EC2')
-                          ? 'EC2'
-                          : rawSvc.includes('RDS')
-                          ? 'RDS'
-                          : rawSvc.includes('EBS')
-                          ? 'EBS'
-                          : rawSvc.includes('VPC') || rawSvc.includes('EIP')
-                          ? 'VPC'
-                          : rawSvc.includes('S3')
-                          ? 'S3'
-                          : '';
-                        const targetUrl = mappedService
-                          ? `/app/findings?service=${encodeURIComponent(mappedService)}`
-                          : '/app/findings';
+                        const mappedFilter = mapCostServiceToFindingFilter(activeServiceSummary.service);
+                        const targetUrl = buildFindingsDrilldownUrl(activeServiceSummary.service);
                         return (
-                          <Link
-                            to={targetUrl}
-                            className="inline-flex items-center gap-1 font-medium text-fs-teal-deep hover:underline dark:text-fs-teal"
-                          >
-                            <span>
-                              Inspect {mappedService ? `${mappedService} ` : ''}Findings for optimization opportunities
-                            </span>
+                          <Link to={targetUrl} className="inline-flex items-center gap-1 font-medium text-fs-teal-deep hover:underline dark:text-fs-teal">
+                            <span>Inspect {mappedFilter ? `${mappedFilter.service} ` : ''}Findings for optimization opportunities</span>
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         );
