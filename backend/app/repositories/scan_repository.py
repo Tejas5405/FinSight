@@ -338,6 +338,114 @@ class ScanRepository:
         stmt = select(ScanFindingSnapshot).where(ScanFindingSnapshot.scan_id == scan_id)
         return list(self.db.execute(stmt).scalars())
 
+    def _overview_savings_by_rule(
+        self, actionable_findings: list[Finding]
+    ) -> list[OverviewRuleSavings]:
+        rule_totals: dict[str, dict[str, Any]] = {}
+        for finding in actionable_findings:
+            entry = rule_totals.setdefault(
+                finding.rule_id,
+                {
+                    "ruleId": finding.rule_id,
+                    "ruleName": finding.rule_name,
+                    "savings": Decimal("0.00"),
+                    "count": 0,
+                },
+            )
+            entry["savings"] += finding.savings_monthly_usd
+            entry["count"] += 1
+        return [
+            OverviewRuleSavings(
+                ruleId=val["ruleId"],
+                ruleName=val["ruleName"],
+                savings=float(val["savings"]),
+                count=val["count"],
+            )
+            for val in sorted(rule_totals.values(), key=lambda x: x["savings"], reverse=True)
+        ]
+
+    def _overview_findings_by_severity(
+        self, actionable_findings: list[Finding]
+    ) -> list[OverviewSeverityCount]:
+        severity_order: list[tuple[Severity, str]] = [
+            ("critical", "Critical"),
+            ("high", "High"),
+            ("medium", "Medium"),
+            ("low", "Low"),
+        ]
+        return [
+            OverviewSeverityCount(
+                severity=sev,
+                label=label,
+                count=sum(1 for finding in actionable_findings if finding.severity == sev),
+            )
+            for sev, label in severity_order
+        ]
+
+    def _overview_cost_charts(
+        self, user_id: uuid.UUID, account_id: str
+    ) -> tuple[list[OverviewServiceSpend], list[OverviewDailyTrend]]:
+        cost_snapshot = self.db.execute(
+            select(CostSnapshot).where(
+                CostSnapshot.user_id == user_id,
+                CostSnapshot.account_id == account_id,
+                CostSnapshot.range_key == "30d",
+            )
+        ).scalar_one_or_none()
+        if cost_snapshot is None:
+            return [], []
+
+        spending_by_service = [
+            OverviewServiceSpend(
+                service=str(item.get("service", "Other")),
+                spend=float(item.get("usd", 0.0)),
+            )
+            for item in (cost_snapshot.by_service_json or [])
+        ]
+        daily_totals: dict[str, float | None] = {}
+        for row in cost_snapshot.daily_json or []:
+            dt = str(row.get("date", ""))
+            usd = row.get("usd")
+            if usd is None:
+                daily_totals.setdefault(dt, None)
+            else:
+                prev = daily_totals.get(dt)
+                daily_totals[dt] = round((prev or 0.0) + float(usd), 2)
+        daily_cost_trend = [
+            OverviewDailyTrend(date=dt, spend=val) for dt, val in sorted(daily_totals.items())
+        ]
+        return spending_by_service, daily_cost_trend
+
+    def _overview_recent_activity(
+        self, user_id: uuid.UUID, account_id: str
+    ) -> list[ActivityEventSchema]:
+        valid_categories = {"scan", "finding", "remediation", "rule"}
+        history_rows = list(
+            self.db.execute(
+                select(AnalysisHistory)
+                .where(
+                    AnalysisHistory.user_id == user_id,
+                    (AnalysisHistory.account_id == account_id)
+                    | (AnalysisHistory.account_id.is_(None)),
+                    AnalysisHistory.category.in_(valid_categories),
+                )
+                .order_by(desc(AnalysisHistory.created_at))
+                .limit(10)
+            ).scalars()
+        )
+        return [
+            ActivityEventSchema(
+                id=str(ev.id),
+                accountId=ev.account_id or account_id,
+                timestamp=_as_utc(ev.created_at),
+                actor=ev.actor,
+                action=ev.action,
+                target=ev.target,
+                category=ev.category,  # type: ignore[arg-type]
+            )
+            for ev in history_rows
+        ]
+
     def build_overview(
         self,
         user_id: uuid.UUID,
@@ -357,11 +465,6 @@ class ScanRepository:
         open_findings = [f for f in findings if f.status == "open"]
         actionable_findings = [f for f in findings if f.status in {"open", "accepted"}]
 
-        potential_monthly_savings = round(
-            sum(float(f.savings_monthly_usd) for f in actionable_findings), 2
-        )
-        critical_count = sum(1 for f in open_findings if f.severity == "critical")
-
         completed_scan = next((s for s in scans if s.status == "completed"), None)
         resources_scanned = completed_scan.resources_scanned if completed_scan else 0
         last_scan_at = (
@@ -371,107 +474,19 @@ class ScanRepository:
             if completed_scan
             else ""
         )
-
-        rule_totals: dict[str, dict[str, Any]] = {}
-        for f in actionable_findings:
-            entry = rule_totals.setdefault(
-                f.rule_id,
-                {"ruleId": f.rule_id, "ruleName": f.rule_name, "savings": Decimal("0.00"), "count": 0},
-            )
-            entry["savings"] += f.savings_monthly_usd
-            entry["count"] += 1
-        savings_by_rule = [
-            OverviewRuleSavings(
-                ruleId=val["ruleId"],
-                ruleName=val["ruleName"],
-                savings=float(val["savings"]),
-                count=val["count"],
-            )
-            for val in sorted(rule_totals.values(), key=lambda x: x["savings"], reverse=True)
-        ]
-
-        severity_order: list[tuple[Severity, str]] = [
-            ("critical", "Critical"),
-            ("high", "High"),
-            ("medium", "Medium"),
-            ("low", "Low"),
-        ]
-        findings_by_severity = [
-            OverviewSeverityCount(
-                severity=sev,
-                label=label,
-                count=sum(1 for f in actionable_findings if f.severity == sev),
-            )
-            for sev, label in severity_order
-        ]
-
-        cost_snapshot = self.db.execute(
-            select(CostSnapshot)
-            .where(
-                CostSnapshot.user_id == user_id,
-                CostSnapshot.account_id == account_id,
-                CostSnapshot.range_key == "30d",
-            )
-        ).scalar_one_or_none()
-
-        spending_by_service: list[OverviewServiceSpend] = []
-        daily_cost_trend: list[OverviewDailyTrend] = []
-        if cost_snapshot is not None:
-            spending_by_service = [
-                OverviewServiceSpend(
-                    service=str(item.get("service", "Other")),
-                    spend=float(item.get("usd", 0.0)),
-                )
-                for item in (cost_snapshot.by_service_json or [])
-            ]
-            daily_totals: dict[str, float | None] = {}
-            for row in cost_snapshot.daily_json or []:
-                dt = str(row.get("date", ""))
-                usd = row.get("usd")
-                if usd is None:
-                    daily_totals.setdefault(dt, None)
-                else:
-                    prev = daily_totals.get(dt)
-                    daily_totals[dt] = round((prev or 0.0) + float(usd), 2)
-            daily_cost_trend = [
-                OverviewDailyTrend(date=dt, spend=val) for dt, val in sorted(daily_totals.items())
-            ]
-
-        valid_categories = {"scan", "finding", "remediation", "rule"}
-        history_rows = list(
-            self.db.execute(
-                select(AnalysisHistory)
-                .where(
-                    AnalysisHistory.user_id == user_id,
-                    (AnalysisHistory.account_id == account_id) | (AnalysisHistory.account_id.is_(None)),
-                    AnalysisHistory.category.in_(valid_categories),
-                )
-                .order_by(desc(AnalysisHistory.created_at))
-                .limit(10)
-            ).scalars()
-        )
-        recent_activity = [
-            ActivityEventSchema(
-                id=str(ev.id),
-                accountId=ev.account_id or account_id,
-                timestamp=_as_utc(ev.created_at),
-                actor=ev.actor,
-                action=ev.action,
-                target=ev.target,
-                category=ev.category,  # type: ignore[arg-type]
-            )
-            for ev in history_rows
-        ]
+        spending_by_service, daily_cost_trend = self._overview_cost_charts(user_id, account_id)
 
         return OverviewSummary(
             accountId=account_id,
-            potentialMonthlySavings=potential_monthly_savings,
+            potentialMonthlySavings=round(
+                sum(float(f.savings_monthly_usd) for f in actionable_findings), 2
+            ),
             openFindingsCount=len(open_findings),
-            criticalFindingsCount=critical_count,
+            criticalFindingsCount=sum(1 for f in open_findings if f.severity == "critical"),
             resourcesScanned=resources_scanned,
             lastScanAt=last_scan_at,
-            savingsByRule=savings_by_rule,
-            findingsBySeverity=findings_by_severity,
+            savingsByRule=self._overview_savings_by_rule(actionable_findings),
+            findingsBySeverity=self._overview_findings_by_severity(actionable_findings),
             spendingByService=spending_by_service,
             dailyCostTrend=daily_cost_trend,
             topOpportunities=[finding_to_schema(f) for f in open_findings[:5]],
@@ -480,5 +495,5 @@ class ScanRepository:
                 finding_to_schema(f)
                 for f in sorted(findings, key=lambda x: _as_utc(x.detected_at), reverse=True)[:5]
             ],
-            recentActivity=recent_activity,
+            recentActivity=self._overview_recent_activity(user_id, account_id),
         )

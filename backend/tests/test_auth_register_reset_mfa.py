@@ -30,7 +30,8 @@ def test_register_creates_user_sets_cookie_and_returns_auth_user(
     assert body["user"]["email"] == "new.user@finsight.dev"
     assert body["user"]["fullName"] == "New User"
     assert body["mfaRequired"] is False
-    assert isinstance(body["accessToken"], str) and len(body["accessToken"]) > 20
+    assert isinstance(body["accessToken"], str)
+    assert len(body["accessToken"]) > 20
     assert "finsight_access_token=" in resp.headers.get("set-cookie", "")
 
     me = client.get("/api/me")

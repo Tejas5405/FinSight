@@ -170,6 +170,13 @@ export function LoginPage() {
     navigate(redirectTarget, { replace: true });
   };
 
+  let submitLabel = 'Sign In';
+  if (submitting) {
+    submitLabel = 'Signing in...';
+  } else if (mfaToken) {
+    submitLabel = 'Verify code';
+  }
+
   return (
     <AuthShell
       title="Sign in to FinSight"
@@ -251,7 +258,7 @@ export function LoginPage() {
 
         <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
           <Lock className="h-3.5 w-3.5" />
-          <span>{submitting ? 'Signing in...' : mfaToken ? 'Verify code' : 'Sign In'}</span>
+          <span>{submitLabel}</span>
         </Button>
 
         {!isMockMode && (

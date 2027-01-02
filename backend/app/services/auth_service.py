@@ -38,6 +38,7 @@ from app.services.email_sender import get_email_sender
 
 audit_logger = get_audit_logger()
 RESET_TOKEN_TTL = timedelta(minutes=30)
+INVALID_AUTHENTICATOR_CODE = "Invalid authenticator code"
 
 
 def to_auth_user(user: User) -> AuthUser:
@@ -131,7 +132,7 @@ class AuthService:
                 if not verify_totp_code(user.totp_secret, payload.totpCode):
                     raise HTTPException(
                         status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail="Invalid authenticator code",
+                        detail=INVALID_AUTHENTICATOR_CODE,
                     )
                 return self._issue_session(user)
             return LoginResponse(
@@ -159,7 +160,7 @@ class AuthService:
         if not verify_totp_code(user.totp_secret, payload.totpCode):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authenticator code",
+                detail=INVALID_AUTHENTICATOR_CODE,
             )
         return self._issue_session(user)
 
@@ -241,7 +242,7 @@ class AuthService:
         if not verify_totp_code(user.totp_secret, payload.totpCode):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authenticator code",
+                detail=INVALID_AUTHENTICATOR_CODE,
             )
         user.mfa_enabled = True
         self.db.commit()

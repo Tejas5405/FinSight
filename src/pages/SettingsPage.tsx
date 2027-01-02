@@ -29,10 +29,10 @@ import {
 function MfaSettingsCard({
   enabled,
   onChanged,
-}: {
+}: Readonly<{
   enabled: boolean;
   onChanged: () => void;
-}) {
+}>) {
   const [secret, setSecret] = React.useState<string | null>(null);
   const [otpauthUrl, setOtpauthUrl] = React.useState<string | null>(null);
   const [totpCode, setTotpCode] = React.useState('');

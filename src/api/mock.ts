@@ -1982,7 +1982,9 @@ class MockFinSightApi implements FinSightApi {
       potentialMonthlySavings: roundUsd(
         actionable.reduce((sum, f) => sum + f.savings.monthlyUsd, 0)
       ),
-      regions: Array.from(new Set(matched.map((f) => f.region))).sort(),
+      regions: Array.from(new Set(matched.map((f) => f.region))).sort((a, b) =>
+        a.localeCompare(b)
+      ),
     };
   }
 

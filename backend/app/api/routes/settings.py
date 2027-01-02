@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -35,16 +37,18 @@ def settings_to_schema(user: User) -> UserSettings:
     )
 
 
-@router.get("", response_model=UserSettings)
-def get_user_settings(current_user: User = Depends(get_current_user)) -> UserSettings:
+@router.get("")
+def get_user_settings(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> UserSettings:
     return settings_to_schema(current_user)
 
 
-@router.patch("", response_model=UserSettings)
+@router.patch("")
 def update_user_settings(
     payload: UserSettingsPatch,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> UserSettings:
     if payload.timezone is not None:
         current_user.timezone = payload.timezone.strip() or current_user.timezone

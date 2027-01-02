@@ -51,9 +51,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         "FinSight API starting",
         extra={"audit_data": {"app_env": settings.app_env, "ai_provider": settings.ai_provider}},
     )
-    yield
-    stop_scan_worker()
-    logger.info("FinSight API shutting down")
+    try:
+        yield
+    finally:
+        stop_scan_worker()
+        logger.info("FinSight API shutting down")
 
 
 def create_app() -> FastAPI:

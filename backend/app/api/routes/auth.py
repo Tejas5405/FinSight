@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
@@ -38,13 +40,13 @@ def _set_session_cookie(response: Response, access_token: str) -> None:
     )
 
 
-@router.post("/auth/register", response_model=LoginResponse)
+@router.post("/auth/register")
 @limiter.limit("10/minute")
 def register(
     request: Request,
     response: Response,
     payload: RegisterRequest,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> LoginResponse:
     _ = request
     result = AuthService(db).register(payload)
@@ -53,13 +55,13 @@ def register(
     return result
 
 
-@router.post("/auth/login", response_model=LoginResponse)
+@router.post("/auth/login")
 @limiter.limit("20/minute")
 def login(
     request: Request,
     response: Response,
     payload: LoginRequest,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> LoginResponse:
     _ = request
     result = AuthService(db).login(payload)
@@ -68,13 +70,13 @@ def login(
     return result
 
 
-@router.post("/auth/mfa/login", response_model=LoginResponse)
+@router.post("/auth/mfa/login")
 @limiter.limit("20/minute")
 def complete_mfa_login(
     request: Request,
     response: Response,
     payload: MfaLoginRequest,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> LoginResponse:
     _ = request
     result = AuthService(db).complete_mfa_login(payload)
@@ -83,58 +85,58 @@ def complete_mfa_login(
     return result
 
 
-@router.post("/auth/password-reset/request", response_model=MessageResponse)
+@router.post("/auth/password-reset/request")
 @limiter.limit("5/minute")
 def request_password_reset(
     request: Request,
     payload: PasswordResetRequest,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> MessageResponse:
     _ = request
     return AuthService(db).request_password_reset(payload)
 
 
-@router.post("/auth/password-reset/confirm", response_model=MessageResponse)
+@router.post("/auth/password-reset/confirm")
 @limiter.limit("10/minute")
 def confirm_password_reset(
     request: Request,
     payload: PasswordResetConfirmRequest,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> MessageResponse:
     _ = request
     return AuthService(db).confirm_password_reset(payload)
 
 
-@router.post("/auth/mfa/enroll", response_model=MfaEnrollResponse)
+@router.post("/auth/mfa/enroll")
 @limiter.limit("10/minute")
 def enroll_mfa(
     request: Request,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> MfaEnrollResponse:
     _ = request
     return AuthService(db).enroll_mfa(current_user)
 
 
-@router.post("/auth/mfa/verify", response_model=MfaStatusResponse)
+@router.post("/auth/mfa/verify")
 @limiter.limit("10/minute")
 def verify_mfa(
     request: Request,
     payload: TotpCodeRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> MfaStatusResponse:
     _ = request
     return AuthService(db).verify_mfa_enrollment(current_user, payload)
 
 
-@router.post("/auth/mfa/disable", response_model=MfaStatusResponse)
+@router.post("/auth/mfa/disable")
 @limiter.limit("10/minute")
 def disable_mfa(
     request: Request,
     payload: MfaDisableRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> MfaStatusResponse:
     _ = request
     return AuthService(db).disable_mfa(current_user, payload)
@@ -152,6 +154,6 @@ def logout(response: Response) -> None:
     )
 
 
-@router.get("/me", response_model=AuthUser)
-def get_me(current_user: User = Depends(get_current_user)) -> AuthUser:
+@router.get("/me")
+def me(current_user: Annotated[User, Depends(get_current_user)]) -> AuthUser:
     return to_auth_user(current_user)
