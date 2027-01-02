@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-lg border border-fs-border bg-fs-surface text-fs-ink',
+        'rounded-none border border-fs-border bg-fs-surface text-fs-ink',
         className
       )}
       {...props}
@@ -23,7 +23,7 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        'flex flex-col gap-1 px-5 py-3.5 border-b border-fs-border-subtle',
+        'flex flex-col gap-1 px-5 py-3.5 border-b border-dashed border-fs-border',
         className
       )}
       {...props}

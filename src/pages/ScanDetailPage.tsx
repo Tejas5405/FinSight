@@ -100,8 +100,8 @@ export function ScanDetailPage() {
     return (
       <div className="space-y-5" aria-busy="true">
         <Skeleton className="h-7 w-44" />
-        <Skeleton className="h-32 w-full rounded-lg" />
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-none" />
+        <Skeleton className="h-64 w-full rounded-none" />
       </div>
     );
   }

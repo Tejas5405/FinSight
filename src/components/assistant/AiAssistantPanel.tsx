@@ -113,7 +113,7 @@ export function AiAssistantPanel({
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-fs-border-subtle bg-fs-surface-subtle/50 px-4 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-fs-teal-soft text-fs-teal-deep dark:text-fs-teal">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-none bg-fs-teal-soft text-fs-teal-deep dark:text-fs-teal">
               <MessageSquareText className="h-4 w-4" />
             </div>
             <div className="min-w-0">
@@ -164,7 +164,7 @@ export function AiAssistantPanel({
                       key={q}
                       type="button"
                       onClick={() => sendQuestion(q)}
-                      className="flex items-center justify-between gap-2 rounded-md border border-fs-border bg-fs-surface-subtle/50 px-3 py-2 text-left text-xs text-fs-ink transition-colors duration-150 hover:border-fs-teal hover:bg-fs-teal-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-none border border-fs-border bg-fs-surface-subtle/50 px-3 py-2 text-left text-xs text-fs-ink transition-colors duration-150 hover:border-fs-cobalt hover:bg-fs-teal-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer"
                     >
                       <span>{q}</span>
                       <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fs-ink-muted" />
@@ -185,7 +185,7 @@ export function AiAssistantPanel({
                 >
                   <div
                     className={cn(
-                      'rounded-md border px-3 py-2.5 leading-relaxed whitespace-pre-line',
+                      'rounded-none border px-3 py-2.5 leading-relaxed whitespace-pre-line',
                       msg.role === 'user'
                         ? 'border-fs-teal/35 bg-fs-teal-soft text-fs-ink'
                         : 'border-fs-border bg-fs-surface-subtle/60 text-fs-ink'
@@ -200,7 +200,7 @@ export function AiAssistantPanel({
                   </div>
 
                   {msg.role === 'assistant' && (
-                    <div className="rounded-md border border-fs-border bg-fs-surface p-3">
+                    <div className="rounded-none border border-fs-border bg-fs-surface p-3">
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <p className="text-[11px] font-semibold text-fs-ink">
                           Evidence used
@@ -267,7 +267,7 @@ export function AiAssistantPanel({
               ))}
 
               {isLoading && (
-                <div className="flex items-center gap-2 rounded-md border border-fs-border bg-fs-surface-subtle/60 px-3 py-2.5 text-xs text-fs-ink-muted">
+                <div className="flex items-center gap-2 rounded-none border border-fs-border bg-fs-surface-subtle/60 px-3 py-2.5 text-xs text-fs-ink-muted">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-fs-teal-deep dark:text-fs-teal" />
                   <span>Reviewing recorded AWS evidence...</span>
                 </div>
@@ -276,7 +276,7 @@ export function AiAssistantPanel({
               {lastFailedQuestion && (
                 <div
                   role="alert"
-                  className="flex items-center justify-between gap-2 rounded-md border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical"
+                  className="flex items-center justify-between gap-2 rounded-none border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical"
                 >
                   <span>Assistant request failed. Retry below.</span>
                   <Button variant="outline" size="sm" onClick={handleRetry} className="h-7 px-2 text-[11px]">
@@ -298,7 +298,7 @@ export function AiAssistantPanel({
                 type="button"
                 disabled={isLoading}
                 onClick={() => sendQuestion(q)}
-                className="shrink-0 rounded border border-fs-border px-2.5 py-1 text-[11px] text-fs-ink-muted transition-colors hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
+                className="shrink-0 rounded-none border border-fs-border px-2.5 py-1 text-[11px] text-fs-ink-muted transition-colors hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer"
               >
                 {q}
               </button>

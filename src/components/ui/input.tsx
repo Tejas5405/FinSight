@@ -9,7 +9,7 @@ export const Input = React.forwardRef<
     <input
       type={type}
       className={cn(
-        'flex h-9 w-full rounded-md border border-fs-border bg-fs-surface px-3 py-1.5 text-sm text-fs-ink placeholder:text-fs-ink-muted/75 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal focus-visible:border-fs-teal disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-9 w-full rounded-none border border-fs-border bg-fs-surface px-3 py-1.5 text-sm text-fs-ink placeholder:text-fs-ink-muted/75 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt focus-visible:border-fs-cobalt disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       ref={ref}
@@ -26,7 +26,7 @@ export function Skeleton({
   return (
     <div
       className={cn(
-        'animate-pulse rounded-md bg-fs-surface-subtle',
+        'animate-pulse rounded-none bg-fs-surface-subtle',
         className
       )}
       {...props}

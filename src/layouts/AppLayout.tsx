@@ -190,7 +190,7 @@ export function AppLayout() {
       {/* Mobile Sidebar Backdrop */}
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#0B1220]/55 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 bg-[#061529]/60 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileNavOpen(false)}
           aria-hidden="true"
         />
@@ -209,17 +209,17 @@ export function AppLayout() {
           <NavLink
             to="/app/overview"
             className={cn(
-              'flex items-center gap-2.5 overflow-hidden whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal rounded',
+              'flex items-center gap-2.5 overflow-hidden whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt',
               collapsed && 'lg:mx-auto'
             )}
           >
-            <FinSightMark className="h-7 w-7" />
+            <FinSightMark className="h-6 w-6" />
             {!collapsed && (
               <div className="flex flex-col leading-none">
-                <span className="font-display text-[15px] font-semibold tracking-tight text-fs-ink">
+                <span className="font-display text-[16px] font-bold tracking-[-0.03em] text-fs-cobalt dark:text-fs-ink">
                   FinSight
                 </span>
-                <span className="text-[11px] font-medium text-fs-ink-muted mt-0.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-fs-ink-muted mt-0.5">
                   Control Room
                 </span>
               </div>
@@ -229,7 +229,7 @@ export function AppLayout() {
             type="button"
             onClick={() => setMobileNavOpen(false)}
             aria-label="Close navigation menu"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal lg:hidden cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-none text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt lg:hidden cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -251,11 +251,11 @@ export function AppLayout() {
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal',
+                    'relative flex h-9 items-center gap-2.5 rounded-none px-2.5 text-[13px] font-medium transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt border',
                     isActive
-                      ? 'bg-fs-teal-soft text-fs-teal-deep dark:text-fs-teal before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[2.5px] before:rounded-r before:bg-fs-teal-deep dark:before:bg-fs-teal'
-                      : 'text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink',
-                    collapsed && 'lg:justify-center lg:px-2 lg:before:left-0'
+                      ? 'bg-[#0755B5] text-[#F4F2E8] border-[#0755B5] dark:bg-[#F4F2E8] dark:text-[#061529] dark:border-[#F4F2E8]'
+                      : 'border-transparent text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink hover:border-fs-border',
+                    collapsed && 'lg:justify-center lg:px-2'
                   )
                 }
               >
@@ -268,7 +268,7 @@ export function AppLayout() {
 
         <div className="border-t border-fs-border-subtle p-2.5 space-y-1.5">
           {!collapsed && (
-            <div className="flex items-center gap-2 rounded-md border border-fs-border-subtle bg-fs-surface-subtle/60 px-2.5 py-2 text-[11px] text-fs-ink-muted">
+            <div className="flex items-center gap-2 rounded-none border border-dashed border-fs-border bg-fs-surface-subtle/60 px-2.5 py-2 text-[11px] text-fs-ink-muted">
               <ShieldCheck className="h-3.5 w-3.5 text-fs-teal-deep dark:text-fs-teal shrink-0" />
               <span className="truncate font-medium">Read-only IAM posture</span>
             </div>
@@ -302,7 +302,7 @@ export function AppLayout() {
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal lg:hidden cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -386,7 +386,7 @@ export function AppLayout() {
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded bg-fs-teal-deep px-1 text-[10px] font-semibold text-white tabular-nums dark:text-[#0B1220]">
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-none bg-fs-teal-deep px-1 text-[10px] font-semibold text-[#F4F2E8] tabular-nums dark:text-[#061529]">
                       {unreadCount}
                     </span>
                   )}
@@ -465,7 +465,7 @@ export function AppLayout() {
                 <button
                   type="button"
                   aria-label="Open profile menu"
-                  className="flex h-8 items-center gap-2 rounded-md border border-fs-border bg-fs-surface px-1.5 pr-2 text-xs font-medium text-fs-ink transition-colors hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
+                  className="flex h-8 items-center gap-2 rounded-none border border-fs-border bg-fs-surface px-1.5 pr-2 text-xs font-medium text-fs-ink transition-colors hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer"
                 >
                   {!avatarFailed ? (
                     <img
@@ -473,10 +473,10 @@ export function AppLayout() {
                       alt={user?.fullName ?? 'Workspace User'}
                       referrerPolicy="no-referrer"
                       onError={() => setAvatarFailed(true)}
-                      className="h-5 w-5 rounded object-cover"
+                      className="h-5 w-5 rounded-none object-cover"
                     />
                   ) : (
-                    <span className="flex h-5 w-5 items-center justify-center rounded bg-fs-navy text-[10px] font-semibold text-white">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-none bg-[#0755B5] text-[10px] font-semibold text-[#F4F2E8]">
                       {(user?.fullName ?? 'WU')
                         .split(' ')
                         .map((part) => part[0])
@@ -558,7 +558,7 @@ export function AppLayout() {
             </p>
             <NavLink
               to="/app/settings"
-              className="font-semibold text-fs-warning underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal rounded whitespace-nowrap shrink-0"
+              className="font-semibold text-fs-warning underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt rounded-none whitespace-nowrap shrink-0"
             >
               {isMockSession ? 'AWS IAM Setup' : 'AWS Role & Rules'}
             </NavLink>
@@ -571,7 +571,9 @@ export function AppLayout() {
           tabIndex={-1}
           className="flex-1 min-w-0 p-4 sm:p-6 max-w-[1440px] w-full mx-auto focus:outline-none"
         >
-          <Outlet />
+          <div key={location.pathname} className="fs-page-appear">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

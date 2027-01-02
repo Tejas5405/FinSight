@@ -23,22 +23,22 @@ function useChartPalette() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   return {
-    grid: isDark ? '#1F2F44' : '#E7EDF3',
-    axis: isDark ? '#A2B1C3' : '#4E6075',
-    tooltipBg: isDark ? '#203149' : '#FFFFFF',
-    tooltipBorder: isDark ? '#293B51' : '#DCE4EC',
-    tooltipText: isDark ? '#EDF3FA' : '#111C2E',
-    cursor: isDark ? 'rgba(60, 203, 192, 0.10)' : 'rgba(15, 150, 138, 0.07)',
-    teal: isDark ? '#3CCBC0' : '#0F968A',
-    blue: isDark ? '#6B9FF0' : '#3F7AD6',
-    violet: isDark ? '#988EE3' : '#6E63C4',
-    cyan: isDark ? '#56BFD0' : '#1F91A3',
-    slate: isDark ? '#5C7189' : '#94A3B4',
-    success: isDark ? '#4FD4B8' : '#126B58',
-    amber: isDark ? '#EAB154' : '#C98520',
-    critical: isDark ? '#EE707B' : '#C4434E',
-    info: isDark ? '#74AEF2' : '#2B629E',
-    low: isDark ? '#6C8098' : '#6E8096',
+    grid: isDark ? 'rgba(143, 186, 237, 0.16)' : 'rgba(7, 85, 181, 0.14)',
+    axis: isDark ? '#9BB5D6' : '#2C4A75',
+    tooltipBg: isDark ? '#0B213E' : '#FAF8F1',
+    tooltipBorder: isDark ? 'rgba(143, 186, 237, 0.38)' : 'rgba(7, 85, 181, 0.38)',
+    tooltipText: isDark ? '#F2F0E6' : '#0B2548',
+    cursor: isDark ? 'rgba(91, 163, 245, 0.12)' : 'rgba(7, 85, 181, 0.07)',
+    teal: isDark ? '#5BA3F5' : '#0755B5',
+    blue: isDark ? '#8ABFF7' : '#2E6EC2',
+    violet: isDark ? '#9CA4F0' : '#4355A8',
+    cyan: isDark ? '#59B9EC' : '#1A72B8',
+    slate: isDark ? '#5E7C9E' : '#8BA3C2',
+    success: isDark ? '#52D4AE' : '#0E6B53',
+    amber: isDark ? '#F0B654' : '#B06C0A',
+    critical: isDark ? '#F47C86' : '#B02333',
+    info: isDark ? '#78B4F7' : '#0755B5',
+    low: isDark ? '#7590B0' : '#5E789C',
   };
 }
 
@@ -47,9 +47,9 @@ function getTooltipStyle(palette: ReturnType<typeof useChartPalette>): React.CSS
     backgroundColor: palette.tooltipBg,
     borderColor: palette.tooltipBorder,
     color: palette.tooltipText,
-    borderRadius: '8px',
+    borderRadius: '0px',
     fontSize: '12px',
-    boxShadow: '0 8px 24px -6px rgba(11, 18, 32, 0.18)',
+    boxShadow: '0 10px 26px -10px rgba(7, 45, 94, 0.22)',
   };
 }
 
@@ -91,7 +91,7 @@ export function SavingsByRuleChart({
             contentStyle={getTooltipStyle(palette)}
             formatter={(value) => [`${formatCurrency(Number(value ?? 0))}/mo`, 'Est. Monthly Savings (Not Realized)']}
           />
-          <Bar dataKey="savings" fill={palette.teal} radius={[0, 4, 4, 0]} barSize={16} isAnimationActive={false} />
+          <Bar dataKey="savings" fill={palette.teal} radius={[0, 0, 0, 0]} barSize={16} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -140,7 +140,7 @@ export function FindingsBySeverityChart({
             contentStyle={getTooltipStyle(palette)}
             formatter={(value) => [`${value ?? 0} open/accepted`, 'Findings']}
           />
-          <Bar dataKey="count" radius={[4, 4, 0, 0]} barSize={36} isAnimationActive={false}>
+          <Bar dataKey="count" radius={[0, 0, 0, 0]} barSize={36} isAnimationActive={false}>
             {data.map((entry) => (
               <Cell key={entry.severity} fill={severityColors[entry.severity]} />
             ))}
@@ -191,7 +191,7 @@ export function SpendingByServiceChart({
           <Bar
             dataKey="spend"
             fill={palette.blue}
-            radius={[4, 4, 0, 0]}
+            radius={[0, 0, 0, 0]}
             barSize={32}
             isAnimationActive={false}
             className={onSelectService ? 'cursor-pointer' : undefined}
@@ -324,7 +324,7 @@ export function ServiceComparisonChart({
           <Bar
             dataKey="currentUsd"
             fill={palette.teal}
-            radius={[0, 4, 4, 0]}
+            radius={[0, 0, 0, 0]}
             barSize={12}
             isAnimationActive={false}
             className={onSelectService ? 'cursor-pointer' : undefined}
@@ -338,7 +338,7 @@ export function ServiceComparisonChart({
             dataKey="previousUsd"
             fill={palette.slate}
             fillOpacity={0.55}
-            radius={[0, 4, 4, 0]}
+            radius={[0, 0, 0, 0]}
             barSize={10}
             isAnimationActive={false}
           />
@@ -400,7 +400,7 @@ export function CostChangeWaterfallChart({
               ];
             }}
           />
-          <Bar dataKey="deltaUsd" radius={[4, 4, 4, 4]} barSize={32} isAnimationActive={false}>
+          <Bar dataKey="deltaUsd" radius={[0, 0, 0, 0]} barSize={32} isAnimationActive={false}>
             {data.map((entry) => (
               <Cell
                 key={entry.service}
@@ -429,7 +429,7 @@ export function UtilizationTrendChart({ data }: { data: UtilizationPoint[] }) {
   if (cpuValues.length === 0) {
     return (
       <div
-        className="flex h-[210px] w-full flex-col items-center justify-center rounded-md border border-dashed border-fs-border bg-fs-surface-subtle/50 px-4 text-center"
+        className="flex h-[210px] w-full flex-col items-center justify-center rounded-none border border-dashed border-fs-border bg-fs-surface-subtle/50 px-4 text-center"
         data-testid="chart-utilization-unavailable"
       >
         <p className="text-xs font-medium text-fs-ink">

@@ -133,7 +133,7 @@ export function RemediationPage() {
       {isLoading ? (
         <div className="space-y-4" aria-busy="true">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-full rounded-lg" />
+            <Skeleton key={i} className="h-44 w-full rounded-none" />
           ))}
         </div>
       ) : isError ? (
@@ -165,7 +165,7 @@ export function RemediationPage() {
                     key={item.findingId}
                     type="button"
                     onClick={() => handleSelectPlan(item.findingId)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fs-teal cursor-pointer space-y-1.5 ${
+                    className={`w-full text-left px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fs-cobalt cursor-pointer space-y-1.5 ${
                       isSelected
                         ? 'bg-fs-teal-soft'
                         : 'hover:bg-fs-surface-subtle/50'
@@ -361,7 +361,7 @@ export function RemediationPage() {
                               </>
                             )}
                           </Button>
-                          <pre className="overflow-x-auto rounded-md border border-fs-border bg-fs-surface-subtle/75 p-3.5 pr-36 font-mono text-[11px] leading-relaxed text-fs-ink">
+                          <pre className="overflow-x-auto rounded-none border border-fs-border bg-fs-surface-subtle/75 p-3.5 pr-36 font-mono text-[11px] leading-relaxed text-fs-ink">
                             {cliBlock}
                           </pre>
                           {copyErrorId === `${selectedPlan.findingId}-cli` && (
@@ -392,7 +392,7 @@ export function RemediationPage() {
                               </>
                             )}
                           </Button>
-                          <pre className="overflow-x-auto rounded-md border border-fs-border bg-fs-surface-subtle/75 p-3.5 pr-36 font-mono text-[11px] leading-relaxed text-fs-ink">
+                          <pre className="overflow-x-auto rounded-none border border-fs-border bg-fs-surface-subtle/75 p-3.5 pr-36 font-mono text-[11px] leading-relaxed text-fs-ink">
                             {tfBlock}
                           </pre>
                           {copyErrorId === `${selectedPlan.findingId}-tf` && (

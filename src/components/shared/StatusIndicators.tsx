@@ -147,7 +147,7 @@ export function AdvisoryBanner({
     <div
       role="note"
       className={cn(
-        'flex items-start gap-3 rounded-lg border px-4 py-3 text-xs leading-relaxed',
+        'flex items-start gap-3 rounded-none border px-4 py-3 text-xs leading-relaxed',
         tone === 'amber'
           ? 'border-fs-warning/30 bg-fs-warning-soft text-fs-warning-ink'
           : tone === 'info'
@@ -193,7 +193,7 @@ export function ErrorStateCard({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center gap-3 rounded-lg border border-fs-critical/30 bg-fs-critical-soft px-6 py-10 text-center"
+      className="flex flex-col items-center justify-center gap-3 rounded-none border border-fs-critical/35 bg-fs-critical-soft px-6 py-10 text-center"
     >
       <AlertCircle className="h-7 w-7 text-fs-critical" />
       <div className="space-y-1.5 max-w-md">
@@ -230,7 +230,7 @@ export function EmptyStateCard({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-fs-border bg-fs-surface-subtle/40 px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-none border border-dashed border-fs-border bg-fs-surface-subtle/40 px-6 py-12 text-center">
       <Info className="h-6 w-6 text-fs-ink-muted" />
       <div className="space-y-1 max-w-md">
         <h3 className="text-sm font-semibold text-fs-ink">{title}</h3>

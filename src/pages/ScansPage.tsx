@@ -157,7 +157,7 @@ export function ScansPage() {
               {progressPercent}% · Read-Only STS
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-sm bg-fs-surface-subtle">
+          <div className="h-2 w-full overflow-hidden rounded-none bg-fs-surface-subtle">
             <div
               className="h-full bg-fs-teal-deep transition-all duration-150"
               style={{ width: `${progressPercent}%` }}
@@ -201,7 +201,7 @@ export function ScansPage() {
       {lastCompletedScanId && !isRunning && (
         <div
           role="status"
-          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-fs-teal/35 bg-fs-teal-soft px-4 py-3 text-xs text-fs-ink"
+          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-none border border-fs-teal/35 bg-fs-teal-soft px-4 py-3 text-xs text-fs-ink"
         >
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-fs-teal-deep dark:text-fs-teal shrink-0" />
@@ -223,7 +223,7 @@ export function ScansPage() {
       {latest && (
         <section aria-label="Scan Comparison Summary" className="space-y-3">
           {completedScans.length >= 2 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-fs-border bg-fs-surface-subtle/60 px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-fs-border bg-fs-surface-subtle/60 px-4 py-2.5 text-xs">
               <span className="font-medium text-fs-ink">
                 Scan Diff Comparison
               </span>
