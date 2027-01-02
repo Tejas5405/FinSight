@@ -28,15 +28,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HOME=/home/user
 
 # UID 1000 matches Hugging Face Spaces Docker runtime permissions.
-RUN useradd -m -u 1000 user \
- && mkdir -p /app \
- && chown -R user:user /app
+# App files stay root-owned so the runtime user cannot rewrite the image.
+RUN useradd -m -u 1000 user
 
 COPY --from=builder /opt/venv /opt/venv
-COPY --chown=user:user alembic.ini main.py ./
-COPY --chown=user:user alembic ./alembic
-COPY --chown=user:user app ./app
-COPY --chown=user:user scripts ./scripts
+COPY alembic.ini main.py ./
+COPY alembic ./alembic
+COPY app ./app
+COPY scripts ./scripts
+RUN chmod 755 scripts/start.sh \
+ && chown -R root:root /app /opt/venv \
+ && chmod -R a+rX /app /opt/venv
 USER user
 
 # Default for local/Render; Spaces runtime sets HF_SPACE_ID and start.sh binds 7860.
