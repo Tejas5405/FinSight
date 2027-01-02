@@ -92,10 +92,10 @@ cp deploy/huggingface/README.md /tmp/finsight-space/README.md
 
 ### 5) CORS + trusted hosts (required for first boot)
 
-Set API `CORS_ORIGINS` to the exact Vercel origin, e.g. `https://finsight.vercel.app` (no trailing slash, no path).  
+Set API `CORS_ORIGINS` to the exact Vercel origin, e.g. `https://finsight-frontend-ashy.vercel.app` (no trailing slash, no path).  
 **Required.** An empty value crashes startup on purpose: the same allowlist backs cookie-auth CSRF Origin/Referer checks, so relaxing it would turn every login/signup/mutation into HTTP 403. On Render, `sync: false` env vars are **not** filled by blueprint sync — set them in the dashboard, or put an explicit `value:` in `render.yaml` (as this repo does for `CORS_ORIGINS`).
 
-`TRUSTED_HOSTS` may be left empty on Render — the app defaults to Render’s injected `RENDER_EXTERNAL_HOSTNAME` (e.g. `finsight-backend-f2rq.onrender.com`). Set it explicitly only for custom domains or multi-host allowlists (comma-separated hostnames, no scheme).
+`TRUSTED_HOSTS` may be left empty on Render — the app defaults to Render's injected `RENDER_EXTERNAL_HOSTNAME` (e.g. `finsight-backend-f2rq.onrender.com`). Set it explicitly only for custom domains or multi-host allowlists (comma-separated hostnames, no scheme).
 
 ### 6) AWS IAM + $1 Budgets (plan only here)
 
@@ -114,6 +114,7 @@ See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets 
 | `COOKIE_SECURE` | `true` |
 | `COOKIE_SAMESITE` | `lax` |
 | `TRUSTED_HOSTS` | Optional on Render (defaults to `RENDER_EXTERNAL_HOSTNAME`); set on HF Spaces to `*.hf.space` hostname |
+| `TRUSTED_PROXY_HOPS` | Code default `1`. Render Blueprint sets `2` because real browser traffic is browser → Vercel rewrite → Render edge, so `X-Forwarded-For` arrives as `client, vercel-egress`. Counted from the right so a spoofed leftmost value cannot rotate rate-limit keys. Direct-to-Render callers can still pick the key with a spoofed `X-Forwarded-For` when hops is `2`; that tradeoff is accepted for now. |
 | `AWS_REGION` / `AWS_SCAN_REGIONS` | literals / Blueprint |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | **Tejas** — AssumeRole caller keys |
 | `AWS_ROLE_ARN` / `AWS_EXTERNAL_ID` | **Tejas** after IAM create |

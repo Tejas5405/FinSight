@@ -33,7 +33,7 @@ services:
         value: "60"
       - key: CORS_ORIGINS
         # Exact browser origin (CORS + CSRF). Do not use sync:false here — empty crashes startup.
-        value: https://finsight.vercel.app
+        value: https://finsight-frontend-ashy.vercel.app
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
@@ -41,6 +41,8 @@ services:
       - key: TRUSTED_HOSTS
         # Explicit host preferred; if emptied, app defaults to RENDER_EXTERNAL_HOSTNAME.
         value: finsight-backend-f2rq.onrender.com
+      - key: TRUSTED_PROXY_HOPS
+        value: "2" # browser → Vercel rewrite → Render edge; XFF is "client, vercel-egress"
       - key: AWS_REGION
         value: us-east-1
       - key: AWS_SCAN_REGIONS
