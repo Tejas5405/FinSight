@@ -207,6 +207,13 @@ def create_app() -> FastAPI:
 
     @application.exception_handler(RateLimitExceeded)
     async def rate_limit_handler(request: Request, _exc: RateLimitExceeded) -> JSONResponse:
+        from app.core.logging import log_security_event
+
+        log_security_event(
+            "auth.rate_limited",
+            user_id=getattr(request.state, "user_id", None),
+            path=request.url.path,
+        )
         body = ErrorResponse(
             detail="Rate limit exceeded. Retry shortly.",
             code="RATE_LIMITED",

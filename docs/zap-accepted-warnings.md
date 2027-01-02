@@ -15,4 +15,4 @@ The DAST workflow fails only on High alerts. The first CI baseline against the l
 | Informational | Modern Web Application | SPA crawl note |
 | Informational | Sub Resource Integrity Attribute Missing | First-party Vite assets |
 
-The workflow makes `zap-out` world-writable so the ZAP container user can write `zap-report.json`.
+The workflow runs the ZAP container as the GitHub runner user so `zap-report.json` can be written without world-writable permissions.

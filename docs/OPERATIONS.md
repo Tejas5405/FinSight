@@ -17,6 +17,8 @@ Returns `503 Service Unavailable` with `"database": "error"` if PostgreSQL is un
 - Nginx generates and forwards `X-Request-ID` (`$request_id`).
 - FastAPI sanitizes incoming `X-Request-ID` headers (`^[A-Za-z0-9._-]{1,64}$`), replacing malformed values with a fresh 12-char hex ID.
 - Audit records for scans, remediation reviews, and rule changes are persisted in PostgreSQL (`analysis_history`).
+- Security events are structured JSON with `event` and `user_id` only: `auth.login_failed`, `auth.rate_limited`, `auth.daily_cap`, `auth.password_changed`, `auth.password_reset`, `auth.mfa_enabled`, `auth.mfa_disabled`, `auth.google_linked`, `account.deleted`. Email and other PII stay redacted.
+- Alerting: keep `SENTRY_DSN` set so unexpected 5xx and auth spikes reach Sentry, and keep the uptime workflow pinging `/health`. In Sentry, add an alert rule on `auth.login_failed` / `auth.rate_limited` log volume if you export those events.
 
 ---
 
@@ -58,7 +60,21 @@ ORDER BY started_at ASC;
 
 ## 4. Backup, Restore & Maintenance
 
-- **PostgreSQL Backups:** Enable automated daily RDS/managed snapshots with point-in-time recovery (minimum 7–30 day retention depending on compliance requirements).
-- **Restore Verification:** Test snapshot restoration into an isolated staging database quarterly and verify `alembic current`, table row counts, and `GET /health/ready`.
+Neon Free history window is **6 hours** (also the maximum) and is capped at **1 GB** of change history. Free projects can keep **1 manual snapshot**. Backup schedules are not available on Free. Sources: [Neon history window](https://neon.com/docs/postgres/backup-restore/history-window), [Neon instant restore](https://neon.com/docs/introduction/branch-restore), [Neon plans](https://neon.com/docs/introduction/plans).
+
+### Neon restore drill (Tejas performs this)
+
+1. In the Neon Console, open the FinSight project and note the current UTC time.
+2. Optional: create the single allowed manual snapshot if one does not already exist.
+3. Open **Postgres database → Backup & Restore → Restore from history**.
+4. Pick a timestamp inside the 6-hour window, or restore the manual snapshot if the needed point is older than 6 hours.
+5. Confirm the restore. Neon keeps the pre-restore state in a backup branch named like `{branch}_old_{restore_point}`.
+6. Point a staging `DATABASE_URL` at the restored branch if you restored onto a non-production branch. Do not overwrite production unless this is a real incident.
+7. Run `alembic current`, check table row counts, and confirm `GET /health/ready`.
+8. If the restore is wrong, restore again from the automatic backup branch.
+9. If the needed point is older than 6 hours and no snapshot exists, restore from the latest `pg_dump` into a new database.
+
+- **Restore Verification:** Repeat this drill quarterly.
+- **Cache Hygiene:** Pricing cache (`pricing_cache`) and Cost Explorer snapshots (`cost_snapshots`) can be rebuilt after a restore.
 - **Cache Hygiene:** Pricing cache (`pricing_cache`) and Cost Explorer snapshots (`cost_snapshots`) can be safely rebuilt by re-running a scan or cost query after a DB restore.
 - **Scale-out Trigger:** When running more than one backend replica or scanning dozens of AWS accounts concurrently, migrate scan execution from `BackgroundTasks` to a durable queue and configure shared rate-limit storage.

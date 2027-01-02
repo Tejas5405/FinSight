@@ -17,9 +17,13 @@ from main import create_app
 
 @pytest.fixture(autouse=True)
 def _reset_settings_cache() -> Generator[None, None, None]:
+    from app.core.usage_caps import reset_usage_caps
+
     get_settings.cache_clear()
+    reset_usage_caps()
     yield
     get_settings.cache_clear()
+    reset_usage_caps()
 
 
 @pytest.fixture()

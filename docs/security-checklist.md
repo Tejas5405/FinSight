@@ -19,10 +19,10 @@ OWASP ASVS 4.0 Level 2 and OWASP API Security Top 10, mapped to this repo. Statu
 | Production docs/OpenAPI disabled | Done | `tests/test_production_docs.py` |
 | Account export and delete | Done | `/api/account/*`; `tests/test_session_and_account.py` |
 | Read-only AWS (no write APIs) | Done | IAM policy + collector; moto/stubber tests |
-| API1 Broken object level authorization | Done | queries filter `user_id` |
+| API1 Broken object level authorization | Done | queries filter `user_id`; `tests/test_idor_isolation.py` returns 404 across tenants |
 | API2 Broken authentication | Done | cookie JWT, MFA, token version |
 | API3 Broken object property authorization | Done | export omits hashes and TOTP secrets |
-| API4 Unrestricted resource consumption | Partial | page-size caps, rate limits, scan concurrency lock |
+| API4 Unrestricted resource consumption | Done | page-size caps, per-user AI/CE caps; `tests/test_usage_caps.py` |
 | API5 Broken function level authorization | Done | mutating routes require auth |
 | API6 Unrestricted access to sensitive flows | Done | auth rate limits |
 | API7 SSRF | Done | no user-controlled outbound URL fetch |

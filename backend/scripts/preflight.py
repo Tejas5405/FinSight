@@ -20,7 +20,14 @@ IAM_ROLE_ARN_RE = re.compile(
     r"^arn:aws(?:-us-gov|-cn)?:iam::\d{12}:role/[\w+=,.@/-]{1,128}$"
 )
 INSECURE_SECRET_MARKERS = ("dev-only", "change_me", "changeme", "placeholder", "example")
-EMAIL_FROM_RE = re.compile(r"^(?:[^@\s]+@[^@\s]+\.[^@\s]+|.+<[^@\s]+@[^@\s]+\.[^@\s]+>)$")
+def _valid_email_from(value: str) -> bool:
+    cleaned = value.strip()
+    if "<" in cleaned and cleaned.endswith(">"):
+        cleaned = cleaned[cleaned.rfind("<") + 1 : -1].strip()
+    if cleaned.count("@") != 1 or " " in cleaned:
+        return False
+    local, domain = cleaned.split("@", 1)
+    return bool(local) and "." in domain and not domain.startswith(".") and not domain.endswith(".")
 
 
 @dataclass(frozen=True)
@@ -133,7 +140,7 @@ def check_resend(env: Mapping[str, str]) -> list[CheckResult]:
         results.append(_fail("RESEND_API_KEY", "Missing", "Set RESEND_API_KEY so password-reset mail can send."))
     else:
         results.append(_pass("RESEND_API_KEY", "Present"))
-    if not email_from or not EMAIL_FROM_RE.match(email_from):
+    if not email_from or not _valid_email_from(email_from):
         results.append(_fail("EMAIL_FROM", "Missing or invalid", "Set EMAIL_FROM to a verified Resend from-address."))
     else:
         results.append(_pass("EMAIL_FROM", email_from))

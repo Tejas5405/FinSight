@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.logging import log_security_event
 from app.core.security import get_current_user, verify_password
 from app.models.tables import (
     AnalysisHistory,
@@ -133,8 +134,10 @@ def delete_account(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Confirm the account email to delete this Google-only account",
             )
+    deleted_user_id = str(current_user.id)
     db.delete(current_user)
     db.commit()
+    log_security_event("account.deleted", user_id=deleted_user_id)
     settings = get_settings()
     response.delete_cookie(
         key=settings.cookie_name,

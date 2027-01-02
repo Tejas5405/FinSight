@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.logging import get_audit_logger
+from app.core.logging import get_audit_logger, log_security_event
 from app.core.security import (
     create_access_token,
     create_mfa_token,
@@ -116,9 +116,10 @@ class AuthService:
 
         user: User | None = self.users.get_by_email(payload.email)
         if user is None or not verify_password(payload.password, user.hashed_password):
-            audit_logger.warning(
-                "Failed login attempt",
-                extra={"audit_data": {"user_id": str(user.id) if user is not None else None}},
+            log_security_event(
+                "auth.login_failed",
+                user_id=str(user.id) if user is not None else None,
+                level=30,
             )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -172,6 +173,7 @@ class AuthService:
             user.google_sub = google_sub
             self._commit_google_link()
             self.db.refresh(user)
+            log_security_event("auth.google_linked", user_id=str(user.id))
         return user
 
     def _create_google_user(self, identity: GoogleIdentity) -> User:
@@ -281,6 +283,7 @@ class AuthService:
         user.token_version = int(user.token_version or 0) + 1
         reset.used_at = datetime.now(timezone.utc)
         self.db.commit()
+        log_security_event("auth.password_reset", user_id=str(user.id))
         return MessageResponse(detail="Password updated. Sign in with the new password.")
 
     def change_password(self, user: User, payload: PasswordChangeRequest) -> LoginResponse:
@@ -293,6 +296,7 @@ class AuthService:
         user.token_version = int(user.token_version or 0) + 1
         self.db.commit()
         self.db.refresh(user)
+        log_security_event("auth.password_changed", user_id=str(user.id))
         return self._issue_session(user)
 
     def enroll_mfa(self, user: User) -> MfaEnrollResponse:
@@ -323,6 +327,7 @@ class AuthService:
             )
         user.mfa_enabled = True
         self.db.commit()
+        log_security_event("auth.mfa_enabled", user_id=str(user.id))
         return MfaStatusResponse(mfaEnabled=True)
 
     def disable_mfa(self, user: User, payload: MfaDisableRequest) -> MfaStatusResponse:
@@ -339,4 +344,5 @@ class AuthService:
         user.mfa_enabled = False
         user.totp_secret = None
         self.db.commit()
+        log_security_event("auth.mfa_disabled", user_id=str(user.id))
         return MfaStatusResponse(mfaEnabled=False)

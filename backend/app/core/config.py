@@ -151,6 +151,30 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("SENTRY_DSN"),
     )
+    ai_per_minute_cap: int = Field(
+        default=15,
+        ge=1,
+        le=120,
+        validation_alias=AliasChoices("AI_PER_MINUTE_CAP"),
+    )
+    ai_daily_cap: int = Field(
+        default=50,
+        ge=1,
+        le=1000,
+        validation_alias=AliasChoices("AI_DAILY_CAP"),
+    )
+    cost_refresh_per_minute_cap: int = Field(
+        default=4,
+        ge=1,
+        le=60,
+        validation_alias=AliasChoices("COST_REFRESH_PER_MINUTE_CAP"),
+    )
+    cost_refresh_daily_cap: int = Field(
+        default=12,
+        ge=1,
+        le=200,
+        validation_alias=AliasChoices("COST_REFRESH_DAILY_CAP"),
+    )
     trusted_proxy_hops: int = Field(
         default=1,
         ge=0,

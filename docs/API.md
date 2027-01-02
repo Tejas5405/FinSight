@@ -89,7 +89,7 @@ Every response sets `X-Request-ID`, `X-Content-Type-Options: nosniff`, `X-Frame-
 
 | Method | Path | Auth | Response | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/costs` | Required | `200 CostSummary` | Account-wide Cost Explorer totals, service breakdown, daily series (missing intervals kept as `null`), previous period totals, and monthly trend for `range` (`7d` \| `30d` \| `90d`). |
+| `GET` | `/api/costs` | Required | `200 CostSummary` | Account-wide Cost Explorer totals, service breakdown, daily series (missing intervals kept as `null`), previous period totals, and monthly trend for `range` (`7d` \| `30d` \| `90d`). `refresh=true` is capped per user by `COST_REFRESH_PER_MINUTE_CAP` and `COST_REFRESH_DAILY_CAP` and returns `429` when exceeded. |
 | `GET` | `/api/costs/changes` | Required | `200 CostChange[]` | Signed period-over-period dollar deltas per AWS service for waterfall visualization. |
 
 ---
@@ -118,4 +118,4 @@ Every response sets `X-Request-ID`, `X-Content-Type-Options: nosniff`, `X-Frame-
 | Method | Path | Auth | Rate Limit | Response | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/ai/explain` | Required | `15/minute` | `200 FindingExplanation` | Explains a stored finding using redacted structured evidence and sanitized prose (never alters savings numbers). |
-| `POST` | `/api/ai/assistant` | Required | `15/minute` | `200 AssistantAnswer` | Answers contextual questions grounded strictly in recorded finding telemetry or Cost Explorer summaries, returning explicit `"Insufficient evidence"` when unsupported. |
+| `POST` | `/api/ai/assistant` | Required | `15/minute` plus per-user `AI_PER_MINUTE_CAP` / `AI_DAILY_CAP` | `200 AssistantAnswer` | Answers contextual questions grounded strictly in recorded finding telemetry or Cost Explorer summaries, returning explicit `"Insufficient evidence"` when unsupported. Cap breaches return `429`. |

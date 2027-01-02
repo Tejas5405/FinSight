@@ -1,9 +1,8 @@
 import * as React from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { Check, Copy, Download, FileCode2, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { DocEntry } from './docsCatalog';
+import { SafeMarkdown } from './SafeMarkdown';
 
 export type { DocEntry, DocSlug } from './docsCatalog';
 export { isValidDocSlug, TECHNICAL_DOCS } from './docsCatalog';
@@ -99,8 +98,8 @@ export function MarkdownDocViewer({
 
       {/* Rendered Safe Markdown Content */}
       <div className="max-h-[680px] overflow-y-auto px-5 py-6 sm:px-8 sm:py-7 text-fs-ink">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
+        <SafeMarkdown
+          content={doc.content}
           components={{
             h1: ({ children }) => (
               <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-fs-cobalt dark:text-fs-ink pb-3 border-b border-dashed border-fs-border mb-4">
@@ -210,9 +209,7 @@ export function MarkdownDocViewer({
               );
             },
           }}
-        >
-          {doc.content}
-        </ReactMarkdown>
+        />
       </div>
     </div>
   );

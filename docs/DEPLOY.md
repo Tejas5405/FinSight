@@ -123,6 +123,8 @@ See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets 
 | `TOTP_ENCRYPTION_KEY` | Optional Fernet key; otherwise derived from `JWT_SECRET` |
 | `GOOGLE_CLIENT_ID` | Optional Google OAuth Web client ID. Leave unset to disable Google sign-in |
 | `SENTRY_DSN` | Optional backend error reporting |
+| `AI_PER_MINUTE_CAP` / `AI_DAILY_CAP` | Per-user AI caps. Defaults `15` / `50` |
+| `COST_REFRESH_PER_MINUTE_CAP` / `COST_REFRESH_DAILY_CAP` | Per-user Cost Explorer refresh caps. Defaults `4` / `12` |
 | `VITE_USE_MOCK_API` | Vercel env `false` |
 | `VITE_API_BASE_URL` | empty (same-origin `/api` via rewrites) |
 | `VITE_GOOGLE_CLIENT_ID` | Same Web client ID as `GOOGLE_CLIENT_ID`. Leave empty to hide the button |
