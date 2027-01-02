@@ -111,7 +111,7 @@ See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets 
 | `COOKIE_SECURE` | `true` |
 | `COOKIE_SAMESITE` | `lax` |
 | `TRUSTED_HOSTS` | **Tejas** — API hostname (`*.onrender.com` or `*.hf.space`) |
-| `TRUSTED_PROXY_HOPS` | `1` for direct Render/HF; **likely `2`** when browsers use the Vercel `/api` rewrite into Render. Counted from the right of `X-Forwarded-For` so a spoofed leftmost value cannot rotate rate-limit keys. |
+| `TRUSTED_PROXY_HOPS` | Code default `1`. Render Blueprint sets `2` because real browser traffic is browser → Vercel rewrite → Render edge, so `X-Forwarded-For` arrives as `client, vercel-egress`. Counted from the right so a spoofed leftmost value cannot rotate rate-limit keys. Direct-to-Render callers can still pick the key with a spoofed `X-Forwarded-For` when hops is `2`; that tradeoff is accepted for now. |
 | `AWS_REGION` / `AWS_SCAN_REGIONS` | literals / Blueprint |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | **Tejas** — AssumeRole caller keys |
 | `AWS_ROLE_ARN` / `AWS_EXTERNAL_ID` | **Tejas** after IAM create |
