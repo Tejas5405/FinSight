@@ -1,11 +1,18 @@
 import * as React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, FileText, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { FinSightMark } from '../components/shared/FinSightMark';
+import {
+  isValidDocSlug,
+  MarkdownDocViewer,
+  TECHNICAL_DOCS,
+  type DocSlug,
+} from '../components/docs/MarkdownDocViewer';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { cn } from '../lib/utils';
 
 function PublicPageLayout({
   eyebrow,
@@ -28,8 +35,8 @@ function PublicPageLayout({
       <header className="sticky top-0 z-40 border-b border-fs-border bg-fs-surface/95 backdrop-blur-xs">
         <div className="mx-auto flex h-14 max-w-[1100px] items-center justify-between px-5 sm:px-8">
           <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap">
-            <FinSightMark className="h-7 w-7" />
-            <span className="font-display text-[15px] font-semibold tracking-tight text-fs-ink">
+            <FinSightMark className="h-6 w-6" />
+            <span className="font-display text-[16px] font-bold tracking-[-0.03em] text-fs-cobalt dark:text-fs-ink">
               FinSight
             </span>
           </Link>
@@ -56,7 +63,7 @@ function PublicPageLayout({
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1100px] px-5 py-12 sm:px-8 space-y-8 focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="fs-page-appear mx-auto max-w-[1100px] px-5 py-12 sm:px-8 space-y-8 focus:outline-none">
         <div>
           <Link
             to="/"
@@ -83,6 +90,21 @@ function PublicPageLayout({
 export function DocsPage() {
   const { enterDemoMode } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const paramDoc = searchParams.get('doc');
+  const activeSlug: DocSlug | null = isValidDocSlug(paramDoc) ? paramDoc : null;
+  const activeDoc = activeSlug
+    ? TECHNICAL_DOCS.find((entry) => entry.slug === activeSlug) ?? null
+    : null;
+
+  const openDoc = (slug: DocSlug) => {
+    setSearchParams({ doc: slug }, { replace: false });
+  };
+
+  const closeDoc = () => {
+    setSearchParams({}, { replace: false });
+  };
 
   return (
     <PublicPageLayout
@@ -99,7 +121,7 @@ export function DocsPage() {
             <p>
               All estimated monthly savings derive exclusively from documented AWS regional unit rates multiplied by a standardized 730-hour month (or observed volume GiB capacity).
             </p>
-            <div className="rounded-md border border-fs-border bg-fs-surface-subtle/75 p-3 font-mono text-[11px] text-fs-ink space-y-1">
+            <div className="rounded-none border border-dashed border-fs-border bg-fs-surface-subtle/75 p-3 font-mono text-[11px] text-fs-ink space-y-1">
               <p>EC2 Idle = hourly_rate × 730</p>
               <p>EC2 Rightsizing = max(0, current_hr - target_hr) × 730</p>
               <p>EBS Unattached = (size_gb × rate_gb) + extra_iops_cost</p>
@@ -130,27 +152,61 @@ export function DocsPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-xs text-fs-ink-muted leading-relaxed">
             <p>
-              This repository pairs the React/TypeScript FinOps workstation (<code className="font-mono text-fs-ink">src/</code>) with the FastAPI + SQLAlchemy + Alembic backend (<code className="font-mono text-fs-ink">backend/</code>), attached via <code className="font-mono text-fs-ink">VITE_API_BASE_URL</code>.
+              This repository pairs the React/TypeScript FinOps workstation (<code className="font-mono text-fs-ink">src/</code>) with the FastAPI + SQLAlchemy + Alembic backend (<code className="font-mono text-fs-ink">backend/</code>), attached via <code className="font-mono text-fs-ink">VITE_API_BASE_URL</code>. Select any document below to read it directly in-app.
             </p>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
-                <p className="font-mono text-[11px] font-semibold text-fs-ink">ARCHITECTURE.md</p>
-                <p className="mt-0.5 text-[11px]">System topology, STS AssumeRole auth flow, scan lifecycle, and AI guardrails with Mermaid diagrams.</p>
-              </div>
-              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
-                <p className="font-mono text-[11px] font-semibold text-fs-ink">DATABASE_DESIGN.md</p>
-                <p className="mt-0.5 text-[11px]">PostgreSQL schema, SQLAlchemy models, foreign keys, indexes, and Alembic migration notes.</p>
-              </div>
-              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
-                <p className="font-mono text-[11px] font-semibold text-fs-ink">API_DOCUMENTATION.md</p>
-                <p className="mt-0.5 text-[11px]">Full FastAPI endpoint catalog, cookie auth, rate limits, request/response schemas, and error codes.</p>
-              </div>
-              <div className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3">
-                <p className="font-mono text-[11px] font-semibold text-fs-ink">ENGINEERING_DECISIONS.md</p>
-                <p className="mt-0.5 text-[11px]">Architectural decision records covering deterministic math, read-only IAM, null telemetry, and deferred MFA.</p>
-              </div>
+              {TECHNICAL_DOCS.map((entry) => {
+                const isActive = activeSlug === entry.slug;
+                return (
+                  <button
+                    key={entry.slug}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => (isActive ? closeDoc() : openDoc(entry.slug))}
+                    className={cn(
+                      'group rounded-none border p-3.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt',
+                      isActive
+                        ? 'border-fs-cobalt bg-[#0755B5] text-[#F4F2E8] dark:border-[#F4F2E8] dark:bg-[#0A3E82]'
+                        : 'border-fs-border bg-fs-surface-subtle/60 hover:border-fs-cobalt hover:bg-fs-cobalt-soft/55'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p
+                        className={cn(
+                          'font-mono text-[11px] font-semibold',
+                          isActive ? 'text-[#F4F2E8]' : 'text-fs-ink'
+                        )}
+                      >
+                        {entry.filename}
+                      </p>
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.08em]',
+                          isActive
+                            ? 'text-[#F4F2E8]'
+                            : 'text-fs-cobalt dark:text-fs-teal group-hover:underline'
+                        )}
+                      >
+                        <span>{isActive ? 'Reading' : 'Open'}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                    <p
+                      className={cn(
+                        'mt-1 text-[11px] leading-snug',
+                        isActive ? 'text-[#F4F2E8]/85' : 'text-fs-ink-muted'
+                      )}
+                    >
+                      {entry.summary}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
-            <div className="rounded-md border border-fs-warning/30 bg-fs-warning-soft px-3.5 py-2.5 text-[11px] text-fs-warning-ink">
+
+            {activeDoc && <MarkdownDocViewer doc={activeDoc} onClose={closeDoc} />}
+
+            <div className="rounded-none border border-fs-warning/35 bg-fs-warning-soft px-3.5 py-2.5 text-[11px] text-fs-warning-ink">
               <strong>Current Validation Scope:</strong> Interactive preview runs against a deterministic simulated AWS dataset. Live AWS sandbox execution has not yet been performed because IAM credentials and a hosted PostgreSQL database are not provisioned in this environment.
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -184,7 +240,7 @@ export function PrivacyPolicyPage() {
     >
       <Card>
         <CardContent className="space-y-4 text-sm text-fs-ink-muted leading-relaxed">
-          <div className="flex items-start gap-3 rounded-md border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
+          <div className="flex items-start gap-3 rounded-none border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
             <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-fs-warning" />
             <span>
               <strong>Notice Status:</strong> Placeholder legal route for portfolio evaluation. Replace this document with counsel-approved privacy terms prior to commercial deployment.
@@ -208,7 +264,7 @@ export function TermsOfServicePage() {
     >
       <Card>
         <CardContent className="space-y-4 text-sm text-fs-ink-muted leading-relaxed">
-          <div className="flex items-start gap-3 rounded-md border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
+          <div className="flex items-start gap-3 rounded-none border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
             <FileText className="h-4 w-4 shrink-0 mt-0.5 text-fs-warning" />
             <span>
               <strong>Notice Status:</strong> Placeholder legal route. Final terms governing AWS read-only IAM delegation and advisory cost estimates must be published before production onboarding.

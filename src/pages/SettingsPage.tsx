@@ -205,8 +205,8 @@ export function SettingsPage() {
     return (
       <div className="space-y-5" aria-busy="true">
         <Skeleton className="h-8 w-52" />
-        <Skeleton className="h-56 w-full rounded-lg" />
-        <Skeleton className="h-72 w-full rounded-lg" />
+        <Skeleton className="h-56 w-full rounded-none" />
+        <Skeleton className="h-72 w-full rounded-none" />
       </div>
     );
   }
@@ -268,7 +268,7 @@ export function SettingsPage() {
         <CardContent className="space-y-5 text-xs">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="space-y-4">
-              <div className="rounded-md border border-fs-border-subtle bg-fs-surface-subtle/60 p-3.5 text-fs-ink">
+              <div className="rounded-none border border-fs-border-subtle bg-fs-surface-subtle/60 p-3.5 text-fs-ink">
                 <p className="font-semibold">
                   Status:{' '}
                   {isMockApiMode
@@ -328,7 +328,7 @@ export function SettingsPage() {
                   {copyPolicyError}
                 </p>
               )}
-              <pre className="max-h-64 overflow-auto rounded-md border border-fs-border bg-fs-surface-subtle/75 p-3 font-mono text-[11px] leading-relaxed text-fs-ink">
+              <pre className="max-h-64 overflow-auto rounded-none border border-fs-border bg-fs-surface-subtle/75 p-3 font-mono text-[11px] leading-relaxed text-fs-ink">
                 {settings.awsIntegration.readOnlyPolicyPreview}
               </pre>
             </div>
@@ -382,7 +382,7 @@ export function SettingsPage() {
                   type="checkbox"
                   checked={probeServices}
                   onChange={(e) => setProbeServices(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-fs-border accent-fs-teal-deep dark:accent-fs-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal"
+                  className="h-3.5 w-3.5 rounded-none border-fs-border accent-fs-teal-deep dark:accent-fs-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt"
                 />
                 <span>Probe EC2 / RDS / Pricing read permissions</span>
               </label>
@@ -391,7 +391,7 @@ export function SettingsPage() {
                   type="checkbox"
                   checked={includeCostExplorer}
                   onChange={(e) => setIncludeCostExplorer(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-fs-border accent-fs-teal-deep dark:accent-fs-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal"
+                  className="h-3.5 w-3.5 rounded-none border-fs-border accent-fs-teal-deep dark:accent-fs-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt"
                 />
                 <span>Probe Cost Explorer (optional, API request cost may apply)</span>
               </label>
@@ -400,7 +400,7 @@ export function SettingsPage() {
             {verifyAws.isError && (
               <div
                 role="alert"
-                className="rounded-md border border-fs-critical/30 bg-fs-critical-soft px-3.5 py-2.5 text-[11px] text-fs-critical"
+                className="rounded-none border border-fs-critical/30 bg-fs-critical-soft px-3.5 py-2.5 text-[11px] text-fs-critical"
               >
                 {verifyAws.error instanceof Error
                   ? verifyAws.error.message
@@ -410,7 +410,7 @@ export function SettingsPage() {
 
             {verifyAws.data && (
               <div
-                className={`rounded-md border px-3.5 py-3 space-y-2.5 text-[11px] ${
+                className={`rounded-none border px-3.5 py-3 space-y-2.5 text-[11px] ${
                   verifyAws.data.status === 'verified'
                     ? 'border-fs-teal/35 bg-fs-teal-soft/45'
                     : verifyAws.data.status === 'degraded'
@@ -514,23 +514,23 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Appearance & Theme</CardTitle>
-            <CardDescription>Switch workstation canvas between Cloud Canvas (Light) and Abyss Navy (Dark)</CardDescription>
+            <CardDescription>Switch workstation canvas between Ivory &amp; Cobalt (Light) and Midnight Blueprint (Dark)</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <button
               type="button"
               onClick={() => setTheme('light')}
-              className={`w-full flex items-center justify-between rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer ${
+              className={`w-full flex items-center justify-between rounded-none border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer ${
                 theme === 'light'
-                  ? 'border-fs-teal-deep bg-fs-teal-soft/50 dark:border-fs-teal'
+                  ? 'border-fs-teal-deep bg-fs-teal-soft/60 dark:border-fs-teal'
                   : 'border-fs-border hover:bg-fs-surface-subtle/60'
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <Sun className="h-4 w-4 text-fs-warning" />
                 <div>
-                  <p className="font-semibold text-fs-ink">Cloud Canvas (Light)</p>
-                  <p className="text-[11px] text-fs-ink-muted">#F4F7FA canvas & Midnight Navy</p>
+                  <p className="font-semibold text-fs-ink">Ivory &amp; Cobalt (Light)</p>
+                  <p className="text-[11px] text-fs-ink-muted font-mono">#F4F2E8 ivory canvas &amp; #0755B5 cobalt</p>
                 </div>
               </div>
               {theme === 'light' && (
@@ -541,7 +541,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setTheme('dark')}
-              className={`w-full flex items-center justify-between rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer ${
+              className={`w-full flex items-center justify-between rounded-none border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer ${
                 theme === 'dark'
                   ? 'border-fs-teal bg-fs-teal-soft/60'
                   : 'border-fs-border hover:bg-fs-surface-subtle/60'
@@ -550,8 +550,8 @@ export function SettingsPage() {
               <div className="flex items-center gap-2.5">
                 <Moon className="h-4 w-4 text-fs-teal-deep dark:text-fs-teal" />
                 <div>
-                  <p className="font-semibold text-fs-ink">Abyss Navy (Dark)</p>
-                  <p className="text-[11px] text-fs-ink-muted">#0B1220 canvas & Precision Teal</p>
+                  <p className="font-semibold text-fs-ink">Midnight Blueprint (Dark)</p>
+                  <p className="text-[11px] text-fs-ink-muted font-mono">#061529 blueprint navy &amp; luminous cobalt</p>
                 </div>
               </div>
               {theme === 'dark' && (

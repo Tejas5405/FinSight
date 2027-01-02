@@ -1,6 +1,16 @@
 import { cn } from '../../lib/utils';
 
-export function FinSightMark({ className }: { className?: string }) {
+export function FinSightMark({
+  className,
+  inverted = false,
+}: {
+  className?: string;
+  inverted?: boolean;
+}) {
+  const frameFill = inverted ? '#F4F2E8' : '#0755B5';
+  const glyphFill = inverted ? '#0755B5' : '#F4F2E8';
+  const accentFill = inverted ? '#5E92D1' : '#8EB9EE';
+
   return (
     <svg
       viewBox="0 0 32 32"
@@ -9,31 +19,15 @@ export function FinSightMark({ className }: { className?: string }) {
       aria-hidden="true"
       className={cn('h-7 w-7 shrink-0', className)}
     >
-      <rect width="32" height="32" rx="7" fill="#111C2E" className="dark:fill-[#18263A]" />
-      <rect
-        x="0.5"
-        y="0.5"
-        width="31"
-        height="31"
-        rx="6.5"
-        stroke="#293B51"
-        strokeOpacity="0.85"
-      />
-      {/* Precision baseline grid */}
-      <path d="M7.5 22.5H24.5" stroke="#4E6075" strokeWidth="1.25" strokeLinecap="round" />
-      {/* Financial telemetry bars */}
-      <rect x="8.5" y="16" width="3" height="6.5" rx="0.75" fill="#6B9FF0" />
-      <rect x="13.5" y="12.5" width="3" height="10" rx="0.75" fill="#16A99A" />
-      <rect x="18.5" y="9" width="3" height="13.5" rx="0.75" fill="#A7E8D5" />
-      {/* Precision sightline signal */}
-      <path
-        d="M8 14L14.5 10L20.5 11.5L24.5 7.5"
-        stroke="#3CCBC0"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="24.5" cy="7.5" r="1.75" fill="#A7E8D5" />
+      <rect width="32" height="32" fill={frameFill} />
+      {/* Sharp architectural bracket glyph echoing blueprint precision */}
+      <path d="M9 7H13V9.5H11.5V22.5H13V25H9V7Z" fill={glyphFill} />
+      <path d="M23 7H19V9.5H20.5V22.5H19V25H23V7Z" fill={glyphFill} />
+      {/* Telemetry bars inside the frame */}
+      <rect x="13" y="18" width="2" height="4.5" fill={accentFill} />
+      <rect x="15.5" y="14" width="2" height="8.5" fill={glyphFill} />
+      <rect x="18" y="10" width="2" height="12.5" fill={accentFill} />
+      <rect x="13" y="23.25" width="7" height="1" fill={glyphFill} />
     </svg>
   );
 }

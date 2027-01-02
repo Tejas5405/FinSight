@@ -40,12 +40,15 @@ import {
   SeverityLabel,
 } from '../components/shared/StatusIndicators';
 import { SavingsAuditDisclosure } from '../components/shared/SavingsAuditDisclosure';
-import { parseFindingServiceParam } from '../lib/findingsFilter';
+import {
+  CANONICAL_AWS_SERVICES,
+  normalizeFindingsServiceAndRule,
+} from '../lib/findingsFilter';
 import { formatCurrency, formatDateShort } from '../lib/utils';
 
 const PAGE_SIZE = 6;
 
-const SERVICES: (AwsService | 'all')[] = ['all', 'EC2', 'EBS', 'VPC', 'RDS', 'S3'];
+const SERVICES: (AwsService | 'all')[] = ['all', ...CANONICAL_AWS_SERVICES];
 
 const SEVERITIES: (Severity | 'all')[] = ['all', 'critical', 'high', 'medium', 'low'];
 const STATUSES: (FindingStatus | 'all')[] = ['all', 'open', 'accepted', 'ignored', 'resolved'];
@@ -112,10 +115,25 @@ function loadSavedPresets(): SavedFilterPreset[] {
     if (!raw) return DEFAULT_PRESETS;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return DEFAULT_PRESETS;
-    const custom = parsed.filter(
-      (p): p is SavedFilterPreset =>
-        p && typeof p.id === 'string' && typeof p.label === 'string' && !DEFAULT_PRESETS.some((d) => d.id === p.id)
-    );
+    const custom = parsed
+      .filter(
+        (p): p is SavedFilterPreset =>
+          p &&
+          typeof p.id === 'string' &&
+          typeof p.label === 'string' &&
+          !DEFAULT_PRESETS.some((d) => d.id === p.id)
+      )
+      .map((p) => {
+        const normalized = normalizeFindingsServiceAndRule({
+          service: typeof p.service === 'string' ? p.service : null,
+          ruleId: typeof p.ruleId === 'string' ? p.ruleId : null,
+        });
+        return {
+          ...p,
+          service: normalized.service,
+          ruleId: normalized.ruleId,
+        };
+      });
     return [...DEFAULT_PRESETS, ...custom];
   } catch {
     return DEFAULT_PRESETS;
@@ -127,30 +145,93 @@ export function FindingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
+  const initialFilterParams = React.useMemo(
+    () =>
+      normalizeFindingsServiceAndRule({
+        service: searchParams.get('service'),
+        ruleId: searchParams.get('rule'),
+      }),
+    []
+  );
+
   const [search, setSearch] = React.useState(searchParams.get('q') ?? '');
   const [severity, setSeverity] = React.useState<Severity | 'all'>('all');
-  const [service, setService] = React.useState<AwsService | 'all'>(() =>
-    parseFindingServiceParam(searchParams.get('service'))
-  );
+  const [service, setService] = React.useState<AwsService | 'all'>(initialFilterParams.service);
   const [status, setStatus] = React.useState<FindingStatus | 'all'>('all');
-  const [ruleId, setRuleId] = React.useState<RuleId | 'all'>('all');
+  const [ruleId, setRuleId] = React.useState<RuleId | 'all'>(initialFilterParams.ruleId);
 
   const [sortField, setSortField] = React.useState<FindingSortField>('savings');
   const [sortDirection, setSortDirection] = React.useState<SortDirection>('desc');
   const [page, setPage] = React.useState(1);
 
   const [presets, setPresets] = React.useState<SavedFilterPreset[]>(() => loadSavedPresets());
-  const [activePresetId, setActivePresetId] = React.useState<string>('preset-all');
+  const [activePresetId, setActivePresetId] = React.useState<string>(() => {
+    const initialQ = searchParams.get('q') ?? '';
+    return !initialQ &&
+      initialFilterParams.service === 'all' &&
+      initialFilterParams.ruleId === 'all'
+      ? 'preset-all'
+      : '';
+  });
   const [newPresetName, setNewPresetName] = React.useState('');
 
   const updateStatus = useUpdateFindingStatusMutation();
 
+  const syncUrlParams = React.useCallback(
+    (next: { q?: string; service?: AwsService | 'all'; ruleId?: RuleId | 'all' }) => {
+      const updated = new URLSearchParams(searchParams);
+      if (next.q !== undefined) {
+        if (next.q.trim()) updated.set('q', next.q);
+        else updated.delete('q');
+      }
+      if (next.service !== undefined) {
+        if (next.service !== 'all') updated.set('service', next.service);
+        else updated.delete('service');
+      }
+      if (next.ruleId !== undefined) {
+        if (next.ruleId !== 'all') updated.set('rule', next.ruleId);
+        else updated.delete('rule');
+      }
+      if (updated.toString() !== searchParams.toString()) {
+        setSearchParams(updated, { replace: true });
+      }
+    },
+    [searchParams, setSearchParams]
+  );
+
   React.useEffect(() => {
     const q = searchParams.get('q');
-    const svc = searchParams.get('service');
+    const rawSvc = searchParams.get('service');
+    const rawRule = searchParams.get('rule');
+
     if (q !== null) setSearch(q);
-    if (svc !== null) setService(parseFindingServiceParam(svc));
-  }, [searchParams]);
+
+    if (rawSvc !== null || rawRule !== null) {
+      const normalized = normalizeFindingsServiceAndRule({
+        service: rawSvc,
+        ruleId: rawRule,
+      });
+      setService(normalized.service);
+      setRuleId(normalized.ruleId);
+      if (normalized.service !== 'all' || normalized.ruleId !== 'all') {
+        setActivePresetId((prev) => (prev === 'preset-all' ? '' : prev));
+      }
+
+      // Canonicalize legacy URLs (e.g. ?service=EIP -> ?service=VPC&rule=eip_unassociated)
+      const needsCanonicalUrl =
+        (rawSvc !== null &&
+          ((normalized.service === 'all' && rawSvc.trim().toLowerCase() !== 'all') ||
+            (normalized.service !== 'all' && rawSvc !== normalized.service))) ||
+        (rawRule === null && normalized.ruleId !== 'all') ||
+        (rawRule !== null &&
+          ((normalized.ruleId === 'all' && rawRule.trim().toLowerCase() !== 'all') ||
+            (normalized.ruleId !== 'all' && rawRule !== normalized.ruleId)));
+
+      if (needsCanonicalUrl) {
+        syncUrlParams({ service: normalized.service, ruleId: normalized.ruleId });
+      }
+    }
+  }, [searchParams, syncUrlParams]);
 
   const { data: pagedResult, isLoading, isError, error, refetch } = useFindingsQuery({
     accountId,
@@ -218,13 +299,22 @@ export function FindingsPage() {
   };
 
   const applyPreset = (preset: SavedFilterPreset) => {
+    const normalized = normalizeFindingsServiceAndRule({
+      service: preset.service,
+      ruleId: preset.ruleId,
+    });
     setActivePresetId(preset.id);
     setSearch(preset.search);
     setSeverity(preset.severity);
-    setService(preset.service);
+    setService(normalized.service);
     setRegion(preset.region);
     setStatus(preset.status);
-    setRuleId(preset.ruleId);
+    setRuleId(normalized.ruleId);
+    syncUrlParams({
+      q: preset.search,
+      service: normalized.service,
+      ruleId: normalized.ruleId,
+    });
   };
 
   const saveCurrentPreset = (e: React.FormEvent) => {
@@ -309,9 +399,9 @@ export function FindingsPage() {
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`h-8 rounded-md border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer whitespace-nowrap ${
+                className={`h-8 rounded-none border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'border-fs-teal-deep bg-fs-teal-deep text-white dark:text-[#0B1220]'
+                    ? 'border-fs-teal-deep bg-fs-teal-deep text-[#F4F2E8] dark:text-[#061529]'
                     : 'border-fs-border bg-fs-surface text-fs-ink hover:bg-fs-surface-subtle'
                 }`}
               >
@@ -374,8 +464,10 @@ export function FindingsPage() {
           <Select
             value={service}
             onValueChange={(v) => {
-              setService(v as AwsService | 'all');
+              const nextService = v as AwsService | 'all';
+              setService(nextService);
               setActivePresetId('');
+              syncUrlParams({ service: nextService });
             }}
           >
             <SelectTrigger aria-label="Filter by AWS service" className="h-9 text-xs">
@@ -431,8 +523,10 @@ export function FindingsPage() {
           <Select
             value={ruleId}
             onValueChange={(v) => {
-              setRuleId(v as RuleId | 'all');
+              const nextRule = v as RuleId | 'all';
+              setRuleId(nextRule);
               setActivePresetId('');
+              syncUrlParams({ ruleId: nextRule });
             }}
           >
             <SelectTrigger aria-label="Filter by detection rule" className="h-9 text-xs">
@@ -523,7 +617,7 @@ export function FindingsPage() {
                       <Link
                         to={`/app/findings/${finding.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="font-medium text-fs-ink hover:text-fs-teal-deep hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal rounded dark:hover:text-fs-teal line-clamp-1"
+                        className="font-medium text-fs-ink hover:text-fs-teal-deep hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt rounded-none dark:hover:text-fs-teal line-clamp-1"
                       >
                         {finding.title}
                       </Link>

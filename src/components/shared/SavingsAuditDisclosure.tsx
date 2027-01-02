@@ -42,7 +42,7 @@ export function SavingsAuditDisclosure({
           }}
           aria-expanded={open}
           aria-label={`${open ? 'Hide' : 'Inspect'} savings calculation for ${finding.resourceId}`}
-          className="inline-flex h-7 items-center gap-1 rounded border border-fs-border bg-fs-surface-subtle px-2 text-[11px] font-medium text-fs-ink transition-colors duration-150 hover:bg-[#E2E9F0] dark:hover:bg-[#203149] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer whitespace-nowrap"
+          className="inline-flex h-7 items-center gap-1 rounded-none border border-fs-border bg-fs-surface-subtle px-2 text-[11px] font-medium text-fs-ink transition-colors duration-150 hover:bg-fs-cobalt-soft/60 dark:hover:bg-fs-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer whitespace-nowrap"
         >
           <Calculator className="h-3 w-3 text-fs-teal-deep dark:text-fs-teal" />
           <span>{open ? 'Hide math' : 'Formula'}</span>
@@ -53,7 +53,7 @@ export function SavingsAuditDisclosure({
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="rounded-md border border-fs-border bg-fs-surface-subtle/60 p-3 text-left text-xs space-y-2.5"
+          className="rounded-none border border-fs-border bg-fs-surface-subtle/60 p-3 text-left text-xs space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fs-border-subtle pb-2">
             <span className="font-semibold text-fs-ink">
@@ -89,7 +89,7 @@ export function SavingsAuditDisclosure({
             </ul>
           </div>
 
-          <div className="flex items-start gap-1.5 rounded border border-fs-warning/30 bg-fs-warning-soft px-2.5 py-2 text-[11px] text-fs-warning-ink">
+          <div className="flex items-start gap-1.5 rounded-none border border-fs-warning/30 bg-fs-warning-soft px-2.5 py-2 text-[11px] text-fs-warning-ink">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-fs-warning" />
             <div className="space-y-1">
               <p className="font-semibold">

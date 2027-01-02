@@ -14,7 +14,7 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-fs-border bg-fs-surface px-3 py-1.5 text-sm text-fs-ink transition-colors duration-150 hover:bg-fs-surface-subtle/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer whitespace-nowrap',
+      'flex h-9 w-full items-center justify-between gap-2 rounded-none border border-fs-border bg-fs-surface px-3 py-1.5 text-sm text-fs-ink transition-colors duration-150 hover:bg-fs-surface-subtle/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer whitespace-nowrap',
       className
     )}
     {...props}
@@ -36,7 +36,7 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        'relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-md border border-fs-border bg-fs-surface-elevated text-fs-ink shadow-fs-popover',
+        'relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-none border border-fs-border bg-fs-surface-elevated text-fs-ink shadow-fs-popover',
         position === 'popper' &&
           'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
         className
@@ -58,7 +58,7 @@ export const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex w-full cursor-pointer select-none items-center rounded-sm py-2 pl-7 pr-2.5 text-xs font-medium outline-none transition-colors focus:bg-fs-surface-subtle data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex w-full cursor-pointer select-none items-center rounded-none py-2 pl-7 pr-2.5 text-xs font-medium outline-none transition-colors focus:bg-fs-surface-subtle data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className
     )}
     {...props}

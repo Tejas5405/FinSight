@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
 COPY index.html tsconfig.json vite.config.ts ./
+COPY ARCHITECTURE.md DATABASE_DESIGN.md API_DOCUMENTATION.md ENGINEERING_DECISIONS.md ./
 COPY src ./src
 COPY public ./public
 
