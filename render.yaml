@@ -1,45 +1,28 @@
-services:
-  # Frontend: React 19 + Vite SPA deployed as a Render Static Site.
-  # Explicitly configure VITE_USE_MOCK_API during blueprint setup:
-  #   - Portfolio demo mode: VITE_USE_MOCK_API=true  (VITE_API_BASE_URL="")
-  #   - Live backend mode:   VITE_USE_MOCK_API=false (VITE_API_BASE_URL=https://<backend>.onrender.com)
-  # Production builds never silently fall back to mock data when both are unset.
-  - type: web
-    name: finsight-frontend
-    runtime: static
-    buildCommand: npm ci --legacy-peer-deps && npm run build
-    staticPublishPath: ./dist
-    autoDeploy: false
-    headers:
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=()
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_USE_MOCK_API
-        sync: false
-      - key: VITE_API_BASE_URL
-        sync: false
+# FinSight production Blueprint (Render).
+#
+# Cookie-JWT auth uses a same-origin Nginx frontend (Docker web service) that
+# proxies /api and /health* to the FastAPI service. That keeps COOKIE_SAMESITE=lax
+# and COOKIE_SECURE=true without cross-site cookies.
+# Split static+API domains would require SameSite=none + CORS credentials and are
+# easier to break; this Blueprint intentionally avoids that path.
+#
+# Free tiers where available: web services, Postgres (expires), Key Value.
+# Tejas syncs the Blueprint; this agent does not deploy or create cloud resources.
 
-  # Backend: FastAPI + SQLAlchemy 2.0 + Alembic + Boto3 deployed as a Render Docker Web Service.
-  # All secrets use sync: false and must be entered in the Render Dashboard.
-  # Managed PostgreSQL is NOT bundled here because Render Free PostgreSQL expires after 30 days;
-  # connect an external Neon Free PostgreSQL instance (recommended) or a paid Render PostgreSQL instance.
+databases:
+  - name: finsight-db
+    plan: free
+    databaseName: finsight
+    user: finsight
+    postgresMajorVersion: "16"
+
+services:
+  - type: keyvalue
+    name: finsight-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # private network only
+
   - type: web
     name: finsight-backend
     runtime: docker
@@ -48,27 +31,41 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeploy: false
+    # Paid plans can also set preDeployCommand: alembic upgrade head
+    # Free web services run migrations in the container start command instead.
     envVars:
       - key: APP_ENV
         value: production
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: finsight-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: finsight-redis
+          type: keyvalue
+          property: connectionString
       - key: JWT_SECRET
-        sync: false
+        generateValue: true
       - key: JWT_EXPIRY
         value: "60"
       - key: CORS_ORIGINS
-        sync: false
-      - key: TRUSTED_HOSTS
-        sync: false
+        fromService:
+          name: finsight-frontend
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
-        value: none
+        value: lax
       - key: AWS_REGION
         value: us-east-1
       - key: AWS_SCAN_REGIONS
         value: us-east-1
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
       - key: AWS_ROLE_ARN
         sync: false
       - key: AWS_EXTERNAL_ID
@@ -81,3 +78,22 @@ services:
         sync: false
       - key: AI_MODEL
         value: gemini-2.5-flash
+
+  - type: web
+    name: finsight-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      # Declared as Dockerfile ARG; Render injects matching env vars as build-args.
+      - key: VITE_USE_MOCK_API
+        value: "false"
+      - key: VITE_API_BASE_URL
+        value: ""
+      - key: BACKEND_UPSTREAM
+        fromService:
+          name: finsight-backend
+          type: web
+          property: hostport

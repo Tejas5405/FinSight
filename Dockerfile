@@ -22,13 +22,23 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner
 
 # Apply Alpine security updates (busybox/zlib/pcre2/tiff/nginx) so Trivy HIGH/CRITICAL stays clean.
 USER root
-RUN apk update && apk upgrade --no-cache
-USER 101
+RUN apk update && apk upgrade --no-cache \
+ && apk add --no-cache gettext
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+ENV BACKEND_UPSTREAM=backend:8000
+
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod 755 /docker-entrypoint.sh \
+ && chown -R 101:101 /etc/nginx/templates /etc/nginx/conf.d
+
 COPY --from=builder --chown=101:101 /app/dist /usr/share/nginx/html
+
+USER 101
 
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
+
+ENTRYPOINT ["/docker-entrypoint.sh"]
