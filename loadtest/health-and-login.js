@@ -1,7 +1,10 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
-const BASE_URL = (__ENV.BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+let BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:8000';
+while (BASE_URL.endsWith('/')) {
+  BASE_URL = BASE_URL.slice(0, -1);
+}
 const EMAIL = __ENV.LOADTEST_EMAIL || 'loadtest@finsight.dev';
 const PASSWORD = __ENV.LOADTEST_PASSWORD || 'LoadTestPass!2026';
 
