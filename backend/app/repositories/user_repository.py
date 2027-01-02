@@ -93,6 +93,10 @@ class UserRepository:
         stmt = select(User).where(User.email == email.lower().strip())
         return self.db.execute(stmt).scalar_one_or_none()
 
+    def get_by_google_sub(self, google_sub: str) -> User | None:
+        stmt = select(User).where(User.google_sub == google_sub)
+        return self.db.execute(stmt).scalar_one_or_none()
+
     def get_by_id(self, user_id: uuid.UUID) -> User | None:
         return self.db.get(User, user_id)
 
@@ -100,14 +104,16 @@ class UserRepository:
         self,
         *,
         email: str,
-        hashed_password: str,
+        hashed_password: str | None,
         full_name: str,
         role: str = "Cloud FinOps Engineer",
         timezone: str = "UTC",
+        google_sub: str | None = None,
     ) -> User:
         user = User(
             email=email.lower().strip(),
             hashed_password=hashed_password,
+            google_sub=google_sub,
             full_name=full_name.strip(),
             role=role.strip(),
             timezone=timezone.strip(),

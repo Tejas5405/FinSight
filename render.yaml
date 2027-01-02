@@ -71,3 +71,5 @@ services:
         value: https://finsight-frontend-ashy.vercel.app
       - key: TOTP_ENCRYPTION_KEY
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

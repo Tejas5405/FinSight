@@ -9,7 +9,9 @@ from app.core.rate_limit import limiter
 from app.core.security import get_current_user
 from app.models.tables import User
 from app.schemas.auth import (
+    AuthConfigResponse,
     AuthUser,
+    GoogleLoginRequest,
     LoginRequest,
     LoginResponse,
     MessageResponse,
@@ -23,6 +25,7 @@ from app.schemas.auth import (
     TotpCodeRequest,
 )
 from app.services.auth_service import AuthService, to_auth_user
+from app.services.google_auth import google_sign_in_enabled
 
 router = APIRouter(prefix="/api", tags=["authentication"])
 
@@ -50,6 +53,26 @@ def register(
 ) -> LoginResponse:
     _ = request
     result = AuthService(db).register(payload)
+    if result.accessToken:
+        _set_session_cookie(response, result.accessToken)
+    return result
+
+
+@router.get("/auth/config")
+def auth_config() -> AuthConfigResponse:
+    return AuthConfigResponse(google_enabled=google_sign_in_enabled())
+
+
+@router.post("/auth/google")
+@limiter.limit("20/minute")
+def login_with_google(
+    request: Request,
+    response: Response,
+    payload: GoogleLoginRequest,
+    db: Annotated[Session, Depends(get_db)],
+) -> LoginResponse:
+    _ = request
+    result = AuthService(db).login_with_google(payload.credential)
     if result.accessToken:
         _set_session_cookie(response, result.accessToken)
     return result

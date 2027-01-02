@@ -56,6 +56,7 @@ Do not roll back by force-pushing `main`.
 | `EMAIL_FROM` | **Set this** verified Resend from-address (`sync: false`) |
 | `FRONTEND_URL` | Reset links; default `https://finsight-frontend-ashy.vercel.app` |
 | `TOTP_ENCRYPTION_KEY` | Optional Fernet key; otherwise derived from `JWT_SECRET` |
+| `GOOGLE_CLIENT_ID` | Google OAuth Web client ID (`sync: false`). Leave unset to disable Google sign-in |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` / `DB_POOL_PRE_PING` / `DB_POOL_RECYCLE` | Defaults `2` / `1` / `true` / `280` |
 
 ### Vercel frontend
@@ -64,6 +65,7 @@ Do not roll back by force-pushing `main`.
 | --- | --- |
 | `VITE_USE_MOCK_API` | `false` |
 | `VITE_API_BASE_URL` | empty (same-origin `/api` rewrites) |
+| `VITE_GOOGLE_CLIENT_ID` | Same Google OAuth Web client ID as `GOOGLE_CLIENT_ID`. Leave empty to hide the button |
 
 ### Local compose smoke
 
@@ -85,6 +87,15 @@ Do not roll back by force-pushing `main`.
 - Hitting CU-hour or transfer caps suspends compute until the next billing period.
 
 **Vercel Hobby**: same-origin rewrites only; no serverful Node API in this stack.
+
+## Google sign-in
+
+Create a Google Cloud OAuth client of type **Web application**. Add these authorized JavaScript origins:
+
+- `https://finsight-frontend-ashy.vercel.app`
+- `http://localhost:3000`
+
+Set the client ID as `GOOGLE_CLIENT_ID` on Render and `VITE_GOOGLE_CLIENT_ID` on Vercel. The API verifies the Google ID token against `GOOGLE_CLIENT_ID`. If either value is missing, the Sign in with Google button stays hidden.
 
 ## Terraform (manual)
 

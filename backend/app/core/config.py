@@ -120,6 +120,10 @@ class Settings(BaseSettings):
         default="https://finsight-frontend-ashy.vercel.app",
         validation_alias=AliasChoices("FRONTEND_URL"),
     )
+    google_client_id: str = Field(
+        default="",
+        validation_alias=AliasChoices("GOOGLE_CLIENT_ID"),
+    )
     db_pool_size: int = Field(
         default=2,
         ge=1,

@@ -6,6 +6,7 @@ import { useTheme } from '../hooks/useTheme';
 import { FinSightMark } from '../components/shared/FinSightMark';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 
 function AuthShell({
   title,
@@ -132,7 +133,7 @@ function AuthShell({
 }
 
 export function LoginPage() {
-  const { signIn, completeMfaLogin, enterDemoMode, isMockMode } = useAuth();
+  const { signIn, signInWithGoogle, completeMfaLogin, enterDemoMode, isMockMode } = useAuth();
   const [email, setEmail] = React.useState(isMockMode ? 'elena.vance@acme-cloud.io' : '');
   const [password, setPassword] = React.useState(isMockMode ? 'FinSightDemo!2026' : '');
   const [totpCode, setTotpCode] = React.useState('');
@@ -176,6 +177,26 @@ export function LoginPage() {
     enterDemoMode();
     navigate(redirectTarget, { replace: true });
   };
+
+  const handleGoogleCredential = React.useCallback(
+    async (credential: string) => {
+      setError(null);
+      setSubmitting(true);
+      try {
+        const result = await signInWithGoogle(credential);
+        if (result?.mfaRequired && result.mfaToken) {
+          setMfaToken(result.mfaToken);
+          return;
+        }
+        navigate(redirectTarget, { replace: true });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [navigate, redirectTarget, signInWithGoogle]
+  );
 
   let submitLabel = 'Sign In';
   if (submitting) {
@@ -263,10 +284,19 @@ export function LoginPage() {
           </div>
         </div>
 
-        <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
+        <Button type="submit" disabled={submitting} className="mx-auto flex h-10 w-full max-w-[400px] justify-center">
           <Lock className="h-3.5 w-3.5" />
           <span>{submitLabel}</span>
         </Button>
+
+        {!isMockMode && !mfaToken ? (
+          <GoogleSignInButton
+            mode="signin"
+            disabled={submitting}
+            isMockMode={isMockMode}
+            onCredential={handleGoogleCredential}
+          />
+        ) : null}
 
         {!isMockMode && (
           <p className="text-[11px] text-fs-ink-muted">
@@ -313,6 +343,12 @@ export function LoginPage() {
   );
 }
 
+function signupSubmitLabel(submitting: boolean, mfaPending: boolean): string {
+  if (submitting) return 'Creating workspace...';
+  if (mfaPending) return 'Verify code';
+  return 'Get Started';
+}
+
 export function SignupPage() {
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -320,8 +356,10 @@ export function SignupPage() {
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const [totpCode, setTotpCode] = React.useState('');
+  const [mfaToken, setMfaToken] = React.useState<string | null>(null);
 
-  const { signUp, enterDemoMode, isMockMode } = useAuth();
+  const { signUp, signInWithGoogle, completeMfaLogin, enterDemoMode, isMockMode } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -329,6 +367,11 @@ export function SignupPage() {
     setError(null);
     setSubmitting(true);
     try {
+      if (mfaToken) {
+        await completeMfaLogin(mfaToken, totpCode);
+        navigate('/app/overview', { replace: true });
+        return;
+      }
       await signUp({ fullName, email, password, role });
       navigate('/app/overview', { replace: true });
     } catch (err) {
@@ -337,6 +380,26 @@ export function SignupPage() {
       setSubmitting(false);
     }
   };
+
+  const handleGoogleCredential = React.useCallback(
+    async (credential: string) => {
+      setError(null);
+      setSubmitting(true);
+      try {
+        const result = await signInWithGoogle(credential);
+        if (result?.mfaRequired && result.mfaToken) {
+          setMfaToken(result.mfaToken);
+          return;
+        }
+        navigate('/app/overview', { replace: true });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [navigate, signInWithGoogle]
+  );
 
   return (
     <AuthShell
@@ -402,26 +465,54 @@ export function SignupPage() {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="signup-password" className="text-xs font-medium text-fs-ink">
-            Password
-          </label>
-          <Input
-            id="signup-password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Minimum 8 characters"
-            className="h-10"
-            required
-          />
-        </div>
+        {mfaToken ? (
+          <div className="space-y-1.5">
+            <label htmlFor="signup-totp" className="text-xs font-medium text-fs-ink">
+              Authenticator code
+            </label>
+            <Input
+              id="signup-totp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              placeholder="6-digit code"
+              className="h-10"
+              required
+            />
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <label htmlFor="signup-password" className="text-xs font-medium text-fs-ink">
+              Password
+            </label>
+            <Input
+              id="signup-password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+              className="h-10"
+              required
+            />
+          </div>
+        )}
 
-        <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
-          <span>{submitting ? 'Creating workspace...' : 'Get Started'}</span>
+        <Button type="submit" disabled={submitting} className="mx-auto flex h-10 w-full max-w-[400px] justify-center">
+          <span>{signupSubmitLabel(submitting, Boolean(mfaToken))}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Button>
+
+        {!isMockMode && !mfaToken ? (
+          <GoogleSignInButton
+            mode="signup"
+            disabled={submitting}
+            isMockMode={isMockMode}
+            onCredential={handleGoogleCredential}
+          />
+        ) : null}
 
         {isMockMode ? (
           <Button

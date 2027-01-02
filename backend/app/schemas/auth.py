@@ -11,6 +11,14 @@ def _validate_bcrypt_byte_length(value: str) -> str:
     return value
 
 
+class GoogleLoginRequest(ContractModel):
+    credential: str = Field(min_length=1, max_length=8192)
+
+
+class AuthConfigResponse(ContractModel):
+    google_enabled: bool
+
+
 class LoginRequest(ContractModel):
     email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=1, max_length=128)

@@ -7,6 +7,7 @@ from typing import Any
 SENSITIVE_KEYS = {
     "password",
     "hashed_password",
+    "credential",
     "token",
     "access_token",
     "authorization",
