@@ -1,13 +1,13 @@
-# FinSight backend-only Render Blueprint (free web service).
+# FinSight backend-only Render Blueprint (free web service, primary API host).
 #
-# $0 stack (Tejas deploys; this agent never creates cloud resources):
-#   Frontend  → Vercel or Cloudflare Pages (free) with /api + /health rewrites
-#   API       → this Render free Docker web service
-#   Postgres  → Neon free (NOT Render free Postgres — that plan expires/bills later)
-#   Redis     → Upstash free via REDIS_URL (optional; in-memory fallback if unset)
+# $0 / no credit card stack (Tejas deploys; this agent creates nothing):
+#   Frontend → Vercel Hobby + vercel.json rewrites (same-origin cookies)
+#   API      → this Render free Docker service (if Render demands a card, use
+#              Hugging Face Spaces Docker fallback — see DEPLOY.md; same Dockerfile)
+#   Postgres → Neon Free pooled URL (NOT Render Postgres)
+#   Redis    → Upstash Free via REDIS_URL (optional; never add a card on Upstash)
 #
-# Cookie-JWT stays SameSite=lax because the browser only talks to the frontend
-# origin; Vercel/Cloudflare rewrites proxy /api/* and /health* to this service.
+# Scans run in-process in this single web service (no separate worker).
 
 services:
   - type: web
@@ -24,13 +24,13 @@ services:
       - key: DATABASE_URL
         sync: false # Neon pooled connection string (sslmode=require)
       - key: REDIS_URL
-        sync: false # Upstash redis:// or rediss:// URL (optional)
+        sync: false # Upstash rediss:// URL (optional — leave empty for in-memory)
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRY
         value: "60"
       - key: CORS_ORIGINS
-        sync: false # https://your-app.vercel.app (or Pages URL) — CSRF allowlist
+        sync: false # https://your-app.vercel.app
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE

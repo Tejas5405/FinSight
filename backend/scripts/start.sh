@@ -1,5 +1,7 @@
 #!/bin/sh
-# Render free-tier entrypoint: wait for Neon, migrate, then serve.
+# Single-container entrypoint for Render Free and Hugging Face Spaces Docker.
+# Retries Neon, runs migrations, starts uvicorn. Scan jobs run in this same process
+# (FastAPI BackgroundTasks without Redis, or an in-process Redis consumer thread).
 set -eu
 
 attempts=12
@@ -20,4 +22,13 @@ if [ "$i" -gt "$attempts" ]; then
 fi
 
 alembic upgrade head
-exec uvicorn main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips='*'
+
+# Render injects PORT. Hugging Face Spaces Docker proxies app_port 7860.
+if [ -n "${HF_SPACE_ID:-}${SPACE_ID:-}" ]; then
+  listen_port=7860
+else
+  listen_port="${PORT:-8000}"
+fi
+export PORT="$listen_port"
+
+exec uvicorn main:app --host 0.0.0.0 --port "$listen_port" --proxy-headers --forwarded-allow-ips='*'

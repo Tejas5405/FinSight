@@ -1,115 +1,140 @@
-# FinSight deploy guide ($0 free-tier)
+# FinSight deploy guide — $0, **no credit card**
 
-This agent does **not** deploy or create cloud resources — Tejas wires free tiers and applies AWS IAM separately. Budget target: **$0** (AWS free tier, no credits, no paid Render/Neon/Upstash/Vercel plans).
+This agent does **not** deploy or create cloud resources. Tejas signs up and wires free tiers only. **Do not add a credit card** to any of these providers (especially Upstash — adding a card converts free DBs toward paid).
 
-## Architecture (zero-cost)
+Research baseline (Dec 2026 / current free tiers Tejas targets):
 
-| Layer | Free provider | Notes |
+| Service | Card required? | Role |
 | --- | --- | --- |
-| Frontend | **Vercel** or **Cloudflare Pages** | SPA + rewrite proxy |
-| API | **Render** free Docker web service | Sleeps when idle; cold start OK |
-| Postgres | **Neon** free | Use the **pooled** connection string; **not** Render free Postgres (expires) |
-| Redis | **Upstash** free (optional) | `REDIS_URL`; app falls back to in-memory if unset |
-| AWS | Free-tier account + **$1 Budgets alert** | Read-only IAM; Cost Explorer cached 24h |
+| **Vercel Hobby** | No | Frontend + `/api` rewrites |
+| **Neon Free** | No | Postgres (pooled) |
+| **Upstash Free** | No — **never add a card** | Optional Redis (`REDIS_URL`) |
+| **Render Free** web | Usually no; some new accounts see “Add card / authorize $1” | Primary API host |
+| **Hugging Face Spaces Docker** | **Verify at create-time** — current Hub docs say Gradio/Docker Spaces need a paid plan (PRO/Team) even on free CPU Basic hardware | Intended API fallback if Render demands a card; skip if HF also demands PRO/card |
 
-## Why same-origin rewrites (not split domains)
+**Do not use:** Cloudflare Pages/Workers, Fly.io, Railway, Cloud Run, or any host that requires a card.
 
-FinSight auth is an **HttpOnly cookie JWT** with CSRF Origin/Referer checks.
+## Architecture
 
-- The browser only talks to the **frontend origin**.
-- `vercel.json` / Cloudflare `_redirects` proxy `/api/*` and `/health*` to the Render backend.
-- Cookies stay `SameSite=lax` + `Secure=true` (HTTPS frontend).
-- Split `*.vercel.app` + `*.onrender.com` without a proxy would need `SameSite=none` + credentialed CORS — intentionally avoided.
+| Layer | Provider | Notes |
+| --- | --- | --- |
+| Frontend | **Vercel Hobby only** | `vercel.json` rewrites → API host |
+| API (primary) | **Render Free** Docker | `render.yaml` → `backend/` |
+| API (fallback) | **HF Spaces Docker** | Same `backend/Dockerfile`; `app_port: 7860`; can be **private** |
+| Postgres | **Neon Free** | Pooled URL + TLS — **not** Render Postgres |
+| Redis | **Upstash Free** (optional) | In-memory fallback if unset |
+| AWS | Free tier + **$1 Budgets alert** | Read-only IAM; CE cached 24h |
 
-Replace `YOUR_RENDER_BACKEND` in `vercel.json` and `public/_redirects` with the real Render hostname before deploying the frontend.
+### One container, no paid worker
+
+`backend/Dockerfile` is the only API image. Scans run **inside that same process**:
+
+- Without `REDIS_URL` → FastAPI `BackgroundTasks` in-process
+- With Upstash `REDIS_URL` → Redis lists + a **daemon thread in the same uvicorn process** (`start_scan_worker_if_configured`)
+
+Never add a second Render/HF “worker” service.
+
+## Why same-origin Vercel rewrites
+
+Cookie-JWT + CSRF Origin checks need one browser origin:
+
+- Vercel serves the SPA and proxies `/api/*` + `/health*` to Render or HF.
+- Cookies stay `SameSite=lax` + `Secure=true`.
+- Set rewrite destinations in `vercel.json` to the API base URL after it exists.
 
 ## Step-by-step (Tejas)
 
-### 1) Neon Postgres (free)
+### 1) Neon Free (no card)
 
-1. Create a Neon project (Postgres 16).
-2. Copy the **pooled** connection string (`…-pooler.…neon.tech…`), not the direct one.
-3. Prefer including `sslmode=require` (the app also adds it for `*.neon.tech` if missing).
-4. Save as `DATABASE_URL` for Render.
+1. Sign up for Neon Free (Postgres 16).
+2. Copy the **pooled** connection string (`…-pooler.…neon.tech…`).
+3. Prefer `sslmode=require` (the app adds it for `*.neon.tech` if missing).
+4. Keep as `DATABASE_URL`.
 
-### 2) Upstash Redis (optional free)
+### 2) Upstash Free (optional — no card, never add one)
 
-1. Create an Upstash Redis database.
-2. Copy the Redis URL (`rediss://…` TLS is fine).
-3. Save as `REDIS_URL`. If omitted, scan queue + SlowAPI use in-memory fallback (OK for a single free Render instance).
+1. Create a free Redis DB **without** entering payment details.
+2. Copy `rediss://…` → `REDIS_URL`.
+3. If omitted, rate limits + scans still work in-memory on the single free API instance.
 
-### 3) Render backend (free web service)
+### 3A) Backend primary — Render Free
 
-1. Push this branch (or merge the stack) to GitHub.
-2. Render → **New → Blueprint** → select the repo → confirm `render.yaml` (backend only).
-3. Enter every `sync: false` value when prompted (table below).
-4. After first deploy, note the public hostname: `https://<service>.onrender.com`.
-5. Migrations run in `backend/scripts/start.sh` (retry Neon → `alembic upgrade head` → uvicorn). Health check path: `/health` (longer start period for cold starts).
+1. Push this branch / merge the stack to GitHub.
+2. Render → **New → Blueprint** → `render.yaml` (backend only).
+3. If Render asks to **add a card / authorize $1**, cancel and use **§3B** instead. Do not add a card.
+4. Fill every `sync: false` env (table below). `JWT_SECRET` is `generateValue: true`.
+5. Note the URL: `https://<service>.onrender.com`.
+6. Start command is `backend/scripts/start.sh` (Neon retry → migrate → uvicorn). Health: `/health`.
 
-### 4) Frontend (Vercel **or** Cloudflare Pages)
+### 3B) Backend fallback — Hugging Face Spaces Docker (if Render demands a card)
 
-**Vercel**
+1. On huggingface.co → **New Space** → SDK **Docker** → visibility **private** if you want the API hidden → hardware **CPU Basic**.
+2. If the UI requires **PRO / payment / card**, **stop**. Do not upgrade. Prefer retrying Render or pausing until a no-card path exists.
+3. If Docker Space creation succeeds without a card, push a flat Space root (canonical image is still `backend/Dockerfile`):
 
-1. Set rewrite destinations in `vercel.json` to `https://<service>.onrender.com/...`.
-2. Import the GitHub repo → Framework Vite → build `npm run build` → output `dist`.
-3. Env: `VITE_USE_MOCK_API=false`, `VITE_API_BASE_URL=` (empty → same-origin `/api`).
-4. Deploy. Open the Vercel URL (not the Render URL) for the app.
+```bash
+rm -rf /tmp/finsight-space && mkdir -p /tmp/finsight-space
+cp -a backend/. /tmp/finsight-space/
+cp deploy/huggingface/README.md /tmp/finsight-space/README.md
+# git init / remote = the Space repo / push
+```
 
-**Cloudflare Pages**
+4. Space README already sets `sdk: docker` and `app_port: 7860`. The entrypoint binds **7860** when `HF_SPACE_ID` / `SPACE_ID` is present.
+5. In Space **Settings → Secrets**, set the same env vars as Render (`DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, AWS_*, optional `REDIS_URL`, etc.).
+6. API URL shape: `https://<user>-<space>.hf.space` — use this in `vercel.json` rewrites.
 
-1. Set rewrite targets in `public/_redirects` to the Render hostname.
-2. Pages project from GitHub → build `npm run build` → output `dist`.
-3. Same Vite env as above.
-4. Deploy. Use the Pages URL as the only browser origin.
+### 4) Frontend — Vercel Hobby (no card)
 
-### 5) Point backend CORS at the frontend
+1. Edit `vercel.json`: replace `YOUR_API_HOST` with the Render or HF hostname (https, no path).
+2. Import the GitHub repo on Vercel Hobby → Vite → `npm run build` → `dist`.
+3. Env: `VITE_USE_MOCK_API=false`, `VITE_API_BASE_URL=` (empty).
+4. Deploy. **Only open the Vercel URL** in the browser (not the raw API host).
 
-Set Render `CORS_ORIGINS` to the exact frontend HTTPS origin (no trailing slash), e.g. `https://finsight.vercel.app`. That drives CSRF allowlisting for cookie mutations.
+### 5) CORS
 
-### 6) AWS read-only role + Budgets alert (plan only here)
+Set API `CORS_ORIGINS` to the exact Vercel origin, e.g. `https://finsight.vercel.app` (no trailing slash).
 
-See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets $1 alert](#aws-budgets-1-alert). Paste `AWS_ROLE_ARN` / `AWS_EXTERNAL_ID` / source keys into Render.
+### 6) AWS IAM + $1 Budgets (plan only here)
+
+See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets $1 alert](#aws-budgets-1-alert).
 
 ## Environment variables
 
 | Variable | Where the value comes from |
 | --- | --- |
-| `APP_ENV` | Blueprint `production` |
-| `DATABASE_URL` | **Tejas** — Neon **pooled** URL (`sync: false`) |
-| `REDIS_URL` | **Tejas** — Upstash URL (`sync: false`, optional) |
-| `JWT_SECRET` | Render `generateValue: true` |
-| `JWT_EXPIRY` | Blueprint `60` |
-| `CORS_ORIGINS` | **Tejas** — frontend HTTPS origin (`sync: false`) |
+| `APP_ENV` | `production` (Blueprint / Space) |
+| `DATABASE_URL` | **Tejas** — Neon pooled URL |
+| `REDIS_URL` | **Tejas** — Upstash (optional) |
+| `JWT_SECRET` | Render `generateValue` **or** Tejas-generated secret on HF |
+| `JWT_EXPIRY` | `60` |
+| `CORS_ORIGINS` | **Tejas** — Vercel Hobby HTTPS origin |
 | `COOKIE_SECURE` | `true` |
-| `COOKIE_SAMESITE` | `lax` (same-origin rewrite proxy) |
-| `TRUSTED_HOSTS` | **Tejas** — Render hostname (`sync: false`) |
-| `AWS_REGION` / `AWS_SCAN_REGIONS` | Blueprint literals |
-| `AWS_ACCESS_KEY_ID` | **Tejas** (`sync: false`) — IAM user that may `sts:AssumeRole` |
-| `AWS_SECRET_ACCESS_KEY` | **Tejas** (`sync: false`) |
-| `AWS_ROLE_ARN` | **Tejas** (`sync: false`) after IAM create |
-| `AWS_EXTERNAL_ID` | **Tejas** (`sync: false`) — must match trust policy |
+| `COOKIE_SAMESITE` | `lax` |
+| `TRUSTED_HOSTS` | **Tejas** — API hostname (`*.onrender.com` or `*.hf.space`) |
+| `AWS_REGION` / `AWS_SCAN_REGIONS` | literals / Blueprint |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | **Tejas** — AssumeRole caller keys |
+| `AWS_ROLE_ARN` / `AWS_EXTERNAL_ID` | **Tejas** after IAM create |
 | `AI_PROVIDER` | `none` by default |
-| `AI_API_KEY` | **Tejas** when enabling Gemini (`sync: false`) |
-| `AI_MODEL` | Blueprint literal |
-| `VITE_USE_MOCK_API` | Frontend host env `false` |
-| `VITE_API_BASE_URL` | empty → same-origin `/api` via rewrites |
+| `AI_API_KEY` | **Tejas** only if enabling Gemini |
+| `VITE_USE_MOCK_API` | Vercel env `false` |
+| `VITE_API_BASE_URL` | empty (same-origin `/api` via rewrites) |
+| `PORT` | Render injects; Spaces entrypoint forces `7860` |
 
 ## Cost Explorer cost safety
 
-AWS Cost Explorer API charges ~**$0.01 per request**. FinSight:
+CE ≈ **$0.01/request**. FinSight:
 
-- Persists CE payloads in Postgres (`cost_snapshots`).
-- Serves `/api/costs` and `/api/costs/changes` from cache for **24 hours** per user/account/range.
-- Allows `?refresh=true` only after a **6 hour** cooldown (otherwise returns cache).
-- Frontend page loads never pass `refresh` (react-query refetch hits the same cached API).
-- Connection verify skips CE by default (`includeCostExplorer=false`).
-- Automated test: `backend/tests/test_cost_explorer_cache_budget.py` proves five repeated loads after the first fill do **not** call CE again.
+- Caches CE payloads in Postgres for **24h** per user/account/range
+- `?refresh=true` only after a **6h** cooldown (else returns cache)
+- Normal Costs page loads never pass `refresh`
+- AWS verify skips CE by default (`includeCostExplorer=false`)
+- Test: `backend/tests/test_cost_explorer_cache_budget.py`
 
-All other AWS usage is free describe/list/get-metric/pricing APIs under the least-privilege role below.
+Other AWS calls are free describe/list/metric/pricing APIs under the least-privilege role.
 
 ## AWS read-only role (plan only — never apply here)
 
-Tejas creates a role in the **account to scan**, trusted by the **account that runs FinSight**, with an ExternalId. Policies are **least privilege** (not `ReadOnlyAccess`): EC2/RDS describe, CloudWatch metrics, Price List, `ce:GetCostAndUsage`, `sts:GetCallerIdentity`.
+Least-privilege inline policy (not `ReadOnlyAccess`): EC2/RDS describe, CloudWatch metrics, Price List, `ce:GetCostAndUsage`, `sts:GetCallerIdentity`.
 
 ### Terraform
 
@@ -119,10 +144,7 @@ terraform init
 terraform plan \
   -var="finsight_aws_account_id=12_DIGIT_FINSIGHT_ACCOUNT" \
   -var="external_id=$(openssl rand -hex 16)"
-# Review plan. Apply only when Tejas is ready.
 ```
-
-Outputs: `aws_role_arn`, `aws_external_id` → paste into Render.
 
 ### CloudFormation
 
@@ -135,61 +157,37 @@ aws cloudformation create-change-set \
   --parameters \
     ParameterKey=FinSightAwsAccountId,ParameterValue=12_DIGIT_FINSIGHT_ACCOUNT \
     ParameterKey=ExternalId,ParameterValue=YOUR_EXTERNAL_ID
-# Review the change set, then execute when ready.
 ```
 
-Also create a source IAM user (or keys) in the FinSight account allowed to `sts:AssumeRole` on that role — Render has no instance role.
+Also create source keys in the FinSight account allowed to `sts:AssumeRole` (Render/HF have no instance role).
 
 ## AWS Budgets $1 alert
 
-Create a **cost budget** so accidental CE/API spend pages Tejas before money accumulates:
+1. Billing → Budgets → Cost budget → **$1.00** / month.
+2. Alert at 50% and 100%; email Tejas.
+3. Templates: `infra/aws/budgets/` (Tejas runs CLI; not applied here).
 
-1. AWS Console → **Billing → Budgets → Create budget**.
-2. Budget type: **Cost budget**.
-3. Period: monthly. Amount: **`$1.00`**.
-4. Scope: all services (or Cost Explorer + this account).
-5. Alert threshold: **100% of budgeted amount** (and optionally 50%).
-6. Email: Tejas’s address.
-7. Confirm. This is a billing alert only — it does not auto-shut off APIs; the app’s CE cache is still required.
-
-CLI sketch (Tejas runs; not applied here):
-
-```bash
-aws budgets create-budget \
-  --account-id 12_DIGIT_ACCOUNT \
-  --budget file://infra/aws/budgets/finsight-one-dollar-budget.json \
-  --notifications-with-subscribers file://infra/aws/budgets/finsight-one-dollar-subscribers.json
-```
-
-See `infra/aws/budgets/` for template JSON.
-
-## Local production-shaped proof (no cloud spend)
+## Local production-shaped proof (no cloud)
 
 ```bash
 docker compose --env-file .env.production.compose up --build -d
 SMOKE_BASE_URL=http://localhost:53000 SMOKE_ORIGIN=http://localhost:53000 ./scripts/prod-smoke.sh
-docker compose --env-file .env.production.compose down
 ```
-
-Uses local Postgres/Redis/Nginx to prove cookie same-origin + production settings. Docker bridge quirks may require `host.docker.internal` (already in `.env.production.compose`).
 
 ## Post-deploy smoke checklist
 
-- [ ] Frontend URL loads Landing without mock-mode banner
-- [ ] `GET /health` and `GET /health/ready` **via the frontend origin** return 200
-- [ ] Sign up → cookie set on frontend host → `/app/overview` loads
-- [ ] Log out / log in works
-- [ ] Findings, Scans, Costs, Remediation, Settings load against the real API
-- [ ] Reload Costs twice quickly — second load stays fast / no new CE spend in AWS Cost Explorer console
-- [ ] Settings persist after reload
-- [ ] `POST /api/aws/verify` succeeds (`includeCostExplorer` left false)
-- [ ] Start a scan; job completes (Redis if configured, else in-process)
-- [ ] AWS Budgets $1 alert email path verified (test notification if offered)
-- [ ] Optional: `AI_PROVIDER=gemini` + `AI_API_KEY`
+- [ ] Signed up for Vercel / Neon / Upstash / Render (or HF) **without** adding a card
+- [ ] Vercel URL loads app (no mock banner)
+- [ ] `/health` and `/health/ready` via **Vercel origin** return 200
+- [ ] Sign up / login sets cookie on Vercel host
+- [ ] Findings, Scans, Costs, Remediation, Settings work
+- [ ] Reload Costs twice — no extra CE spend
+- [ ] Start a scan on the **single** API container; it completes
+- [ ] `$1` Budgets alert configured
+- [ ] Upstash still shows free plan with **no** payment method
 
 ## Free-tier caveats
 
-- Render free web services **sleep**; first request after idle is slow (start script + `/health` tolerate Neon wake).
-- Neon free compute can suspend; pooled URL + `sslmode=require` + connect retries handle that.
-- Upstash free is enough for rate limits / scan jobs; omitting Redis is OK for a single instance.
-- Never enable Render paid Postgres/Redis or upgrade plans if the budget must stay $0.
+- Render free sleeps; Neon may suspend — start script retries DB connect.
+- HF free CPU Basic also sleeps when idle; private Space hides the API UI but Vercel still proxies.
+- If **both** Render and HF demand a card/paid plan, stop — do not add a card; there is no approved paid fallback in this guide.

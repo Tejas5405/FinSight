@@ -1,6 +1,0 @@
-# Cloudflare Pages: same-origin proxy for cookie-JWT (SameSite=lax).
-# Replace YOUR_RENDER_BACKEND with the Render free web service hostname.
-/api/* https://YOUR_RENDER_BACKEND.onrender.com/api/:splat 200
-/health https://YOUR_RENDER_BACKEND.onrender.com/health 200
-/health/* https://YOUR_RENDER_BACKEND.onrender.com/health/:splat 200
-/* /index.html 200
