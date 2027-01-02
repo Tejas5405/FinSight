@@ -38,3 +38,10 @@ trivy-*.sarif
 # Environment files
 .env*
 !.env.example
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan*
+*.tfvars
