@@ -56,8 +56,8 @@ export function FindingDetailPage() {
     return (
       <div className="space-y-5" aria-busy="true">
         <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-36 w-full rounded-lg" />
-        <Skeleton className="h-72 w-full rounded-lg" />
+        <Skeleton className="h-36 w-full rounded-none" />
+        <Skeleton className="h-72 w-full rounded-none" />
       </div>
     );
   }
@@ -253,7 +253,7 @@ export function FindingDetailPage() {
                   <dd className="mt-1"><ConfidenceLabel confidence={finding.savings.confidence} /></dd>
                 </div>
               </dl>
-              <div className="rounded-md border border-fs-border-subtle bg-fs-surface-subtle/60 p-3 text-fs-ink-muted">
+              <div className="rounded-none border border-fs-border-subtle bg-fs-surface-subtle/60 p-3 text-fs-ink-muted">
                 Detection relies exclusively on AWS API resource metadata and CloudWatch telemetry windows. No AI judgment was used to trigger this rule.
               </div>
             </CardContent>
@@ -447,7 +447,7 @@ export function FindingDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-xs leading-relaxed">
               {activeExplanation?.caveats && (
-                <div className="rounded border border-fs-warning/30 bg-fs-warning-soft p-3 text-fs-warning-ink">
+                <div className="rounded-none border border-fs-warning/30 bg-fs-warning-soft p-3 text-fs-warning-ink">
                   <p className="font-semibold">Engineering Caveat</p>
                   <p className="mt-1">{activeExplanation.caveats}</p>
                 </div>

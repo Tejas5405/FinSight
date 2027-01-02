@@ -151,12 +151,12 @@ export function OverviewPage() {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-[108px] w-full rounded-lg" />
+            <Skeleton key={i} className="h-[108px] w-full rounded-none" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <Skeleton className="h-[370px] w-full rounded-lg xl:col-span-7" />
-          <Skeleton className="h-[370px] w-full rounded-lg xl:col-span-5" />
+          <Skeleton className="h-[370px] w-full rounded-none xl:col-span-7" />
+          <Skeleton className="h-[370px] w-full rounded-none xl:col-span-5" />
         </div>
       </div>
     );
@@ -277,7 +277,7 @@ export function OverviewPage() {
         {activeScan?.status === 'running' && activeScan.progress && (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-fs-info/30 bg-fs-info-soft px-4 py-2.5 text-xs text-fs-ink"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-fs-info/30 bg-fs-info-soft px-4 py-2.5 text-xs text-fs-ink"
           >
             <span className="font-medium inline-flex items-center gap-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-fs-info" />
@@ -296,13 +296,13 @@ export function OverviewPage() {
         {isStaleScan && (
           <div
             role="note"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-fs-warning/30 bg-fs-warning-soft px-4 py-2.5 text-xs text-fs-warning-ink"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-fs-warning/30 bg-fs-warning-soft px-3.5 py-2 text-[11px] sm:text-xs text-fs-warning-ink"
           >
             <span className="inline-flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-fs-warning" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-fs-warning" />
               Telemetry snapshot is older than 24 hours ({formatRelativeTime(overview.lastScanAt)}). Run a fresh read-only scan to verify resource state.
             </span>
-            <Button size="sm" variant="outline" onClick={handleStartScan} className="h-7 text-[11px]">
+            <Button size="sm" variant="outline" onClick={handleStartScan} className="h-6 px-2.5 text-[11px]">
               Refresh Snapshot
             </Button>
           </div>
@@ -362,22 +362,22 @@ export function OverviewPage() {
             </div>
           </Card>
 
-          {/* 2. Potential Monthly Waste — explicitly qualified as NOT realized */}
-          <Card className="p-4 border-fs-teal/35 bg-fs-teal-soft/45 flex flex-col justify-between gap-2">
+          {/* 2. Potential Monthly Waste — Architectural Cobalt focal anchor (NOT realized) */}
+          <Card className="p-4 bg-[#0755B5] text-[#F4F2E8] border-[#0755B5] dark:bg-[#0A3E82] dark:border-[#5BA3F5]/50 fs-grid-pattern flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-fs-ink-secondary whitespace-nowrap">
+              <p className="text-xs font-medium text-[#F4F2E8]/85 whitespace-nowrap">
                 Potential Savings (Est.)
               </p>
-              <span className="text-[11px] font-medium text-fs-teal-deep dark:text-fs-teal whitespace-nowrap">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#F4F2E8]/80 whitespace-nowrap">
                 Not realized
               </span>
             </div>
             <div>
-              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-fs-teal-deep dark:text-fs-teal tabular-nums tracking-[-0.03em] leading-none">
+              <p className="flex flex-wrap items-baseline gap-x-1 font-mono text-xl xl:text-[26px] font-semibold text-[#F4F2E8] tabular-nums tracking-[-0.03em] leading-none">
                 <span>{formatCurrency(scopedSummary.potentialMonthlySavings)}</span>
-                <span className="text-xs font-normal tracking-normal text-fs-ink-muted">/mo</span>
+                <span className="text-xs font-normal tracking-normal text-[#F4F2E8]/75">/mo</span>
               </p>
-              <p className="mt-1.5 text-[11px] text-fs-ink-muted">
+              <p className="mt-1.5 text-[11px] text-[#F4F2E8]/80">
                 Deterministic On-Demand list rates
               </p>
             </div>
@@ -445,7 +445,7 @@ export function OverviewPage() {
                     : 'Cost Explorer telemetry'}
                 </CardDescription>
               </div>
-              <div className="inline-flex shrink-0 self-start sm:self-auto rounded-md border border-fs-border bg-fs-surface-subtle p-0.5">
+              <div className="inline-flex shrink-0 self-start sm:self-auto rounded-none border border-fs-border bg-fs-surface-subtle p-0.5">
                 {([
                   { key: 'trend', label: 'Daily Trend' },
                   { key: 'service', label: 'By Service' },
@@ -456,7 +456,7 @@ export function OverviewPage() {
                     type="button"
                     aria-pressed={chartView === tab.key}
                     onClick={() => setChartView(tab.key)}
-                    className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer ${
+                    className={`whitespace-nowrap rounded-none px-2.5 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer ${
                       chartView === tab.key
                         ? 'bg-fs-surface text-fs-ink shadow-xs'
                         : 'text-fs-ink-muted hover:text-fs-ink'

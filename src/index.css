@@ -11,6 +11,14 @@
   --color-fs-ink-muted: var(--fs-ink-muted);
   --color-fs-border: var(--fs-border);
   --color-fs-border-subtle: var(--fs-border-subtle);
+  --color-fs-guide: var(--fs-guide);
+  --color-fs-guide-strong: var(--fs-guide-strong);
+  --color-fs-guide-inverse: var(--fs-guide-inverse);
+  --color-fs-cobalt: var(--fs-cobalt);
+  --color-fs-cobalt-hover: var(--fs-cobalt-hover);
+  --color-fs-cobalt-soft: var(--fs-cobalt-soft);
+  --color-fs-cobalt-mid: var(--fs-cobalt-mid);
+  --color-fs-ivory: var(--fs-ivory);
   --color-fs-navy: var(--fs-navy);
   --color-fs-slate: var(--fs-slate);
   --color-fs-teal: var(--fs-teal);
@@ -31,72 +39,129 @@
   --color-fs-data-violet: var(--fs-data-violet);
   --color-fs-data-cyan: var(--fs-data-cyan);
   --shadow-fs-popover: var(--fs-shadow-popover);
+  --font-display: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-pixel: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   :root {
-    --fs-canvas: #F4F7FA;
-    --fs-surface: #FFFFFF;
-    --fs-surface-subtle: #EDF2F6;
+    /* Exact architectural scale & rhythm tokens (aligned to nualt.fr/en) */
+    --type-ratio: 1.33;
+    --text-body: 1rem;
+    --text-caption: calc(var(--text-body) / var(--type-ratio));
+    --text-h4: calc(var(--text-body) * var(--type-ratio));
+    --text-h3: calc(var(--text-h4) * var(--type-ratio));
+    --text-h2: calc(var(--text-h3) * var(--type-ratio));
+    --text-h1: calc(var(--text-h2) * var(--type-ratio));
+    --space-section: 6rem;
+    --space-group: 3rem;
+    --space-columns: 2rem;
+    --space-text-action: 1.5rem;
+    --space-cell: 1rem;
+    --nav-swap: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Signature Ivory & Cobalt Blueprint Light Theme */
+    --blue: #0755B5;
+    --ivory: #F4F2E8;
+    --background-secondary: #F5F0E6;
+    --fs-canvas: var(--ivory);
+    --fs-surface: #FAF8F1;
+    --fs-surface-subtle: #EAE6D7;
     --fs-surface-elevated: #FFFFFF;
-    --fs-ink: #111C2E;
-    --fs-ink-secondary: #26364B;
-    --fs-ink-muted: #4E6075;
-    --fs-border: #DCE4EC;
-    --fs-border-subtle: #E7EDF3;
-    --fs-navy: #111C2E;
-    --fs-slate: #26364B;
-    --fs-teal: #16A99A;
-    --fs-teal-deep: #087F75;
-    --fs-teal-deep-hover: #06675F;
-    --fs-teal-soft: #E7F6F4;
-    --fs-mint: #A7E8D5;
-    --fs-success: #126B58;
-    --fs-success-soft: #E7F5F1;
-    --fs-warning: #9A630C;
-    --fs-warning-soft: #FDF5E7;
-    --fs-warning-ink: #6B4408;
-    --fs-critical: #B42D39;
-    --fs-critical-soft: #FDEEEF;
-    --fs-info: #2B629E;
-    --fs-info-soft: #EBF3FB;
-    --fs-data-blue: #3F7AD6;
-    --fs-data-violet: #6E63C4;
-    --fs-data-cyan: #1F91A3;
-    --fs-shadow-popover: 0 10px 28px -8px rgba(17, 28, 46, 0.14), 0 2px 6px -1px rgba(17, 28, 46, 0.06);
-    --radius: 0.5rem;
+    --fs-ivory: var(--ivory);
+    --fs-cobalt: var(--blue);
+    --fs-cobalt-hover: #054494;
+    --fs-cobalt-soft: #E2ECF8;
+    --fs-cobalt-mid: #5E92D1;
+    --fs-guide: rgba(7, 85, 181, 0.28);
+    --fs-guide-strong: rgba(7, 85, 181, 0.42);
+    --fs-guide-inverse: rgba(244, 242, 232, 0.34);
+
+    /* Executive Ink Hierarchy on Ivory */
+    --fs-ink: #0B2548;
+    --fs-ink-secondary: #15407A;
+    --fs-ink-muted: #326DAA;
+    --fs-border: rgba(7, 85, 181, 0.28);
+    --fs-border-subtle: rgba(7, 85, 181, 0.16);
+    --fs-navy: #0755B5;
+    --fs-slate: #1A4478;
+
+    /* Map interactive tokens consistently to Architectural Cobalt */
+    --fs-teal: #0755B5;
+    --fs-teal-deep: #0755B5;
+    --fs-teal-deep-hover: #054494;
+    --fs-teal-soft: #E2ECF8;
+    --fs-mint: #CBDDF5;
+
+    /* Accessible Semantic FinOps Status Tokens */
+    --fs-success: #0E6B53;
+    --fs-success-soft: #E2F2EC;
+    --fs-warning: #945907;
+    --fs-warning-soft: #F9EFD9;
+    --fs-warning-ink: #643B04;
+    --fs-critical: #B02333;
+    --fs-critical-soft: #FBE9EB;
+    --fs-info: #0755B5;
+    --fs-info-soft: #E2ECF8;
+    --fs-data-blue: #0755B5;
+    --fs-data-violet: #4355A8;
+    --fs-data-cyan: #1A72B8;
+    --fs-shadow-popover: 0 12px 30px -10px rgba(7, 45, 94, 0.18), 0 0 0 1px rgba(7, 85, 181, 0.22);
+    --radius: 0px;
+
+    /* Custom inline blueprint cursors (zero external requests) */
+    --fs-cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M3 2L3 16L7.2 12.2L10.2 18L12.1 17L9.1 11.4L14.5 11.4L3 2Z' fill='%230755B5' stroke='%23F4F2E8' stroke-width='1.3' stroke-linejoin='miter'/%3E%3C/svg%3E") 3 2, auto;
+    --fs-cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2' y='2' width='16' height='16' fill='%230755B5' fill-opacity='0.14' stroke='%230755B5' stroke-width='1.2'/%3E%3Crect x='8' y='8' width='4' height='4' fill='%230755B5'/%3E%3C/svg%3E") 10 10, pointer;
   }
 
   .dark {
-    --fs-canvas: #0B1220;
-    --fs-surface: #111C2E;
-    --fs-surface-subtle: #18263A;
-    --fs-surface-elevated: #203149;
-    --fs-ink: #EDF3FA;
-    --fs-ink-secondary: #CBD6E4;
-    --fs-ink-muted: #A2B1C3;
-    --fs-border: #293B51;
-    --fs-border-subtle: #1F2F44;
-    --fs-navy: #172438;
-    --fs-slate: #26364B;
-    --fs-teal: #3CCBC0;
-    --fs-teal-deep: #2AB8AA;
-    --fs-teal-deep-hover: #4ED1C4;
-    --fs-teal-soft: #122D33;
-    --fs-mint: #1E4D4E;
-    --fs-success: #4FD4B8;
-    --fs-success-soft: #112A2A;
-    --fs-warning: #EDB456;
-    --fs-warning-soft: #261E12;
-    --fs-warning-ink: #F4CE8B;
+    /* Midnight Blueprint Dark Theme */
+    --fs-canvas: #061529;
+    --fs-surface: #0B213E;
+    --fs-surface-subtle: #112C50;
+    --fs-surface-elevated: #153661;
+    --fs-ivory: #F4F2E8;
+    --fs-cobalt: #0A3E82;
+    --fs-cobalt-hover: #1050A3;
+    --fs-cobalt-soft: #102B4F;
+    --fs-cobalt-mid: #4B8EE2;
+    --fs-guide: rgba(143, 186, 237, 0.24);
+    --fs-guide-strong: rgba(143, 186, 237, 0.42);
+    --fs-guide-inverse: rgba(244, 242, 232, 0.28);
+
+    --fs-ink: #F4F2E8;
+    --fs-ink-secondary: #C8D9EE;
+    --fs-ink-muted: #8FAACD;
+    --fs-border: rgba(143, 186, 237, 0.24);
+    --fs-border-subtle: rgba(143, 186, 237, 0.14);
+    --fs-navy: #0B2952;
+    --fs-slate: #173B6B;
+
+    /* Map interactive tokens to Luminous Blueprint Blue */
+    --fs-teal: #5BA3F5;
+    --fs-teal-deep: #4A93F0;
+    --fs-teal-deep-hover: #70B0FA;
+    --fs-teal-soft: #112D54;
+    --fs-mint: #1B4173;
+
+    /* Accessible Semantic FinOps Status Tokens (Dark) */
+    --fs-success: #52D4AE;
+    --fs-success-soft: #0F2B28;
+    --fs-warning: #F0B654;
+    --fs-warning-soft: #2A2010;
+    --fs-warning-ink: #F5CE87;
     --fs-critical: #F47C86;
-    --fs-critical-soft: #2F191F;
-    --fs-info: #74AEF2;
-    --fs-info-soft: #15253B;
-    --fs-data-blue: #6B9FF0;
-    --fs-data-violet: #988EE3;
-    --fs-data-cyan: #56BFD0;
-    --fs-shadow-popover: 0 14px 36px -10px rgba(0, 0, 0, 0.6), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
+    --fs-critical-soft: #31171F;
+    --fs-info: #78B4F7;
+    --fs-info-soft: #102849;
+    --fs-data-blue: #5BA3F5;
+    --fs-data-violet: #9CA4F0;
+    --fs-data-cyan: #59B9EC;
+    --fs-shadow-popover: 0 16px 40px -12px rgba(2, 10, 22, 0.72), 0 0 0 1px rgba(143, 186, 237, 0.24);
+
+    --fs-cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M3 2L3 16L7.2 12.2L10.2 18L12.1 17L9.1 11.4L14.5 11.4L3 2Z' fill='%23F4F2E8' stroke='%23061529' stroke-width='1.3' stroke-linejoin='miter'/%3E%3C/svg%3E") 3 2, auto;
+    --fs-cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2' y='2' width='16' height='16' fill='%23F4F2E8' fill-opacity='0.14' stroke='%23F4F2E8' stroke-width='1.2'/%3E%3Crect x='8' y='8' width='4' height='4' fill='%23F4F2E8'/%3E%3C/svg%3E") 10 10, pointer;
   }
 
   html {
@@ -104,15 +169,32 @@
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--fs-canvas);
     color: var(--fs-ink);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  .fs-blueprint-cursor {
+    cursor: var(--fs-cursor-default);
+  }
+
+  .fs-blueprint-cursor a,
+  .fs-blueprint-cursor button,
+  .fs-blueprint-cursor [role="button"],
+  .fs-blueprint-cursor summary {
+    cursor: var(--fs-cursor-pointer);
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  .font-pixel {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
   }
 
   code, pre, .font-mono {
@@ -128,41 +210,672 @@
   text-wrap: balance;
 }
 
-/* Subtle control-room grid overlay for dark authority hero/auth panels */
+/* =====================================================================
+   ARCHITECTURAL BLUEPRINT UTILITIES
+   ===================================================================== */
+
 .fs-grid-pattern {
   background-image:
-    linear-gradient(to right, rgba(167, 232, 213, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(167, 232, 213, 0.06) 1px, transparent 1px);
-  background-size: 28px 28px;
+    linear-gradient(to right, rgba(244, 242, 232, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 242, 232, 0.1) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-/* Accessible skip-to-main link (hidden until keyboard focus) */
+.fs-grid-pattern-ivory {
+  background-image:
+    linear-gradient(to right, rgba(7, 85, 181, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(7, 85, 181, 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.dark .fs-grid-pattern-ivory {
+  background-image:
+    linear-gradient(to right, rgba(143, 186, 237, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(143, 186, 237, 0.09) 1px, transparent 1px);
+}
+
+.fs-dashed-b {
+  border-bottom: 1px dashed var(--fs-guide-strong);
+}
+
+.fs-dashed-t {
+  border-top: 1px dashed var(--fs-guide-strong);
+}
+
+.fs-dashed-r {
+  border-right: 1px dashed var(--fs-guide-strong);
+}
+
+.fs-dashed-box {
+  border: 1px dashed var(--fs-guide-strong);
+}
+
+.fs-dashed-b-inverse {
+  border-bottom: 1px dashed var(--fs-guide-inverse);
+}
+
+.fs-dashed-box-inverse {
+  border: 1px dashed var(--fs-guide-inverse);
+}
+
+/* Sharp 0px accessible skip-to-main link */
 .fs-skip-link {
   position: fixed;
   top: 0.75rem;
   left: 0.75rem;
   z-index: 100;
   padding: 0.5rem 0.875rem;
-  border-radius: 0.375rem;
-  background-color: var(--fs-teal-deep);
-  color: #ffffff;
+  border-radius: 0;
+  background-color: var(--fs-cobalt);
+  border: 1px solid var(--fs-ivory);
+  color: var(--fs-ivory);
   font-size: 0.75rem;
   font-weight: 600;
-  transform: translateY(-200%);
-  transition: transform 120ms ease;
-}
-
-.dark .fs-skip-link {
-  color: #0B1220;
+  transform: translateY(-220%);
+  transition: transform 140ms ease;
 }
 
 .fs-skip-link:focus-visible {
   transform: translateY(0);
-  outline: 2px solid var(--fs-teal);
+  outline: 2px solid var(--fs-cobalt);
   outline-offset: 2px;
 }
 
-/* Subtle pointer-tracking radial sheen (0 React re-renders; CSS vars only) */
+/* =====================================================================
+   SIGNATURE MOTION CHOREOGRAPHY (Compositor-only: transform / opacity)
+   Mirrors nualt.fr/en: rolling-text, tetris-fall, pixel-arrow,
+   route-x / route-y, maze-trace, media-shimmer, window-appear, page-appear
+   ===================================================================== */
+
+@keyframes fs-rolling-unfold {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0%, 0);
+  }
+}
+
+@keyframes fs-tetris-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -140px, 0);
+  }
+  18% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fs-tetris-pulse {
+  0%, 100% {
+    opacity: 0.94;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes fs-pixel-nudge {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(5px, -5px, 0);
+  }
+}
+
+@keyframes fs-route-x {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fs-route-y {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fs-maze-trace {
+  0% {
+    stroke-dashoffset: 480;
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.7;
+  }
+}
+
+@keyframes fs-media-shimmer {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-18deg);
+  }
+  100% {
+    transform: translate3d(230%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes fs-trace-dash {
+  0% {
+    stroke-dashoffset: 160;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fs-type-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fs-wordmark-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fs-page-appear {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fs-window-appear {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fs-logo-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Rolling text lines (block display so multi-line headings stack consistently) */
+.fs-rolling-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.09em;
+  margin-bottom: -0.05em;
+}
+
+.fs-rolling-line > span {
+  display: block;
+  opacity: 0;
+  transform: translate3d(0, 108%, 0);
+  will-change: transform, opacity;
+}
+
+.fs-rolling-line[data-visible='true'] > span {
+  animation: fs-rolling-unfold 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Falling Tetris blocks */
+.fs-tetris-block {
+  opacity: 0;
+  transform: translate3d(0, -140px, 0);
+  will-change: transform, opacity;
+}
+
+.fs-tetris-block[data-active='true'] {
+  animation: fs-tetris-fall 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fs-tetris-glint {
+  animation: fs-tetris-pulse 3.6s ease-in-out infinite;
+}
+
+/* Pixel diagonal arrow nudge */
+.fs-pixel-arrow-animate {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .fs-pixel-arrow-animate {
+  animation: fs-pixel-nudge 900ms ease-in-out infinite;
+}
+
+/* Isometric stack interactive plate motion */
+.fs-iso-layer {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+}
+
+/* Dashed blueprint connector tracing */
+.fs-trace-connector {
+  stroke-dasharray: 6 6;
+  animation: fs-trace-dash 9s linear infinite;
+}
+
+/* Route-X / Route-Y traveling circuit pulses */
+.fs-route-x {
+  position: relative;
+  overflow: hidden;
+}
+
+.fs-route-x-beam {
+  animation: fs-route-x 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.fs-route-y-beam {
+  animation: fs-route-y 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Maze path trace animation */
+.fs-maze-path {
+  stroke-dasharray: 480;
+  animation: fs-maze-trace 6s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+/* Hero blueprint radar scan sweep (compositor-only translateX) */
+@keyframes fs-hero-scan-sweep {
+  0% {
+    transform: translate3d(-12%, 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(112%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.fs-hero-scan-beam {
+  animation: fs-hero-scan-sweep 8.5s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.fs-hero-canvas:hover .fs-hero-scan-beam {
+  animation-play-state: paused;
+}
+
+/* Subtle pulsing dashed dependency links on hero topology */
+@keyframes fs-dep-flow {
+  0% {
+    stroke-dashoffset: 36;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.fs-dep-link {
+  stroke-dasharray: 5 7;
+  animation: fs-dep-flow 3.2s linear infinite;
+}
+
+/* Pointer-tracking blueprint crosshair hairlines (0 React re-renders) */
+.fs-hero-canvas {
+  --cx: -100px;
+  --cy: -100px;
+  --c-opacity: 0;
+  background:
+    radial-gradient(ellipse 88% 72% at 50% 62%, rgba(30, 118, 224, 0.42) 0%, rgba(7, 85, 181, 0) 68%),
+    radial-gradient(circle at 15% 15%, rgba(244, 242, 232, 0.08) 0%, transparent 45%),
+    linear-gradient(180deg, #064EA6 0%, #0755B5 48%, #04387C 100%);
+}
+
+.dark .fs-hero-canvas {
+  background:
+    radial-gradient(ellipse 88% 72% at 50% 62%, rgba(45, 128, 235, 0.30) 0%, rgba(10, 62, 130, 0) 70%),
+    radial-gradient(circle at 15% 15%, rgba(143, 186, 237, 0.09) 0%, transparent 45%),
+    linear-gradient(180deg, #082F66 0%, #0A3E82 52%, #051F46 100%);
+}
+
+.fs-hero-crosshair-x,
+.fs-hero-crosshair-y {
+  pointer-events: none;
+  opacity: var(--c-opacity);
+  transition: opacity 180ms ease;
+}
+
+.fs-hero-crosshair-x {
+  transform: translate3d(0, var(--cy), 0);
+}
+
+.fs-hero-crosshair-y {
+  transform: translate3d(var(--cx), 0, 0);
+}
+
+/* Isometric tower rise-in & tactile Z-lift */
+@keyframes fs-iso-tower-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.fs-iso-tower {
+  opacity: 0;
+  animation: fs-iso-tower-rise 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fs-iso-tower-lift {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+@keyframes fs-beacon-ping {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.fs-beacon-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fs-beacon-ping 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Studio-lit cobalt stage for Capabilities 2.5D isometric pipeline stack */
+.fs-stack-stage {
+  background:
+    radial-gradient(ellipse 80% 65% at 50% 48%, rgba(36, 126, 232, 0.42) 0%, rgba(7, 85, 181, 0) 70%),
+    radial-gradient(circle at 82% 16%, rgba(244, 242, 232, 0.1) 0%, transparent 44%),
+    linear-gradient(180deg, #06499E 0%, #0755B5 46%, #043271 100%);
+}
+
+.dark .fs-stack-stage {
+  background:
+    radial-gradient(ellipse 80% 65% at 50% 48%, rgba(52, 134, 240, 0.30) 0%, rgba(10, 62, 130, 0) 72%),
+    radial-gradient(circle at 82% 16%, rgba(143, 186, 237, 0.1) 0%, transparent 44%),
+    linear-gradient(180deg, #072959 0%, #0A3E82 50%, #051B3B 100%);
+}
+
+@keyframes fs-stack-callout-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.fs-stack-callout {
+  animation: fs-stack-callout-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fs-stack-rail-progress {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+}
+
+/* Media shimmer sweep on image & brief frames */
+.fs-media-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.fs-media-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 242, 232, 0.32) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-130%, 0, 0) skewX(-18deg);
+}
+
+.fs-media-shimmer:hover::after {
+  animation: fs-media-shimmer 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Blinking typing caret */
+.fs-caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.05em;
+  vertical-align: text-bottom;
+  background-color: #0755B5;
+  animation: fs-type-blink 1s steps(1) infinite;
+}
+
+.dark .fs-caret {
+  background-color: #5BA3F5;
+}
+
+/* Entrance animations across BOTH landing & inner app views */
+.fs-page-appear {
+  animation: fs-page-appear 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fs-window-appear[data-visible='true'] {
+  animation: fs-window-appear 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fs-logo-rise {
+  animation: fs-logo-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fs-wordmark-rise[data-visible='true'] {
+  animation: fs-wordmark-rise 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Studio-lit architectural footer wordmark stage */
+.fs-wordmark-stage {
+  --wx: 0;
+  --wy: 0;
+  --wsx: 50%;
+  --wsy: 50%;
+  --ws-opacity: 0;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px dashed rgba(244, 242, 232, 0.28);
+  background:
+    radial-gradient(ellipse 72% 85% at 50% 82%, rgba(44, 134, 238, 0.34) 0%, rgba(7, 85, 181, 0) 70%),
+    linear-gradient(180deg, rgba(4, 42, 92, 0.22) 0%, rgba(7, 85, 181, 0) 42%, rgba(2, 24, 56, 0.42) 100%);
+}
+
+.dark .fs-wordmark-stage {
+  border-top-color: rgba(143, 186, 237, 0.24);
+  background:
+    radial-gradient(ellipse 72% 85% at 50% 82%, rgba(56, 140, 245, 0.26) 0%, rgba(10, 62, 130, 0) 72%),
+    linear-gradient(180deg, rgba(3, 18, 40, 0.34) 0%, rgba(10, 62, 130, 0) 44%, rgba(2, 12, 28, 0.56) 100%);
+}
+
+/* Pointer-tracking blueprint illumination halo (0 React re-renders) */
+.fs-wordmark-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--ws-opacity);
+  transition: opacity 260ms ease;
+  background: radial-gradient(
+    420px circle at var(--wsx) var(--wsy),
+    rgba(244, 242, 232, 0.16),
+    rgba(91, 163, 245, 0.08) 42%,
+    transparent 70%
+  );
+}
+
+/* Subtle architectural horizontal shimmer sweep across the stripe cutout */
+@keyframes fs-wordmark-scan {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(125%, 0, 0);
+  }
+}
+
+.fs-wordmark-scan {
+  animation: fs-wordmark-scan 9.5s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  will-change: transform;
+}
+
+.fs-wordmark-stage:hover .fs-wordmark-scan {
+  animation-play-state: paused;
+}
+
+/* Tactile pointer-driven 2.5D extrusion layer shifts */
+.fs-wm-depth-1 {
+  transform: translate3d(calc(var(--wx) * -6px), calc(var(--wy) * -4px), 0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-wm-depth-2 {
+  transform: translate3d(calc(var(--wx) * -12px), calc(var(--wy) * -8px), 0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-wm-depth-3 {
+  transform: translate3d(calc(var(--wx) * -18px), calc(var(--wy) * -12px), 0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-wm-front {
+  transform: translate3d(calc(var(--wx) * 4px), calc(var(--wy) * 2.5px), 0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Interactive Blueprint Audit Curtain (Proof FIG. 03) */
+.fs-specimen-stage {
+  position: relative;
+  background-color: #EAE6D7;
+  background-image:
+    linear-gradient(to right, rgba(7, 85, 181, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(7, 85, 181, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .fs-specimen-stage {
+  background-color: #061529;
+  background-image:
+    linear-gradient(to right, rgba(143, 186, 237, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(143, 186, 237, 0.07) 1px, transparent 1px);
+}
+
+.fs-specimen-plate {
+  box-shadow: 0 18px 40px -22px rgba(4, 24, 54, 0.32);
+}
+
+.dark .fs-specimen-plate {
+  box-shadow: 0 22px 48px -20px rgba(0, 8, 22, 0.72);
+}
+
+.fs-blueprint-xray-img {
+  filter: grayscale(1) contrast(1.16) brightness(0.92);
+  opacity: 0.34;
+  mix-blend-mode: luminosity;
+}
+
+.fs-curtain-smooth {
+  transition: clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1), transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-curtain-dragging {
+  transition: none;
+}
+
+/* Smooth CSS grid accordion without height JS thrashing */
+.fs-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+  opacity: 0;
+}
+
+.fs-accordion-panel[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.fs-accordion-inner {
+  overflow: hidden;
+}
+
+/* Adaptive header inversion synced to exact --nav-swap curve */
+.fs-nav-surface {
+  transition:
+    background-color 400ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 400ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Subtle pointer-tracking sheen (0 React re-renders; CSS vars only) */
 .fs-spotlight-card {
   position: relative;
   overflow: hidden;
@@ -180,7 +893,7 @@
   transition: opacity 220ms ease;
   background: radial-gradient(
     280px circle at var(--spot-x) var(--spot-y),
-    rgba(22, 169, 154, 0.085),
+    rgba(7, 85, 181, 0.085),
     transparent 65%
   );
   z-index: 0;
@@ -189,7 +902,7 @@
 .dark .fs-spotlight-card::before {
   background: radial-gradient(
     300px circle at var(--spot-x) var(--spot-y),
-    rgba(60, 203, 192, 0.11),
+    rgba(91, 163, 245, 0.14),
     transparent 65%
   );
 }
@@ -209,27 +922,41 @@
 }
 
 @media (hover: none), (pointer: coarse) {
-  .fs-spotlight-card::before {
+  .fs-spotlight-card::before,
+  .fs-wordmark-stage::before {
     display: none;
+  }
+  .fs-wm-depth-1,
+  .fs-wm-depth-2,
+  .fs-wm-depth-3,
+  .fs-wm-front {
+    transform: none;
   }
   .fs-tilt-frame {
     transform: none;
     will-change: auto;
   }
+  .fs-blueprint-cursor,
+  .fs-blueprint-cursor a,
+  .fs-blueprint-cursor button,
+  .fs-blueprint-cursor [role="button"],
+  .fs-blueprint-cursor summary {
+    cursor: auto;
+  }
 }
 
-/* Lightweight compositor entrance for below-the-fold marketing sections */
+/* Lightweight compositor entrance for below-the-fold sections */
 .fs-reveal {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translate3d(0, 14px, 0);
   transition:
-    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fs-reveal[data-visible='true'] {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
 /* Reduced motion support per WCAG 2.2 */
@@ -242,20 +969,43 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .fs-spotlight-card::before {
+  .fs-spotlight-card::before,
+  .fs-wordmark-stage::before,
+  .fs-media-shimmer::after {
     display: none;
   }
-  .fs-tilt-frame {
+  .fs-tilt-frame,
+  .fs-wm-depth-1,
+  .fs-wm-depth-2,
+  .fs-wm-depth-3,
+  .fs-wm-front {
     transform: none !important;
     will-change: auto;
   }
-  .fs-reveal {
+  .fs-reveal,
+  .fs-rolling-line > span,
+  .fs-tetris-block,
+  .fs-iso-tower,
+  .fs-stack-callout,
+  .fs-wordmark-rise,
+  .fs-window-appear,
+  .fs-page-appear {
     opacity: 1 !important;
     transform: none !important;
   }
+  .fs-trace-connector,
+  .fs-route-x-beam,
+  .fs-route-y-beam,
+  .fs-maze-path,
+  .fs-hero-scan-beam,
+  .fs-dep-link,
+  .fs-beacon-ring,
+  .fs-wordmark-scan {
+    animation: none !important;
+  }
 }
 
-/* Subtle scrollbar refinement for data tables and code blocks */
+/* Sharp blueprint scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -266,18 +1016,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(78, 96, 117, 0.28);
-  border-radius: 3px;
+  background: rgba(7, 85, 181, 0.28);
+  border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(78, 96, 117, 0.48);
+  background: rgba(7, 85, 181, 0.5);
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(162, 177, 195, 0.22);
+  background: rgba(143, 186, 237, 0.26);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(162, 177, 195, 0.4);
+  background: rgba(143, 186, 237, 0.45);
 }

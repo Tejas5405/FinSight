@@ -26,14 +26,17 @@ function AuthShell({
 
   return (
     <div className="min-h-screen flex flex-col bg-fs-canvas text-fs-ink">
+      <a href="#main-content" className="fs-skip-link">
+        Skip to main content
+      </a>
       <header className="border-b border-fs-border bg-fs-surface/95 backdrop-blur-xs">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link
             to="/"
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal rounded"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt"
           >
-            <FinSightMark className="h-7 w-7" />
-            <span className="font-display text-[15px] font-semibold tracking-tight text-fs-ink">
+            <FinSightMark className="h-6 w-6" />
+            <span className="font-display text-[16px] font-bold tracking-[-0.03em] text-fs-cobalt dark:text-fs-ink">
               FinSight
             </span>
           </Link>
@@ -57,35 +60,39 @@ function AuthShell({
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
-        <div className="grid w-full max-w-[920px] grid-cols-1 overflow-hidden rounded-xl border border-fs-border bg-fs-surface lg:grid-cols-12">
-          {/* Authority Left Panel (Midnight Navy) */}
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#111C2E] fs-grid-pattern p-8 text-[#EDF3FA] border-r border-[#293B51]">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14 focus:outline-none"
+      >
+        <div className="fs-page-appear grid w-full max-w-[960px] grid-cols-1 overflow-hidden rounded-none border border-fs-guide-strong bg-fs-surface lg:grid-cols-12">
+          {/* Authority Left Panel (Architectural Cobalt Blueprint) */}
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#0755B5] dark:bg-[#0A3E82] fs-grid-pattern p-8 text-[#F4F2E8] border-r border-fs-guide-strong">
             <div className="space-y-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#A7E8D5]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F2E8]/75">
                 AWS FinOps Control Room
               </p>
-              <h2 className="font-display text-2xl font-semibold tracking-tight leading-snug text-white">
+              <h2 className="font-display text-2xl font-medium tracking-[-0.025em] leading-snug text-[#F4F2E8]">
                 Financial precision with read-only infrastructure trust.
               </h2>
-              <p className="text-xs leading-relaxed text-[#A2B1C3]">
+              <p className="text-xs leading-relaxed text-[#F4F2E8]/85">
                 Inspect deterministic savings calculations, CloudWatch utilization evidence, and human-reviewed remediation plans without granting AWS write access.
               </p>
             </div>
 
-            <div className="space-y-3 border-t border-[#293B51] pt-5 text-xs">
+            <div className="space-y-3 border-t border-dashed border-[#F4F2E8]/35 pt-5 text-xs">
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-[#3CCBC0] mt-0.5" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#F4F2E8] mt-0.5" />
                 <div>
-                  <p className="font-medium text-[#EDF3FA]">Read-Only IAM Posture</p>
-                  <p className="text-[11px] text-[#A2B1C3]">Zero automatic AWS infrastructure modifications.</p>
+                  <p className="font-medium text-[#F4F2E8]">Read-Only IAM Posture</p>
+                  <p className="text-[11px] text-[#F4F2E8]/75">Zero automatic AWS infrastructure modifications.</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <Calculator className="h-4 w-4 shrink-0 text-[#6B9FF0] mt-0.5" />
+                <Calculator className="h-4 w-4 shrink-0 text-[#F4F2E8] mt-0.5" />
                 <div>
-                  <p className="font-medium text-[#EDF3FA]">Deterministic Pricing Math</p>
-                  <p className="text-[11px] text-[#A2B1C3]">AI explains evidence; it never invents dollar figures.</p>
+                  <p className="font-medium text-[#F4F2E8]">Deterministic Pricing Math</p>
+                  <p className="text-[11px] text-[#F4F2E8]/75">AI explains evidence; it never invents dollar figures.</p>
                 </div>
               </div>
             </div>
@@ -189,7 +196,7 @@ export function LoginPage() {
         {error && (
           <div
             role="alert"
-            className="rounded-md border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical"
+            className="rounded-none border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical"
           >
             {error}
           </div>
@@ -343,7 +350,7 @@ export function SignupPage() {
         {error && (
           <div
             role="alert"
-            className="rounded-md border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical"
+            className="rounded-none border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical"
           >
             {error}
           </div>

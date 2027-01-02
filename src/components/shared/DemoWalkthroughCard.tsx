@@ -72,7 +72,7 @@ export function DemoWalkthroughCard({
   const queryClient = useQueryClient();
   const [resetting, setResetting] = React.useState(false);
   const [resetDone, setResetDone] = React.useState(false);
-  const [mobileExpanded, setMobileExpanded] = React.useState(false);
+  const [expanded, setExpanded] = React.useState(false);
 
   const handleReset = async () => {
     if (!finSightApi.resetDemoData) return;
@@ -113,12 +113,12 @@ export function DemoWalkthroughCard({
         <div className="flex flex-wrap items-center gap-1.5 shrink-0 pl-6 sm:pl-0">
           <button
             type="button"
-            onClick={() => setMobileExpanded((prev) => !prev)}
-            aria-expanded={mobileExpanded}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-fs-border bg-fs-surface-subtle/60 px-2.5 text-[11px] font-medium text-fs-ink hover:bg-fs-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal sm:hidden cursor-pointer"
+            onClick={() => setExpanded((prev) => !prev)}
+            aria-expanded={expanded}
+            className="inline-flex h-7 items-center gap-1 rounded-none border border-fs-border bg-fs-surface-subtle/70 px-2.5 text-[11px] font-medium text-fs-ink hover:bg-fs-cobalt-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer"
           >
-            <span>{mobileExpanded ? 'Hide 6 steps' : 'Show 6 steps'}</span>
-            {mobileExpanded ? (
+            <span>{expanded ? 'Hide 6 steps' : 'Show 6 steps'}</span>
+            {expanded ? (
               <ChevronUp className="h-3 w-3" aria-hidden="true" />
             ) : (
               <ChevronDown className="h-3 w-3" aria-hidden="true" />
@@ -151,25 +151,25 @@ export function DemoWalkthroughCard({
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss demo walkthrough"
-            className="absolute right-2.5 top-2.5 sm:static flex h-7 w-7 items-center justify-center rounded-md text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-teal cursor-pointer"
+            className="absolute right-2.5 top-2.5 sm:static flex h-7 w-7 items-center justify-center rounded-none text-fs-ink-muted hover:bg-fs-surface-subtle hover:text-fs-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fs-cobalt cursor-pointer"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Hairline-divided step grid (no nested bordered sub-cards) */}
+      {/* Hairline-divided step grid (collapsed by default across desktop & mobile) */}
       <ol
         className={`${
-          mobileExpanded ? 'grid' : 'hidden'
-        } sm:grid grid-cols-1 border-t border-fs-border-subtle bg-fs-border-subtle gap-px sm:grid-cols-2 lg:grid-cols-3`}
+          expanded ? 'grid' : 'hidden'
+        } grid-cols-1 border-t border-fs-border-subtle bg-fs-border-subtle gap-px sm:grid-cols-2 lg:grid-cols-3`}
       >
         {WALKTHROUGH_STEPS.map((step, idx) => (
           <li key={step.id} className="bg-fs-surface">
             <SpotlightCard className="h-full">
               <Link
                 to={step.to}
-                className="group flex h-full items-center justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-fs-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fs-teal"
+                className="group flex h-full items-center justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-fs-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fs-cobalt"
               >
                 <span className="min-w-0">
                   <span className="flex items-center gap-2 text-xs font-medium text-fs-ink">
