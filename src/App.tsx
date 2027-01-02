@@ -15,17 +15,49 @@ import { ThemeProvider } from './hooks/useTheme';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { AccountProvider } from './hooks/useFinSightQueries';
 import { AppLayout } from './layouts/AppLayout';
-import { LandingPage } from './pages/LandingPage';
-import { LoginPage, SignupPage } from './pages/AuthPages';
-import { DocsPage, PrivacyPolicyPage, TermsOfServicePage } from './pages/PlaceholderPages';
-import { OverviewPage } from './pages/OverviewPage';
-import { FindingsPage } from './pages/FindingsPage';
-import { FindingDetailPage } from './pages/FindingDetailPage';
-import { ScansPage } from './pages/ScansPage';
-import { ScanDetailPage } from './pages/ScanDetailPage';
-import { CostsPage } from './pages/CostsPage';
-import { RemediationPage } from './pages/RemediationPage';
-import { SettingsPage } from './pages/SettingsPage';
+
+const LandingPage = React.lazy(() =>
+  import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })),
+);
+const LoginPage = React.lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.LoginPage })),
+);
+const SignupPage = React.lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.SignupPage })),
+);
+const DocsPage = React.lazy(() =>
+  import('./pages/PlaceholderPages').then((m) => ({ default: m.DocsPage })),
+);
+const PrivacyPolicyPage = React.lazy(() =>
+  import('./pages/PlaceholderPages').then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const TermsOfServicePage = React.lazy(() =>
+  import('./pages/PlaceholderPages').then((m) => ({ default: m.TermsOfServicePage })),
+);
+const OverviewPage = React.lazy(() =>
+  import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })),
+);
+const FindingsPage = React.lazy(() =>
+  import('./pages/FindingsPage').then((m) => ({ default: m.FindingsPage })),
+);
+const FindingDetailPage = React.lazy(() =>
+  import('./pages/FindingDetailPage').then((m) => ({ default: m.FindingDetailPage })),
+);
+const ScansPage = React.lazy(() =>
+  import('./pages/ScansPage').then((m) => ({ default: m.ScansPage })),
+);
+const ScanDetailPage = React.lazy(() =>
+  import('./pages/ScanDetailPage').then((m) => ({ default: m.ScanDetailPage })),
+);
+const CostsPage = React.lazy(() =>
+  import('./pages/CostsPage').then((m) => ({ default: m.CostsPage })),
+);
+const RemediationPage = React.lazy(() =>
+  import('./pages/RemediationPage').then((m) => ({ default: m.RemediationPage })),
+);
+const SettingsPage = React.lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
 
 const NON_RETRYABLE_CODES = new Set([
   'UNAUTHORIZED',
@@ -66,6 +98,14 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-fs-canvas text-sm text-fs-ink-muted">
+      Loading...
+    </div>
+  );
+}
 
 function RequireAuth() {
   const { isAuthenticated, isLoading, authError, retryAuth } = useAuth();
@@ -121,46 +161,48 @@ export default function App() {
         <AuthProvider>
           <AccountProvider>
             <BrowserRouter>
-              <Routes>
-                {/* Public Marketing Landing Page */}
-                <Route path="/" element={<LandingPage />} />
+              <React.Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  {/* Public Marketing Landing Page */}
+                  <Route path="/" element={<LandingPage />} />
 
-                {/* Public Documentation & Placeholder Legal Routes */}
-                <Route path="/docs" element={<DocsPage />} />
-                <Route path="/legal/privacy" element={<PrivacyPolicyPage />} />
-                <Route path="/legal/terms" element={<TermsOfServicePage />} />
+                  {/* Public Documentation & Placeholder Legal Routes */}
+                  <Route path="/docs" element={<DocsPage />} />
+                  <Route path="/legal/privacy" element={<PrivacyPolicyPage />} />
+                  <Route path="/legal/terms" element={<TermsOfServicePage />} />
 
-                {/* Authentication Routes */}
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/signup" element={<SignupPage />} />
+                  {/* Authentication Routes */}
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/signup" element={<SignupPage />} />
 
-                {/* Protected Application Routes */}
-                <Route element={<RequireAuth />}>
-                  <Route path="/app" element={<AppLayout />}>
-                    <Route index element={<Navigate to="/app/overview" replace />} />
-                    <Route path="overview" element={<OverviewPage />} />
-                    <Route path="findings" element={<FindingsPage />} />
-                    <Route path="findings/:id" element={<FindingDetailPage />} />
-                    <Route path="scans" element={<ScansPage />} />
-                    <Route path="scans/:id" element={<ScanDetailPage />} />
-                    <Route path="costs" element={<CostsPage />} />
-                    <Route path="remediation" element={<RemediationPage />} />
-                    <Route path="settings" element={<SettingsPage />} />
+                  {/* Protected Application Routes */}
+                  <Route element={<RequireAuth />}>
+                    <Route path="/app" element={<AppLayout />}>
+                      <Route index element={<Navigate to="/app/overview" replace />} />
+                      <Route path="overview" element={<OverviewPage />} />
+                      <Route path="findings" element={<FindingsPage />} />
+                      <Route path="findings/:id" element={<FindingDetailPage />} />
+                      <Route path="scans" element={<ScansPage />} />
+                      <Route path="scans/:id" element={<ScanDetailPage />} />
+                      <Route path="costs" element={<CostsPage />} />
+                      <Route path="remediation" element={<RemediationPage />} />
+                      <Route path="settings" element={<SettingsPage />} />
+                    </Route>
                   </Route>
-                </Route>
 
-                {/* Backward-compatible route redirects */}
-                <Route path="/overview" element={<Navigate to="/app/overview" replace />} />
-                <Route path="/findings" element={<Navigate to="/app/findings" replace />} />
-                <Route path="/findings/:id" element={<LegacyFindingRedirect />} />
-                <Route path="/scans" element={<Navigate to="/app/scans" replace />} />
-                <Route path="/scans/:id" element={<LegacyScanRedirect />} />
-                <Route path="/costs" element={<Navigate to="/app/costs" replace />} />
-                <Route path="/remediation" element={<Navigate to="/app/remediation" replace />} />
-                <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
+                  {/* Backward-compatible route redirects */}
+                  <Route path="/overview" element={<Navigate to="/app/overview" replace />} />
+                  <Route path="/findings" element={<Navigate to="/app/findings" replace />} />
+                  <Route path="/findings/:id" element={<LegacyFindingRedirect />} />
+                  <Route path="/scans" element={<Navigate to="/app/scans" replace />} />
+                  <Route path="/scans/:id" element={<LegacyScanRedirect />} />
+                  <Route path="/costs" element={<Navigate to="/app/costs" replace />} />
+                  <Route path="/remediation" element={<Navigate to="/app/remediation" replace />} />
+                  <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
 
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </React.Suspense>
             </BrowserRouter>
           </AccountProvider>
         </AuthProvider>

@@ -35,3 +35,6 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Enforce route-split bundle size budget
+        run: npm run check:bundle
