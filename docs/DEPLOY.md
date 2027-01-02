@@ -121,8 +121,12 @@ See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets 
 | `EMAIL_FROM` | **Tejas** — verified Resend from address |
 | `FRONTEND_URL` | `https://finsight-frontend-ashy.vercel.app` |
 | `TOTP_ENCRYPTION_KEY` | Optional Fernet key; otherwise derived from `JWT_SECRET` |
+| `GOOGLE_CLIENT_ID` | Optional Google OAuth Web client ID. Leave unset to disable Google sign-in |
+| `SENTRY_DSN` | Optional backend error reporting |
 | `VITE_USE_MOCK_API` | Vercel env `false` |
 | `VITE_API_BASE_URL` | empty (same-origin `/api` via rewrites) |
+| `VITE_GOOGLE_CLIENT_ID` | Same Web client ID as `GOOGLE_CLIENT_ID`. Leave empty to hide the button |
+| `VITE_SENTRY_DSN` | Optional frontend error reporting |
 | `PORT` | Render injects; Spaces entrypoint forces `7860` |
 
 ## Cost Explorer cost safety

@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta, timezone
 import secrets
+from typing import NoReturn
 import uuid
 
 import pyotp
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.logging import get_audit_logger
@@ -36,6 +38,7 @@ from app.schemas.auth import (
     TotpCodeRequest,
 )
 from app.services.email_sender import get_email_sender
+from app.services.google_auth import GENERIC_GOOGLE_ERROR, GoogleIdentity, verify_google_credential
 
 audit_logger = get_audit_logger()
 RESET_TOKEN_TTL = timedelta(minutes=30)
@@ -49,6 +52,7 @@ def to_auth_user(user: User) -> AuthUser:
         fullName=user.full_name,
         role=user.role,
         mode="authenticated",
+        hasPassword=bool(user.hashed_password),
     )
 
 
@@ -143,6 +147,72 @@ class AuthService:
 
         return self._issue_session(user)
 
+    def _reject_google_login(self) -> NoReturn:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=GENERIC_GOOGLE_ERROR,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    def _commit_google_link(self) -> None:
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=GENERIC_GOOGLE_ERROR,
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+
+    def _link_google_sub(self, user: User, google_sub: str) -> User:
+        if user.google_sub and user.google_sub != google_sub:
+            self._reject_google_login()
+        if user.google_sub != google_sub:
+            user.google_sub = google_sub
+            self._commit_google_link()
+            self.db.refresh(user)
+        return user
+
+    def _create_google_user(self, identity: GoogleIdentity) -> User:
+        try:
+            return self.users.create_user(
+                email=identity.email,
+                hashed_password=None,
+                full_name=identity.full_name,
+                google_sub=identity.sub,
+            )
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=GENERIC_GOOGLE_ERROR,
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+
+    def _resolve_google_user(self, identity: GoogleIdentity) -> User:
+        user = self.users.get_by_google_sub(identity.sub)
+        if user is not None:
+            return user
+        existing = self.users.get_by_email(identity.email)
+        if existing is not None:
+            return self._link_google_sub(existing, identity.sub)
+        return self._create_google_user(identity)
+
+    def login_with_google(self, credential: str) -> LoginResponse:
+        identity = verify_google_credential(credential)
+        user = self._resolve_google_user(identity)
+        if not user.is_active:
+            self._reject_google_login()
+
+        if user.mfa_enabled:
+            return LoginResponse(
+                mfaRequired=True,
+                mfaToken=create_mfa_token(str(user.id)),
+            )
+
+        return self._issue_session(user)
+
     def complete_mfa_login(self, payload: MfaLoginRequest) -> LoginResponse:
         token_payload = decode_mfa_token(payload.mfaToken)
         try:
@@ -214,7 +284,7 @@ class AuthService:
         return MessageResponse(detail="Password updated. Sign in with the new password.")
 
     def change_password(self, user: User, payload: PasswordChangeRequest) -> LoginResponse:
-        if not verify_password(payload.currentPassword, user.hashed_password):
+        if user.hashed_password and not verify_password(payload.currentPassword, user.hashed_password):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Current password is incorrect",
@@ -256,7 +326,7 @@ class AuthService:
         return MfaStatusResponse(mfaEnabled=True)
 
     def disable_mfa(self, user: User, payload: MfaDisableRequest) -> MfaStatusResponse:
-        if not verify_password(payload.password, user.hashed_password):
+        if user.hashed_password and not verify_password(payload.password, user.hashed_password):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid password or authenticator code",

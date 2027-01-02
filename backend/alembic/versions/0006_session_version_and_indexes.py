@@ -1,15 +1,15 @@
 """Add session token_version and findings list/filter indexes.
 
-Revision ID: 0005_session_version_and_indexes
-Revises: 0004_encrypt_totp_secrets
+Revision ID: 0006_session_version_and_indexes
+Revises: 0005_google_sub
 Create Date: 2027-01-02 20:10:00.000000
 """
 
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0005_session_version_and_indexes"
-down_revision = "0004_encrypt_totp_secrets"
+revision = "0006_session_version_and_indexes"
+down_revision = "0005_google_sub"
 branch_labels = None
 depends_on = None
 

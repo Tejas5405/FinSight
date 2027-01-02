@@ -28,9 +28,11 @@ import {
 
 function MfaSettingsCard({
   enabled,
+  hasPassword,
   onChanged,
 }: Readonly<{
   enabled: boolean;
+  hasPassword: boolean;
   onChanged: () => void;
 }>) {
   const [secret, setSecret] = React.useState<string | null>(null);
@@ -142,6 +144,7 @@ function MfaSettingsCard({
       )}
       {!isMockApiMode && enabled && (
         <div className="space-y-2">
+          {hasPassword ? (
           <input
             aria-label="Current password"
             type="password"
@@ -150,6 +153,11 @@ function MfaSettingsCard({
             className="h-8 w-full rounded-md border border-fs-border bg-fs-surface px-2 text-xs"
             placeholder="Current password"
           />
+          ) : (
+            <p className="text-[11px] text-fs-ink-muted">
+              This Google-only account has no password. Confirm with the authenticator code.
+            </p>
+          )}
           <input
             aria-label="Authenticator code to disable MFA"
             value={totpCode}
@@ -640,6 +648,7 @@ export function SettingsPage() {
 
             <MfaSettingsCard
               enabled={settings.security.mfaEnforced}
+              hasPassword={me?.hasPassword !== false}
               onChanged={() => {
                 void refetch();
               }}
@@ -790,9 +799,12 @@ export function SettingsPage() {
 }
 
 function AccountSelfService() {
+  const { data: me } = useMeQuery();
+  const hasPassword = me?.hasPassword !== false;
   const [currentPassword, setCurrentPassword] = React.useState('');
   const [newPassword, setNewPassword] = React.useState('');
   const [deletePassword, setDeletePassword] = React.useState('');
+  const [confirmEmail, setConfirmEmail] = React.useState('');
   const [message, setMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -826,6 +838,7 @@ function AccountSelfService() {
         </Button>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
+        {hasPassword ? (
         <input
           aria-label="Current password"
           type="password"
@@ -834,6 +847,11 @@ function AccountSelfService() {
           className="h-8 rounded-md border border-fs-border bg-fs-surface px-2"
           placeholder="Current password"
         />
+        ) : (
+          <p className="text-fs-ink-muted sm:col-span-2">
+            This Google-only account has no password yet. Set one below to enable password login.
+          </p>
+        )}
         <input
           aria-label="New password"
           type="password"
@@ -858,9 +876,10 @@ function AccountSelfService() {
           }
         }}
       >
-        Change password
+        {hasPassword ? 'Change password' : 'Set a password'}
       </Button>
       <div className="space-y-2 border-t border-fs-border-subtle pt-3">
+        {hasPassword ? (
         <input
           aria-label="Password to delete account"
           type="password"
@@ -869,6 +888,16 @@ function AccountSelfService() {
           className="h-8 w-full rounded-md border border-fs-border bg-fs-surface px-2"
           placeholder="Password to confirm deletion"
         />
+        ) : (
+        <input
+          aria-label="Email to delete account"
+          type="email"
+          value={confirmEmail}
+          onChange={(e) => setConfirmEmail(e.target.value)}
+          className="h-8 w-full rounded-md border border-fs-border bg-fs-surface px-2"
+          placeholder="Type your email to confirm deletion"
+        />
+        )}
         <Button
           type="button"
           variant="outline"
@@ -876,7 +905,7 @@ function AccountSelfService() {
           onClick={async () => {
             setError(null);
             try {
-              await finSightApi.deleteAccount?.(deletePassword);
+              await finSightApi.deleteAccount?.(deletePassword, hasPassword ? undefined : confirmEmail);
               window.location.assign('/');
             } catch (err) {
               setError(err instanceof Error ? err.message : 'Account deletion failed.');

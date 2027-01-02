@@ -101,3 +101,69 @@ def test_export_and_delete_account(client: TestClient, db_session: Session) -> N
     assert client.get("/api/me").status_code == 401
     remaining = db_session.query(User).filter(User.email == creds["email"]).one_or_none()
     assert remaining is None
+
+
+def test_google_only_user_can_set_password_and_delete_with_email(
+    client: TestClient, db_session: Session
+) -> None:
+    from app.repositories.user_repository import UserRepository
+
+    user = UserRepository(db_session).create_user(
+        email="google.only.selfserve@finsight.dev",
+        hashed_password=None,
+        full_name="Google Only Self Serve",
+        google_sub="google-selfserve-sub",
+    )
+    db_session.commit()
+
+    from app.services.auth_service import AuthService
+
+    session = AuthService(db_session)._issue_session(user)
+    assert session.accessToken
+    client.cookies.set("finsight_access_token", session.accessToken)
+
+    me = client.get("/api/me")
+    assert me.status_code == 200, me.text
+    assert me.json()["hasPassword"] is False
+
+    changed = client.post(
+        "/api/auth/password/change",
+        json={"currentPassword": "", "newPassword": "GoogleSetPass!2026"},
+    )
+    assert changed.status_code == 200, changed.text
+    assert client.get("/api/me").json()["hasPassword"] is True
+
+    denied = client.post("/api/account/delete", json={"password": "wrong-password"})
+    assert denied.status_code == 401
+
+    # After a password is set, deletion requires that password.
+    deleted = client.post("/api/account/delete", json={"password": "GoogleSetPass!2026"})
+    assert deleted.status_code == 200, deleted.text
+    remaining = db_session.query(User).filter(User.email == "google.only.selfserve@finsight.dev").one_or_none()
+    assert remaining is None
+
+
+def test_google_only_user_deletes_with_confirm_email(client: TestClient, db_session: Session) -> None:
+    from app.repositories.user_repository import UserRepository
+    from app.services.auth_service import AuthService
+
+    user = UserRepository(db_session).create_user(
+        email="google.only.delete@finsight.dev",
+        hashed_password=None,
+        full_name="Google Only Delete",
+        google_sub="google-delete-sub",
+    )
+    db_session.commit()
+    session = AuthService(db_session)._issue_session(user)
+    client.cookies.set("finsight_access_token", session.accessToken)
+
+    bad = client.post("/api/account/delete", json={"confirmEmail": "other@finsight.dev"})
+    assert bad.status_code == 401
+
+    deleted = client.post(
+        "/api/account/delete",
+        json={"confirmEmail": "google.only.delete@finsight.dev"},
+    )
+    assert deleted.status_code == 200, deleted.text
+    remaining = db_session.query(User).filter(User.email == "google.only.delete@finsight.dev").one_or_none()
+    assert remaining is None

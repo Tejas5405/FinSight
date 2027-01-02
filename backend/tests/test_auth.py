@@ -66,6 +66,7 @@ def test_login_success_sets_secure_httponly_samesite_cookie_and_returns_auth_use
         "fullName": "Elena Vance",
         "role": "Staff FinOps Engineer",
         "mode": "authenticated",
+        "hasPassword": True,
     }
 
     set_cookie = resp.headers.get("set-cookie", "")

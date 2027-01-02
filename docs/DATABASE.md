@@ -7,6 +7,10 @@ This document describes the relational schema defined in `backend/app/models/tab
 - **Migrations:**
   - `0001_initial_schema.py` — Core user, rule, scan, finding, evidence, cost snapshot, pricing, remediation, and audit tables
   - `0002_scan_finding_snapshots.py` — Historical `scan_finding_snapshots` join table enabling accurate scan-to-scan diffs
+  - `0003_auth_settings_queue.py` — Auth, settings, and scan-queue columns
+  - `0004_encrypt_totp_secrets.py` — Encrypted TOTP secret storage
+  - `0005_google_sub.py` — Unique nullable `users.google_sub`; `hashed_password` becomes nullable
+  - `0006_session_version_and_indexes.py` — `users.token_version` plus findings/scans indexes
 
 ---
 

@@ -26,7 +26,7 @@ def hash_password(plain_password: str) -> str:
     return hashed.decode("utf-8")
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
+def verify_password(plain_password: str, hashed_password: str | None) -> bool:
     if not plain_password or not hashed_password:
         return False
     encoded = plain_password.encode("utf-8")

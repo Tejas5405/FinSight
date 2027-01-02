@@ -1930,6 +1930,20 @@ class MockFinSightApi implements FinSightApi {
     return this.currentUser ? structuredClone(this.currentUser) : null;
   }
 
+  async getAuthConfig(): Promise<{ google_enabled: boolean }> {
+    return { google_enabled: false };
+  }
+
+  async loginWithGoogle(_credential: string): Promise<LoginResult> {
+    throw new FinSightApiError(
+      'Google sign-in is not available in demo mode.',
+      'AUTH_GOOGLE_UNAVAILABLE',
+      false,
+      'Authentication',
+      'Use the demo workstation or connect the live FastAPI backend.'
+    );
+  }
+
   async login(
     email: string,
     password: string,

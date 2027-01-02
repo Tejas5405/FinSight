@@ -50,6 +50,8 @@ export class FinSightApiError extends Error {
 export interface FinSightApi {
   me(): Promise<AuthUser | null>;
   login(email: string, password: string, totpCode?: string): Promise<LoginResult>;
+  loginWithGoogle?(credential: string): Promise<LoginResult>;
+  getAuthConfig?(): Promise<{ google_enabled: boolean }>;
   register?(input: {
     fullName: string;
     email: string;
@@ -61,7 +63,7 @@ export interface FinSightApi {
   confirmPasswordReset?(token: string, password: string): Promise<{ detail: string }>;
   changePassword?(currentPassword: string, newPassword: string): Promise<LoginResult>;
   exportAccount?(): Promise<Record<string, unknown>>;
-  deleteAccount?(password: string): Promise<{ detail: string }>;
+  deleteAccount?(password: string, confirmEmail?: string): Promise<{ detail: string }>;
   enrollMfa?(): Promise<{ secret: string; otpauthUrl: string; mfaEnabled: boolean }>;
   verifyMfa?(totpCode: string): Promise<{ mfaEnabled: boolean }>;
   disableMfa?(password: string, totpCode: string): Promise<{ mfaEnabled: boolean }>;

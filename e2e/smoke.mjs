@@ -39,7 +39,13 @@ async function main() {
 
   await assertPage(page, '/', 'FinSight');
   await assertPage(page, '/login', 'Sign in to FinSight');
+  if (await page.getByText(/or continue with Google|Sign in with Google/i).count()) {
+    failures.push('login showed Sign in with Google while VITE_GOOGLE_CLIENT_ID is unset');
+  }
   await assertPage(page, '/signup', 'Create your FinSight workspace');
+  if (await page.getByText(/or continue with Google|Sign up with Google/i).count()) {
+    failures.push('signup showed Sign in with Google while VITE_GOOGLE_CLIENT_ID is unset');
+  }
   await assertPage(page, '/forgot-password', 'Reset your password');
   await assertPage(page, '/reset-password', 'Choose a new password');
   await assertPage(page, '/docs', 'Deterministic FinOps');

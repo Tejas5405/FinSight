@@ -146,8 +146,8 @@ def check_optional(env: Mapping[str, str]) -> list[CheckResult]:
     results = [
         _pass("GOOGLE_CLIENT_ID", "Set") if google else _warn(
             "GOOGLE_CLIENT_ID",
-            "Unset (optional; Google sign-in is not wired)",
-            "Leave empty unless Google OAuth is added later.",
+            "Unset (optional; Sign in with Google stays hidden)",
+            "Set GOOGLE_CLIENT_ID to the Google OAuth Web client ID to enable Google sign-in.",
         )
     ]
     if totp:

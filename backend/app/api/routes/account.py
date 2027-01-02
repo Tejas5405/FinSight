@@ -120,11 +120,19 @@ def delete_account(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> MessageResponse:
-    if not verify_password(payload.password, current_user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Password is incorrect",
-        )
+    if current_user.hashed_password:
+        if not verify_password(payload.password, current_user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Password is incorrect",
+            )
+    else:
+        confirm = (payload.confirmEmail or "").strip().lower()
+        if confirm != current_user.email.lower():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Confirm the account email to delete this Google-only account",
+            )
     db.delete(current_user)
     db.commit()
     settings = get_settings()

@@ -44,8 +44,13 @@ Every response sets `X-Request-ID`, `X-Content-Type-Options: nosniff`, `X-Frame-
 | Method | Path | Auth | Rate Limit | Response | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/login` | Public | `20/minute` | `200 LoginResponse` | Verifies email/password, sets `HttpOnly` session cookie, returns user profile. |
+| `GET` | `/api/auth/config` | Public | — | `200 { google_enabled }` | Reports whether `GOOGLE_CLIENT_ID` is set so the frontend can hide Sign in with Google. |
+| `POST` | `/api/auth/google` | Public | `20/minute` | `200 LoginResponse` | Verifies a Google ID token, links or creates the user, and issues the same session cookie as password login. MFA users still receive a challenge. Unset `GOOGLE_CLIENT_ID` returns `503`. |
+| `POST` | `/api/auth/password/change` | Required | `10/minute` | `200 LoginResponse` | Changes the password, increments `token_version`, and issues a new session cookie. Google-only users with no password may set one while signed in. |
 | `POST` | `/api/auth/logout` | Public | — | `204 No Content` | Clears session cookie. |
-| `GET` | `/api/me` | Required | — | `200 AuthUser` | Returns the currently authenticated operator profile. |
+| `GET` | `/api/me` | Required | — | `200 AuthUser` | Returns the currently authenticated operator profile, including `hasPassword`. |
+| `GET` | `/api/account/export` | Required | — | `200 JSON` | Exports the signed-in user's FinSight records. |
+| `POST` | `/api/account/delete` | Required | — | `200 MessageResponse` | Deletes the signed-in account. Password users confirm with their password; Google-only users confirm with `confirmEmail`. |
 
 ---
 

@@ -244,6 +244,23 @@ export class HttpFinSightApi implements FinSightApi {
     }
   }
 
+  async getAuthConfig(): Promise<{ google_enabled: boolean }> {
+    const data = await this.request<{ google_enabled: boolean }>('GET', '/api/auth/config');
+    assertRecord(data, 'AuthConfig', '/api/auth/config');
+    return { google_enabled: data.google_enabled === true };
+  }
+
+  async loginWithGoogle(credential: string): Promise<LoginResult> {
+    const data = await this.request<LoginResult>('POST', '/api/auth/google', {
+      body: { credential },
+    });
+    assertRecord(data, 'LoginResponse', '/api/auth/google');
+    if (!data.mfaRequired) {
+      assertRecord(data.user, 'AuthUser', '/api/auth/google');
+    }
+    return data;
+  }
+
   async login(email: string, password: string, totpCode?: string): Promise<LoginResult> {
     const data = await this.request<LoginResult>('POST', '/api/auth/login', {
       body: { email, password, ...(totpCode ? { totpCode } : {}) },
@@ -304,9 +321,9 @@ export class HttpFinSightApi implements FinSightApi {
     return data;
   }
 
-  async deleteAccount(password: string): Promise<{ detail: string }> {
+  async deleteAccount(password: string, confirmEmail?: string): Promise<{ detail: string }> {
     const data = await this.request<{ detail: string }>('POST', '/api/account/delete', {
-      body: { password },
+      body: confirmEmail ? { password, confirmEmail } : { password },
     });
     assertRecord(data, 'AccountDelete', '/api/account/delete');
     return data;

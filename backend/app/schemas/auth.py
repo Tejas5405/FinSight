@@ -11,6 +11,14 @@ def _validate_bcrypt_byte_length(value: str) -> str:
     return value
 
 
+class GoogleLoginRequest(ContractModel):
+    credential: str = Field(min_length=1, max_length=8192)
+
+
+class AuthConfigResponse(ContractModel):
+    google_enabled: bool
+
+
 class LoginRequest(ContractModel):
     email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=1, max_length=128)
@@ -52,7 +60,7 @@ class PasswordResetConfirmRequest(ContractModel):
 
 
 class PasswordChangeRequest(ContractModel):
-    currentPassword: str = Field(min_length=1, max_length=128)
+    currentPassword: str = Field(default="", max_length=128)
     newPassword: str = Field(min_length=8, max_length=128)
 
     @field_validator("currentPassword", "newPassword")
@@ -62,7 +70,8 @@ class PasswordChangeRequest(ContractModel):
 
 
 class AccountDeleteRequest(ContractModel):
-    password: str = Field(min_length=1, max_length=128)
+    password: str = Field(default="", max_length=128)
+    confirmEmail: str | None = Field(default=None, max_length=320)
 
     @field_validator("password")
     @classmethod
@@ -80,7 +89,7 @@ class MfaLoginRequest(ContractModel):
 
 
 class MfaDisableRequest(ContractModel):
-    password: str = Field(min_length=1, max_length=128)
+    password: str = Field(default="", max_length=128)
     totpCode: str = Field(min_length=6, max_length=8)
 
     @field_validator("password")
@@ -95,6 +104,7 @@ class AuthUser(ContractModel):
     fullName: str
     role: str
     mode: Literal["demo", "authenticated"] = "authenticated"
+    hasPassword: bool = True
 
 
 class LoginResponse(ContractModel):

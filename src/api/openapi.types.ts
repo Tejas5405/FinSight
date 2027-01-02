@@ -55,6 +55,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auth Config */
+        get: operations["auth_config_api_auth_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login With Google */
+        post: operations["login_with_google_api_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -607,8 +641,13 @@ export interface components {
     schemas: {
         /** AccountDeleteRequest */
         AccountDeleteRequest: {
-            /** Password */
+            /**
+             * Password
+             * @default
+             */
             password: string;
+            /** Confirmemail */
+            confirmEmail?: string | null;
         };
         /** ActivityEventSchema */
         ActivityEventSchema: {
@@ -660,6 +699,11 @@ export interface components {
             /** End */
             end: string;
         };
+        /** AuthConfigResponse */
+        AuthConfigResponse: {
+            /** Google Enabled */
+            google_enabled: boolean;
+        };
         /** AuthUser */
         AuthUser: {
             /** Id */
@@ -679,6 +723,11 @@ export interface components {
              * @enum {string}
              */
             mode: "demo" | "authenticated";
+            /**
+             * Haspassword
+             * @default true
+             */
+            hasPassword: boolean;
         };
         /** AwsAccountSchema */
         AwsAccountSchema: {
@@ -945,6 +994,11 @@ export interface components {
             /** Regions */
             regions?: string[];
         };
+        /** GoogleLoginRequest */
+        GoogleLoginRequest: {
+            /** Credential */
+            credential: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -990,7 +1044,10 @@ export interface components {
         };
         /** MfaDisableRequest */
         MfaDisableRequest: {
-            /** Password */
+            /**
+             * Password
+             * @default
+             */
             password: string;
             /** Totpcode */
             totpCode: string;
@@ -1112,7 +1169,10 @@ export interface components {
         };
         /** PasswordChangeRequest */
         PasswordChangeRequest: {
-            /** Currentpassword */
+            /**
+             * Currentpassword
+             * @default
+             */
             currentPassword: string;
             /** Newpassword */
             newPassword: string;
@@ -1477,6 +1537,59 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_config_api_auth_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfigResponse"];
+                };
+            };
+        };
+    };
+    login_with_google_api_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLoginRequest"];
             };
         };
         responses: {
