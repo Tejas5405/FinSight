@@ -359,7 +359,7 @@ def test_request_id_sanitization_referer_csrf_hsts_and_readiness(
     blocked = client.patch(
         "/api/rules/snapshot_old",
         json={"enabled": False},
-        headers={"Referer": "https://evil.example.com/attack.html"},
+        headers={"Origin": "", "Referer": "https://evil.example.com/attack.html"},
     )
     assert blocked.status_code == 403
     assert blocked.json()["code"] == "FORBIDDEN"

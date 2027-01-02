@@ -1,4 +1,15 @@
-import type { Finding, FindingQuery, FindingSortField, Paged, SortDirection } from '../types';
+import type { AwsService, Finding, FindingQuery, FindingSortField, Paged, SortDirection } from '../types';
+
+const FINDING_SERVICES = new Set<string>(['EC2', 'EBS', 'VPC', 'RDS', 'S3']);
+
+export function parseFindingServiceParam(raw: string | null): AwsService | 'all' {
+  if (!raw) return 'all';
+  const normalized = raw.trim().toUpperCase();
+  // Costs previously deep-linked VPC spend as ?service=EIP; findings use AwsService "VPC".
+  if (normalized === 'EIP') return 'VPC';
+  if (FINDING_SERVICES.has(normalized)) return normalized as AwsService;
+  return 'all';
+}
 
 const SEVERITY_RANK: Record<Finding['severity'], number> = {
   critical: 4,

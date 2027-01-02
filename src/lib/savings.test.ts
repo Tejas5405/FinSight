@@ -15,7 +15,7 @@ import {
   groupSavingsByRule,
   summarizeOpenFindings,
 } from './savings';
-import { queryFindings } from './findingsFilter';
+import { parseFindingServiceParam, queryFindings } from './findingsFilter';
 import type { CostSummary, DailyCost, Finding } from '../types';
 
 test('EC2 idle instance savings uses 730 hours/month deterministically', () => {
@@ -126,6 +126,16 @@ test('summarizeOpenFindings and grouping helpers aggregate accurately', () => {
   const bySeverity = groupFindingsBySeverity(sampleFindings);
   assert.equal(bySeverity.find((s) => s.severity === 'critical')?.count, 1);
   assert.equal(bySeverity.find((s) => s.severity === 'low')?.count, 0);
+});
+
+test('parseFindingServiceParam accepts VPC deep links and maps legacy EIP aliases', () => {
+  assert.equal(parseFindingServiceParam('VPC'), 'VPC');
+  assert.equal(parseFindingServiceParam('vpc'), 'VPC');
+  assert.equal(parseFindingServiceParam('EIP'), 'VPC');
+  assert.equal(parseFindingServiceParam('eip'), 'VPC');
+  assert.equal(parseFindingServiceParam('EC2'), 'EC2');
+  assert.equal(parseFindingServiceParam('not-a-service'), 'all');
+  assert.equal(parseFindingServiceParam(null), 'all');
 });
 
 test('queryFindings filters, sorts, and paginates deterministically', () => {

@@ -143,7 +143,7 @@ Copy `.env.example` (frontend) and `backend/.env.example` (backend) to local `.e
 ```bash
 # Frontend type check, unit/demo-consistency tests, and production build
 npm run lint
-npx --yes tsx --test src/lib/savings.test.ts src/api/http.test.ts src/api/mock.test.ts
+npm test
 npm run build
 
 # Backend static checks, types, and pytest suite with coverage

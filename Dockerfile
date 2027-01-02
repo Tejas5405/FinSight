@@ -18,12 +18,15 @@ ENV VITE_USE_MOCK_API=${VITE_USE_MOCK_API} \
 
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner
+
+# Apply Alpine security updates (busybox/zlib/pcre2/tiff/nginx) so Trivy HIGH/CRITICAL stays clean.
+USER root
+RUN apk update && apk upgrade --no-cache
+USER 101
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder --chown=101:101 /app/dist /usr/share/nginx/html
-
-USER 101
 
 EXPOSE 8080
 

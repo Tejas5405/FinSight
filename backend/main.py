@@ -92,7 +92,7 @@ def create_app() -> FastAPI:
                         candidate_origin = f"{parts.scheme}://{parts.netloc}".rstrip("/")
                     else:
                         candidate_origin = ""
-                if candidate_origin is not None and candidate_origin not in allowed:
+                if candidate_origin is None or candidate_origin not in allowed:
                     body = ErrorResponse(
                         detail="Cross-origin request rejected by CSRF protection.",
                         code="FORBIDDEN",

@@ -10,7 +10,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip \
- && pip install --no-cache-dir -r requirements.txt
+ && pip install --no-cache-dir -r requirements.txt \
+ && find /opt/venv -type f -name '*.key' -path '*/moto/*' -delete \
+ && pip uninstall -y pip
 
 FROM python:3.12-slim AS runner
 
@@ -25,7 +27,6 @@ RUN addgroup --system --gid 1001 finsight \
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=finsight:finsight . .
-
 USER finsight
 
 ENV PORT=8000

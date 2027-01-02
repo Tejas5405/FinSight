@@ -280,6 +280,15 @@ def test_csrf_origin_validation_blocks_cross_origin_cookie_mutations(
     assert allowed.status_code == 200
     assert allowed.json()["enabled"] is False
 
+    # Cookie-authenticated mutations with neither Origin nor Referer MUST be rejected
+    missing_origin = client.patch(
+        "/api/rules/snapshot_old",
+        json={"enabled": True},
+        headers={"Origin": ""},
+    )
+    assert missing_origin.status_code == 403
+    assert missing_origin.json()["code"] == "FORBIDDEN"
+
     # Bearer token clients are not vulnerable to ambient cookie CSRF
     bearer_ok = client.patch(
         "/api/rules/snapshot_old",

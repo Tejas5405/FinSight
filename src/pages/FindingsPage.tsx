@@ -39,6 +39,7 @@ import {
   SeverityLabel,
 } from '../components/shared/StatusIndicators';
 import { SavingsAuditDisclosure } from '../components/shared/SavingsAuditDisclosure';
+import { parseFindingServiceParam } from '../lib/findingsFilter';
 import { formatCurrency, formatDateShort } from '../lib/utils';
 
 const PAGE_SIZE = 6;
@@ -103,14 +104,6 @@ const DEFAULT_PRESETS: SavedFilterPreset[] = [
 ];
 
 const CUSTOM_PRESETS_STORAGE_KEY = 'finsight.findings.presets.v1';
-const VALID_SERVICES = new Set<string>(['EC2', 'EBS', 'RDS', 'EIP', 'S3']);
-
-function parseServiceParam(raw: string | null): AwsService | 'all' {
-  if (!raw) return 'all';
-  const normalized = raw.trim().toUpperCase();
-  if (VALID_SERVICES.has(normalized)) return normalized as AwsService;
-  return 'all';
-}
 
 function loadSavedPresets(): SavedFilterPreset[] {
   try {
@@ -136,7 +129,7 @@ export function FindingsPage() {
   const [search, setSearch] = React.useState(searchParams.get('q') ?? '');
   const [severity, setSeverity] = React.useState<Severity | 'all'>('all');
   const [service, setService] = React.useState<AwsService | 'all'>(() =>
-    parseServiceParam(searchParams.get('service'))
+    parseFindingServiceParam(searchParams.get('service'))
   );
   const [status, setStatus] = React.useState<FindingStatus | 'all'>('all');
   const [ruleId, setRuleId] = React.useState<RuleId | 'all'>('all');
@@ -155,7 +148,7 @@ export function FindingsPage() {
     const q = searchParams.get('q');
     const svc = searchParams.get('service');
     if (q !== null) setSearch(q);
-    if (svc !== null) setService(parseServiceParam(svc));
+    if (svc !== null) setService(parseFindingServiceParam(svc));
   }, [searchParams]);
 
   const { data: pagedResult, isLoading, isError, error, refetch } = useFindingsQuery({
