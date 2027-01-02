@@ -14,8 +14,15 @@ function pypiPackageName(spec) {
   return spec.split('==')[0].split('[')[0].trim();
 }
 
+function npmRegistryPath(name) {
+  return name
+    .split('/')
+    .map((part) => encodeURIComponent(part))
+    .join('/');
+}
+
 async function checkNpm(name) {
-  const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name).replace('%40', '@')}`);
+  const response = await fetch(`https://registry.npmjs.org/${npmRegistryPath(name)}`);
   if (response.status === 404) {
     missing.push(`npm:${name}`);
     return;

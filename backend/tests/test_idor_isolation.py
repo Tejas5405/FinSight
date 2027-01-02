@@ -72,7 +72,7 @@ def _seed_owner_records(db: Session, email: str) -> tuple[User, Scan, Finding]:
     return user, scan, finding
 
 
-@pytest.fixture()
+@pytest.fixture
 def owned(client: TestClient, db_session: Session) -> tuple[Scan, Finding]:
     _register(client, "owner.idor@finsight.dev", PASSWORD_A, "Owner User")
     _user, scan, finding = _seed_owner_records(db_session, "owner.idor@finsight.dev")

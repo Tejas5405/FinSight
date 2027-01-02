@@ -61,8 +61,9 @@ jobs:
       - name: ZAP baseline scan
         run: |
           mkdir -p zap-out
-          # Run as the runner user so ZAP can write the report without world-writable permissions.
-          docker run --user "$(id -u):$(id -g)" --network host -v "$PWD/zap-out:/zap/wrk:rw" \
+          # The ZAP image runs as uid 1000 and must own the report directory.
+          sudo chown 1000:1000 zap-out
+          docker run --network host -v "$PWD/zap-out:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:4173 -J zap-report.json -I
           python - <<'PY'
