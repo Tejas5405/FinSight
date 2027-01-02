@@ -17,53 +17,84 @@ import { AccountProvider } from './hooks/useFinSightQueries';
 import { AppLayout } from './layouts/AppLayout';
 
 const LandingPage = React.lazy(() =>
-  import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })),
+  import('./pages/LandingPage').then((m) => ({ default: m.LandingPage }))
 );
 const LoginPage = React.lazy(() =>
-  import('./pages/AuthPages').then((m) => ({ default: m.LoginPage })),
+  import('./pages/AuthPages').then((m) => ({ default: m.LoginPage }))
 );
 const SignupPage = React.lazy(() =>
-  import('./pages/AuthPages').then((m) => ({ default: m.SignupPage })),
+  import('./pages/AuthPages').then((m) => ({ default: m.SignupPage }))
 );
 const ForgotPasswordPage = React.lazy(() =>
-  import('./pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })),
+  import('./pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage }))
 );
 const ResetPasswordPage = React.lazy(() =>
-  import('./pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })),
+  import('./pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage }))
 );
 const DocsPage = React.lazy(() =>
-  import('./pages/PlaceholderPages').then((m) => ({ default: m.DocsPage })),
+  import('./pages/PlaceholderPages').then((m) => ({ default: m.DocsPage }))
 );
 const PrivacyPolicyPage = React.lazy(() =>
-  import('./pages/PlaceholderPages').then((m) => ({ default: m.PrivacyPolicyPage })),
+  import('./pages/PlaceholderPages').then((m) => ({ default: m.PrivacyPolicyPage }))
 );
 const TermsOfServicePage = React.lazy(() =>
-  import('./pages/PlaceholderPages').then((m) => ({ default: m.TermsOfServicePage })),
+  import('./pages/PlaceholderPages').then((m) => ({ default: m.TermsOfServicePage }))
 );
 const OverviewPage = React.lazy(() =>
-  import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })),
+  import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage }))
 );
 const FindingsPage = React.lazy(() =>
-  import('./pages/FindingsPage').then((m) => ({ default: m.FindingsPage })),
+  import('./pages/FindingsPage').then((m) => ({ default: m.FindingsPage }))
 );
 const FindingDetailPage = React.lazy(() =>
-  import('./pages/FindingDetailPage').then((m) => ({ default: m.FindingDetailPage })),
+  import('./pages/FindingDetailPage').then((m) => ({ default: m.FindingDetailPage }))
 );
 const ScansPage = React.lazy(() =>
-  import('./pages/ScansPage').then((m) => ({ default: m.ScansPage })),
+  import('./pages/ScansPage').then((m) => ({ default: m.ScansPage }))
 );
 const ScanDetailPage = React.lazy(() =>
-  import('./pages/ScanDetailPage').then((m) => ({ default: m.ScanDetailPage })),
+  import('./pages/ScanDetailPage').then((m) => ({ default: m.ScanDetailPage }))
 );
 const CostsPage = React.lazy(() =>
-  import('./pages/CostsPage').then((m) => ({ default: m.CostsPage })),
+  import('./pages/CostsPage').then((m) => ({ default: m.CostsPage }))
 );
 const RemediationPage = React.lazy(() =>
-  import('./pages/RemediationPage').then((m) => ({ default: m.RemediationPage })),
+  import('./pages/RemediationPage').then((m) => ({ default: m.RemediationPage }))
 );
 const SettingsPage = React.lazy(() =>
-  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+
+function RouteLoadingFallback({ fullScreen = false }: { fullScreen?: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+      className={
+        fullScreen
+          ? 'min-h-screen flex items-center justify-center bg-fs-canvas px-6'
+          : 'flex min-h-[320px] items-center justify-center rounded-none border border-fs-border bg-fs-surface px-6'
+      }
+    >
+      <div className="flex flex-col items-center gap-3 text-center">
+        <div
+          aria-hidden="true"
+          className="h-6 w-6 animate-spin rounded-full border-2 border-fs-border border-t-fs-teal-deep dark:border-t-fs-teal"
+        />
+        <p className="font-mono text-xs text-fs-ink-muted">Loading FinSight view...</p>
+      </div>
+    </div>
+  );
+}
+
+function renderLazyRoute(element: React.ReactNode, fullScreen = false) {
+  return (
+    <React.Suspense fallback={<RouteLoadingFallback fullScreen={fullScreen} />}>
+      {element}
+    </React.Suspense>
+  );
+}
 
 const NON_RETRYABLE_CODES = new Set([
   'UNAUTHORIZED',
@@ -105,14 +136,6 @@ const queryClient = new QueryClient({
   },
 });
 
-function RouteFallback() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-fs-canvas text-sm text-fs-ink-muted">
-      Loading...
-    </div>
-  );
-}
-
 function RequireAuth() {
   const { isAuthenticated, isLoading, authError, retryAuth } = useAuth();
   const location = useLocation();
@@ -128,7 +151,7 @@ function RequireAuth() {
       <div className="min-h-screen flex items-center justify-center bg-fs-canvas p-6">
         <div
           role="alert"
-          className="w-full max-w-md rounded-lg border border-fs-critical/30 bg-fs-surface p-6 text-center space-y-3"
+          className="w-full max-w-md rounded-none border border-fs-critical/30 bg-fs-surface p-6 text-center space-y-3"
         >
           <h1 className="font-display text-lg font-semibold text-fs-ink">
             Unable to reach FinSight API
@@ -167,50 +190,57 @@ export default function App() {
         <AuthProvider>
           <AccountProvider>
             <BrowserRouter>
-              <React.Suspense fallback={<RouteFallback />}>
-                <Routes>
-                  {/* Public Marketing Landing Page */}
-                  <Route path="/" element={<LandingPage />} />
+              <Routes>
+                {/* Public Marketing Landing Page */}
+                <Route path="/" element={renderLazyRoute(<LandingPage />, true)} />
 
-                  {/* Public Documentation & Placeholder Legal Routes */}
-                  <Route path="/docs" element={<DocsPage />} />
-                  <Route path="/legal/privacy" element={<PrivacyPolicyPage />} />
-                  <Route path="/legal/terms" element={<TermsOfServicePage />} />
+                {/* Public Documentation & Placeholder Legal Routes */}
+                <Route path="/docs" element={renderLazyRoute(<DocsPage />, true)} />
+                <Route
+                  path="/legal/privacy"
+                  element={renderLazyRoute(<PrivacyPolicyPage />, true)}
+                />
+                <Route
+                  path="/legal/terms"
+                  element={renderLazyRoute(<TermsOfServicePage />, true)}
+                />
 
-                  {/* Authentication Routes */}
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/signup" element={<SignupPage />} />
-                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                {/* Authentication Routes */}
+                <Route path="/login" element={renderLazyRoute(<LoginPage />, true)} />
+                <Route path="/signup" element={renderLazyRoute(<SignupPage />, true)} />
+                <Route path="/forgot-password" element={renderLazyRoute(<ForgotPasswordPage />, true)} />
+                <Route path="/reset-password" element={renderLazyRoute(<ResetPasswordPage />, true)} />
 
-                  {/* Protected Application Routes */}
-                  <Route element={<RequireAuth />}>
-                    <Route path="/app" element={<AppLayout />}>
-                      <Route index element={<Navigate to="/app/overview" replace />} />
-                      <Route path="overview" element={<OverviewPage />} />
-                      <Route path="findings" element={<FindingsPage />} />
-                      <Route path="findings/:id" element={<FindingDetailPage />} />
-                      <Route path="scans" element={<ScansPage />} />
-                      <Route path="scans/:id" element={<ScanDetailPage />} />
-                      <Route path="costs" element={<CostsPage />} />
-                      <Route path="remediation" element={<RemediationPage />} />
-                      <Route path="settings" element={<SettingsPage />} />
-                    </Route>
+                {/* Protected Application Routes */}
+                <Route element={<RequireAuth />}>
+                  <Route path="/app" element={<AppLayout />}>
+                    <Route index element={<Navigate to="/app/overview" replace />} />
+                    <Route path="overview" element={renderLazyRoute(<OverviewPage />)} />
+                    <Route path="findings" element={renderLazyRoute(<FindingsPage />)} />
+                    <Route
+                      path="findings/:id"
+                      element={renderLazyRoute(<FindingDetailPage />)}
+                    />
+                    <Route path="scans" element={renderLazyRoute(<ScansPage />)} />
+                    <Route path="scans/:id" element={renderLazyRoute(<ScanDetailPage />)} />
+                    <Route path="costs" element={renderLazyRoute(<CostsPage />)} />
+                    <Route path="remediation" element={renderLazyRoute(<RemediationPage />)} />
+                    <Route path="settings" element={renderLazyRoute(<SettingsPage />)} />
                   </Route>
+                </Route>
 
-                  {/* Backward-compatible route redirects */}
-                  <Route path="/overview" element={<Navigate to="/app/overview" replace />} />
-                  <Route path="/findings" element={<Navigate to="/app/findings" replace />} />
-                  <Route path="/findings/:id" element={<LegacyFindingRedirect />} />
-                  <Route path="/scans" element={<Navigate to="/app/scans" replace />} />
-                  <Route path="/scans/:id" element={<LegacyScanRedirect />} />
-                  <Route path="/costs" element={<Navigate to="/app/costs" replace />} />
-                  <Route path="/remediation" element={<Navigate to="/app/remediation" replace />} />
-                  <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
+                {/* Backward-compatible route redirects */}
+                <Route path="/overview" element={<Navigate to="/app/overview" replace />} />
+                <Route path="/findings" element={<Navigate to="/app/findings" replace />} />
+                <Route path="/findings/:id" element={<LegacyFindingRedirect />} />
+                <Route path="/scans" element={<Navigate to="/app/scans" replace />} />
+                <Route path="/scans/:id" element={<LegacyScanRedirect />} />
+                <Route path="/costs" element={<Navigate to="/app/costs" replace />} />
+                <Route path="/remediation" element={<Navigate to="/app/remediation" replace />} />
+                <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
 
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </React.Suspense>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
             </BrowserRouter>
           </AccountProvider>
         </AuthProvider>
