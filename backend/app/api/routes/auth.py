@@ -17,6 +17,7 @@ from app.schemas.auth import (
     MfaEnrollResponse,
     MfaLoginRequest,
     MfaStatusResponse,
+    PasswordChangeRequest,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
     RegisterRequest,
@@ -140,6 +141,22 @@ def disable_mfa(
 ) -> MfaStatusResponse:
     _ = request
     return AuthService(db).disable_mfa(current_user, payload)
+
+
+@router.post("/auth/password/change")
+@limiter.limit("10/minute")
+def change_password(
+    request: Request,
+    response: Response,
+    payload: PasswordChangeRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> LoginResponse:
+    _ = request
+    result = AuthService(db).change_password(current_user, payload)
+    if result.accessToken:
+        _set_session_cookie(response, result.accessToken)
+    return result
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)

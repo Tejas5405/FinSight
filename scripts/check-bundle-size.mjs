@@ -7,7 +7,9 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ASSETS_DIR = join(process.cwd(), 'dist', 'assets');
-const MAX_BYTES = 700_000; // well below the previous ~1.24 MB monolith
+const MAX_BYTES = 250_000;
+// Recharts is a single vendor library above 250 KB raw; keep it isolated and capped separately.
+const VENDOR_EXCEPTIONS = [{ match: /charts-vendor/, maxBytes: 500_000 }];
 
 let files;
 try {
@@ -35,13 +37,23 @@ for (const entry of sizes) {
   console.log(`${kb} KB\t${entry.name}`);
 }
 
-if (largest.bytes > MAX_BYTES) {
-  console.error(
-    `Largest chunk ${largest.name} is ${largest.bytes} bytes; limit is ${MAX_BYTES} bytes.`,
-  );
+const offenders = sizes.filter((entry) => {
+  const exception = VENDOR_EXCEPTIONS.find((item) => item.match.test(entry.name));
+  const limit = exception ? exception.maxBytes : MAX_BYTES;
+  return entry.bytes > limit;
+});
+
+if (offenders.length > 0) {
+  for (const entry of offenders) {
+    const exception = VENDOR_EXCEPTIONS.find((item) => item.match.test(entry.name));
+    const limit = exception ? exception.maxBytes : MAX_BYTES;
+    console.error(
+      `Chunk ${entry.name} is ${entry.bytes} bytes; limit is ${limit} bytes.`,
+    );
+  }
   process.exit(1);
 }
 
 console.log(
-  `OK: largest chunk ${(largest.bytes / 1024).toFixed(1)} KB is under ${(MAX_BYTES / 1024).toFixed(0)} KB.`,
+  `OK: app chunks are under ${(MAX_BYTES / 1024).toFixed(0)} KB (charts vendor capped separately). Largest overall: ${largest.name} ${(largest.bytes / 1024).toFixed(1)} KB.`,
 );

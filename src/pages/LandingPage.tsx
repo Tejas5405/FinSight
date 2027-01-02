@@ -334,7 +334,7 @@ const ENGINEERING_BRIEFS: EngineeringBrief[] = [
     title: 'Historical Scan Snapshots & Cost Schema',
     summary:
       'PostgreSQL, SQLAlchemy, and Alembic table design supporting multi-region drift tracking and missing-day null integrity.',
-    file: 'DATABASE_DESIGN.md',
+    file: 'DATABASE.md',
   },
   {
     code: 'DOC. 03',
@@ -343,7 +343,7 @@ const ENGINEERING_BRIEFS: EngineeringBrief[] = [
     title: 'FastAPI Endpoints & Fail-Closed Mode Rules',
     summary:
       'Typed cookie auth, canonical VPC / EIP filter contracts, and explicit separation between demo mode and live API mode.',
-    file: 'API_DOCUMENTATION.md',
+    file: 'API.md',
   },
 ];
 
@@ -380,6 +380,17 @@ export function LandingPage() {
   const [heroCategory, setHeroCategory] = React.useState<HeroFilterCategory>('ALL');
   const [heroActiveBlock, setHeroActiveBlock] = React.useState<HeroTopologyBlock | null>(null);
   const [heroReplayKey, setHeroReplayKey] = React.useState(0);
+  const [heroCanvasReady, setHeroCanvasReady] = React.useState(false);
+
+  React.useEffect(() => {
+    const start = () => setHeroCanvasReady(true);
+    if (document.readyState === 'complete') {
+      const timer = window.setTimeout(start, 0);
+      return () => window.clearTimeout(timer);
+    }
+    window.addEventListener('load', start, { once: true });
+    return () => window.removeEventListener('load', start);
+  }, []);
 
   const heroSummary = React.useMemo(
     () => summarizeHeroTopology(heroCategory),
@@ -658,12 +669,16 @@ export function LandingPage() {
           <div className="mx-auto max-w-[1600px] grid grid-cols-1 lg:grid-cols-12 border-x border-[#F4F2E8]/28">
             {/* Left 65% — Interactive AWS Blueprint Topology Scanner */}
             <div className="lg:col-span-8 min-h-[340px] sm:min-h-[410px] lg:min-h-[480px] border-b lg:border-b-0 lg:border-r border-[#F4F2E8]/28 relative">
-              <TetrisGridCanvas
-                activeCategory={heroCategory}
-                onCategoryChange={setHeroCategory}
-                onActiveBlockChange={setHeroActiveBlock}
-                replayKey={heroReplayKey}
-              />
+              {heroCanvasReady ? (
+                <TetrisGridCanvas
+                  activeCategory={heroCategory}
+                  onCategoryChange={setHeroCategory}
+                  onActiveBlockChange={setHeroActiveBlock}
+                  replayKey={heroReplayKey}
+                />
+              ) : (
+                <div className="min-h-[340px] sm:min-h-[410px] lg:min-h-[480px]" aria-hidden="true" />
+              )}
             </div>
 
             {/* Right 35% — Live-Synced Blueprint Control Rail */}
@@ -1286,7 +1301,7 @@ export function LandingPage() {
               {ENGINEERING_BRIEFS.map((brief, idx) => (
                 <Reveal key={brief.code} delayMs={idx * 70} className="flex flex-col">
                   <Link
-                    to={`/docs?doc=${brief.file === 'DATABASE_DESIGN.md' ? 'database' : brief.file === 'API_DOCUMENTATION.md' ? 'api' : 'architecture'}`}
+                    to={`/docs?doc=${brief.file === 'DATABASE.md' ? 'database' : brief.file === 'API.md' ? 'api' : 'architecture'}`}
                     className="group flex h-full flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0755B5]"
                   >
                     <div>

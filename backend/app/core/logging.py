@@ -23,6 +23,9 @@ SENSITIVE_KEYS = {
     "secretaccesskey",
     "aws_session_token",
     "sessiontoken",
+    "email",
+    "full_name",
+    "fullname",
 }
 
 ACCOUNT_ID_PATTERN = re.compile(r"\b\d{12}\b")

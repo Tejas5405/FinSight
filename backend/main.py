@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api.routes import ai, auth, costs, findings, overview, remediation, rules, scans, settings as settings_routes
+from app.api.routes import account, ai, auth, costs, findings, overview, remediation, rules, scans, settings as settings_routes
 from app.core.config import get_settings
 from app.core.database import engine, get_db, wait_for_database
 from app.core.logging import get_structured_logger
@@ -45,6 +45,31 @@ STATUS_TO_CODE: dict[int, str] = {
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     settings.validate_startup_config()
+    if settings.app_env == "production":
+        try:
+            from scripts.preflight import run_preflight
+
+            for item in run_preflight(live=False):
+                if item.status != "PASS":
+                    logger.warning(
+                        "Preflight %s: %s",
+                        item.name,
+                        item.detail,
+                        extra={"audit_data": {"check": item.name, "status": item.status}},
+                    )
+        except Exception:
+            logger.warning("Preflight light check could not run")
+    if settings.sentry_dsn.strip():
+        try:
+            import sentry_sdk
+
+            sentry_sdk.init(
+                dsn=settings.sentry_dsn.strip(),
+                send_default_pii=False,
+                traces_sample_rate=0.0,
+            )
+        except Exception:
+            logger.warning("Sentry SDK is not installed or failed to initialize")
     # Render free + Neon free can be cold. Skip retries for sqlite / unit tests.
     if settings.app_env != "test" and not settings.database_url.startswith("sqlite"):
         wait_for_database(engine)
@@ -132,6 +157,7 @@ def create_app() -> FastAPI:
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         if get_settings().app_env == "production":
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        user_id = getattr(request.state, "user_id", None)
         logger.info(
             "HTTP request completed",
             extra={
@@ -141,6 +167,7 @@ def create_app() -> FastAPI:
                     "path": request.url.path,
                     "status_code": response.status_code,
                     "duration_ms": duration_ms,
+                    "user_id": user_id,
                 },
             },
         )
@@ -292,6 +319,7 @@ def create_app() -> FastAPI:
     application.include_router(overview.router)
     application.include_router(overview.aws_accounts_router)
     application.include_router(settings_routes.router)
+    application.include_router(account.router)
     return application
 
 

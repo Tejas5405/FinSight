@@ -1,6 +1,0 @@
-{
-  "name": "FinSight",
-  "description": "AI-assisted AWS Cloud FinOps & Cost Optimization Platform",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

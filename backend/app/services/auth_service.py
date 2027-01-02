@@ -29,6 +29,7 @@ from app.schemas.auth import (
     MfaLoginRequest,
     MfaStatusResponse,
     MessageResponse,
+    PasswordChangeRequest,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
     RegisterRequest,
@@ -66,7 +67,7 @@ class AuthService:
         self.users.record_login(user)
         token, _ = create_access_token(
             subject=str(user.id),
-            extra_claims={"email": user.email},
+            extra_claims={"tv": int(user.token_version or 0)},
         )
         audit_logger.info(
             "User login succeeded",
@@ -113,7 +114,7 @@ class AuthService:
         if user is None or not verify_password(payload.password, user.hashed_password):
             audit_logger.warning(
                 "Failed login attempt",
-                extra={"audit_data": {"email": payload.email}},
+                extra={"audit_data": {"user_id": str(user.id) if user is not None else None}},
             )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -207,9 +208,22 @@ class AuthService:
             )
 
         user.hashed_password = hash_password(payload.password)
+        user.token_version = int(user.token_version or 0) + 1
         reset.used_at = datetime.now(timezone.utc)
         self.db.commit()
         return MessageResponse(detail="Password updated. Sign in with the new password.")
+
+    def change_password(self, user: User, payload: PasswordChangeRequest) -> LoginResponse:
+        if not verify_password(payload.currentPassword, user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Current password is incorrect",
+            )
+        user.hashed_password = hash_password(payload.newPassword)
+        user.token_version = int(user.token_version or 0) + 1
+        self.db.commit()
+        self.db.refresh(user)
+        return self._issue_session(user)
 
     def enroll_mfa(self, user: User) -> MfaEnrollResponse:
         if user.mfa_enabled:

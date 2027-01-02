@@ -143,6 +143,10 @@ class Settings(BaseSettings):
     )
     # Number of trusted reverse proxies that append to X-Forwarded-For.
     # Direct Render traffic is typically 1 hop. Browser → Vercel rewrite → Render is likely 2.
+    sentry_dsn: str = Field(
+        default="",
+        validation_alias=AliasChoices("SENTRY_DSN"),
+    )
     trusted_proxy_hops: int = Field(
         default=1,
         ge=0,

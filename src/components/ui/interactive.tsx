@@ -2664,6 +2664,9 @@ export function WorkstationSpecimenStage({
           <img
             src={src}
             alt=""
+            width={1440}
+            height={900}
+            decoding="async"
             draggable={false}
             className="w-full h-auto block fs-blueprint-xray-img"
           />
@@ -2719,6 +2722,10 @@ export function WorkstationSpecimenStage({
           <img
             src={src}
             alt={alt}
+            width={1440}
+            height={900}
+            fetchPriority="high"
+            decoding="async"
             draggable={false}
             className="w-full h-full object-cover object-left-top block"
           />

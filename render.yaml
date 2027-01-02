@@ -3,7 +3,7 @@
 # $0 / no credit card stack (Tejas deploys; this agent creates nothing):
 #   Frontend → Vercel Hobby + vercel.json rewrites (same-origin cookies)
 #   API      → this Render free Docker service (if Render demands a card, use
-#              Hugging Face Spaces Docker fallback — see DEPLOY.md; same Dockerfile)
+#              Hugging Face Spaces Docker fallback — see docs/DEPLOY.md; same Dockerfile)
 #   Postgres → Neon Free pooled URL (NOT Render Postgres)
 #   Redis    → Upstash Free via REDIS_URL (optional; never add a card on Upstash)
 #
@@ -66,4 +66,6 @@ services:
       - key: FRONTEND_URL
         value: https://finsight-frontend-ashy.vercel.app
       - key: TOTP_ENCRYPTION_KEY
+        sync: false
+      - key: SENTRY_DSN
         sync: false

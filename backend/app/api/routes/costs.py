@@ -67,7 +67,7 @@ def get_costs(
             refresh=refresh,
         )
     except AwsClientError as exc:
-        if exc.code == "AWS_NO_SOURCE_CREDENTIALS":
+        if exc.code in {"AWS_NO_SOURCE_CREDENTIALS", "AWS_ROLE_NOT_CONFIGURED"}:
             return _empty_cost_summary(cost_range)
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
@@ -90,6 +90,6 @@ def get_cost_changes(
             refresh=refresh,
         )
     except AwsClientError as exc:
-        if exc.code == "AWS_NO_SOURCE_CREDENTIALS":
+        if exc.code in {"AWS_NO_SOURCE_CREDENTIALS", "AWS_ROLE_NOT_CONFIGURED"}:
             return []
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc

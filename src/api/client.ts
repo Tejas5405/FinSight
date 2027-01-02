@@ -59,6 +59,9 @@ export interface FinSightApi {
   completeMfaLogin?(mfaToken: string, totpCode: string): Promise<LoginResult>;
   requestPasswordReset?(email: string): Promise<{ detail: string; devResetToken?: string | null }>;
   confirmPasswordReset?(token: string, password: string): Promise<{ detail: string }>;
+  changePassword?(currentPassword: string, newPassword: string): Promise<LoginResult>;
+  exportAccount?(): Promise<Record<string, unknown>>;
+  deleteAccount?(password: string): Promise<{ detail: string }>;
   enrollMfa?(): Promise<{ secret: string; otpauthUrl: string; mfaEnabled: boolean }>;
   verifyMfa?(totpCode: string): Promise<{ mfaEnabled: boolean }>;
   disableMfa?(password: string, totpCode: string): Promise<{ mfaEnabled: boolean }>;

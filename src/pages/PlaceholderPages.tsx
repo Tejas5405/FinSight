@@ -6,13 +6,16 @@ import { useTheme } from '../hooks/useTheme';
 import { FinSightMark } from '../components/shared/FinSightMark';
 import {
   isValidDocSlug,
-  MarkdownDocViewer,
   TECHNICAL_DOCS,
   type DocSlug,
-} from '../components/docs/MarkdownDocViewer';
+} from '../components/docs/docsCatalog';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { cn } from '../lib/utils';
+
+const MarkdownDocViewer = React.lazy(() =>
+  import('../components/docs/MarkdownDocViewer').then((m) => ({ default: m.MarkdownDocViewer }))
+);
 
 function PublicPageLayout({
   eyebrow,
@@ -204,7 +207,11 @@ export function DocsPage() {
               })}
             </div>
 
-            {activeDoc && <MarkdownDocViewer doc={activeDoc} onClose={closeDoc} />}
+            {activeDoc && (
+              <React.Suspense fallback={<p className="text-xs text-fs-ink-muted">Loading document…</p>}>
+                <MarkdownDocViewer doc={activeDoc} onClose={closeDoc} />
+              </React.Suspense>
+            )}
 
             <div className="rounded-none border border-fs-warning/35 bg-fs-warning-soft px-3.5 py-2.5 text-[11px] text-fs-warning-ink">
               <strong>Current Validation Scope:</strong> Interactive preview runs against a deterministic simulated AWS dataset. Live AWS sandbox execution has not yet been performed because IAM credentials and a hosted PostgreSQL database are not provisioned in this environment.
@@ -234,20 +241,33 @@ export function DocsPage() {
 export function PrivacyPolicyPage() {
   return (
     <PublicPageLayout
-      eyebrow="Placeholder Legal Document"
-      title="Privacy Notice (Placeholder — Draft Not Yet Published)"
-      subtitle="This route is an explicit placeholder for FinSight's upcoming legal privacy policy. No live customer data or production AWS credentials are collected in this demo edition."
+      eyebrow="Privacy"
+      title="Privacy Policy"
+      subtitle="How FinSight stores account data, session cookies, optional email, and read-only AWS scan results."
     >
+      {/* TEMPLATE ONLY: Tejas Raykar must review this page before relying on it. This is not legal advice. */}
       <Card>
         <CardContent className="space-y-4 text-sm text-fs-ink-muted leading-relaxed">
           <div className="flex items-start gap-3 rounded-none border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
             <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-fs-warning" />
             <span>
-              <strong>Notice Status:</strong> Placeholder legal route for portfolio evaluation. Replace this document with counsel-approved privacy terms prior to commercial deployment.
+              Draft template for operator review. It describes what this application actually does today and is not legal advice.
             </span>
           </div>
           <p>
-            In the standalone frontend demonstration mode, authentication tokens remain strictly in React memory and illustrative AWS datasets operate locally without transmitting telemetry to external cloud accounts.
+            FinSight is a read-only AWS cost and waste review tool. The API stores your name, email, password hash, optional TOTP secret, UI settings, scan history, findings, cost snapshots, and remediation review decisions in PostgreSQL.
+          </p>
+          <p>
+            AWS access uses a server-side IAM role assumed with STS AssumeRole and an External ID. FinSight does not store customer AWS access keys on the user record and does not accept AWS keys from the browser. The role is intended to allow Describe, CloudWatch, Pricing, and Cost Explorer reads only.
+          </p>
+          <p>
+            Sign-in uses an HttpOnly session cookie. The cookie is not readable by page JavaScript. Password-reset mail is sent through Resend when that provider is configured. Reset tokens are stored hashed and expire.
+          </p>
+          <p>
+            You can export your account data as JSON and delete your account from Settings. Deletion removes the user row and cascaded scan, finding, cost, and remediation records. Server logs keep request ids and user ids, and redact email addresses.
+          </p>
+          <p>
+            Optional error reporting (Sentry) runs only when a DSN is configured, with PII sending disabled. Demo mode keeps illustrative data in the browser and does not call the live API.
           </p>
         </CardContent>
       </Card>
@@ -258,20 +278,30 @@ export function PrivacyPolicyPage() {
 export function TermsOfServicePage() {
   return (
     <PublicPageLayout
-      eyebrow="Placeholder Legal Document"
-      title="Terms of Use (Placeholder — Draft Not Yet Published)"
-      subtitle="This route is an explicit placeholder for FinSight's terms of service prior to production release."
+      eyebrow="Terms"
+      title="Terms of Use"
+      subtitle="FinSight provides read-only analysis and human-reviewed remediation templates. It does not change AWS resources."
     >
+      {/* TEMPLATE ONLY: Tejas Raykar must review this page before relying on it. This is not legal advice. */}
       <Card>
         <CardContent className="space-y-4 text-sm text-fs-ink-muted leading-relaxed">
           <div className="flex items-start gap-3 rounded-none border border-fs-warning/30 bg-fs-warning-soft p-4 text-xs text-fs-warning-ink">
             <FileText className="h-4 w-4 shrink-0 mt-0.5 text-fs-warning" />
             <span>
-              <strong>Notice Status:</strong> Placeholder legal route. Final terms governing AWS read-only IAM delegation and advisory cost estimates must be published before production onboarding.
+              Draft template for operator review. It describes what this application actually does today and is not legal advice.
             </span>
           </div>
           <p>
-            All estimated monthly savings displayed inside FinSight are analytical projections based on documented pricing schedules and must be verified by an authorized engineer prior to modifying cloud infrastructure.
+            You are responsible for the AWS account you connect and for any CLI or Terraform you run after reviewing a FinSight plan. FinSight never executes those commands.
+          </p>
+          <p>
+            Savings figures are deterministic estimates from documented On-Demand rates. They are not invoices, credits, or guaranteed savings. Missing CloudWatch or Cost Explorer data stays empty rather than being treated as zero.
+          </p>
+          <p>
+            You must keep your password confidential, complete MFA if you enable it, and use a least-privilege read-only role. Do not grant FinSight write, delete, or modify permissions.
+          </p>
+          <p>
+            The service is provided as-is for operational review. Availability depends on the hosted frontend, API, database, and AWS APIs. You may stop using FinSight and delete your account at any time.
           </p>
         </CardContent>
       </Card>

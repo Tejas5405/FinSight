@@ -23,14 +23,22 @@ export function formatCompactCurrency(amount: number): string {
   }).format(amount);
 }
 
+function parseIsoDate(iso: string): Date | null {
+  if (!iso || !iso.trim()) return null;
+  const value = new Date(iso);
+  return Number.isNaN(value.getTime()) ? null : value;
+}
+
 export function formatDateTime(iso: string): string {
+  const value = parseIsoDate(iso);
+  if (!value) return '—';
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(iso));
+  }).format(value);
 }
 
 export function formatDateShort(iso: string): string {
@@ -42,6 +50,7 @@ export function formatDateShort(iso: string): string {
 }
 
 export function formatRelativeTime(iso: string): string {
+  if (!parseIsoDate(iso)) return '—';
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffMins = Math.floor(diffMs / 60000);
   if (diffMins < 1) return 'Just now';

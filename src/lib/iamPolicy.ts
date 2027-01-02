@@ -1,6 +1,6 @@
 /**
  * Canonical least-privilege, read-only IAM policy for FinSight AWS discovery.
- * Single source of truth mirrored from AWS_ONBOARDING_GUIDE.md.
+ * Single source of truth mirrored from docs/AWS_ONBOARDING.md.
  */
 export const READ_ONLY_IAM_POLICY = `{
   "Version": "2012-10-17",

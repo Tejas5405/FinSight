@@ -37,12 +37,12 @@ class LoggingEmailSender:
             self.outbox.append(record)
             logger.info(
                 "Password reset email recorded for development/test",
-                extra={"audit_data": {"email": to_email}},
+                extra={"audit_data": {"email_domain": to_email.split("@")[-1]}},
             )
             return
         logger.warning(
             "Password reset requested; RESEND_API_KEY or EMAIL_FROM is unset",
-            extra={"audit_data": {"email": to_email}},
+            extra={"audit_data": {"email_domain": to_email.split("@")[-1]}},
         )
 
 
@@ -78,7 +78,7 @@ class ResendEmailSender:
         except Exception:
             logger.warning(
                 "Password reset email could not be sent",
-                extra={"audit_data": {"email": to_email}},
+                extra={"audit_data": {"email_domain": to_email.split("@")[-1]}},
             )
 
 

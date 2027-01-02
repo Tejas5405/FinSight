@@ -64,6 +64,9 @@ const RemediationPage = React.lazy(() =>
 const SettingsPage = React.lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+const NotFoundPage = React.lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 
 function RouteLoadingFallback({ fullScreen = false }: { fullScreen?: boolean }) {
   return (
@@ -239,7 +242,7 @@ export default function App() {
                 <Route path="/remediation" element={<Navigate to="/app/remediation" replace />} />
                 <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
 
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={renderLazyRoute(<NotFoundPage />, true)} />
               </Routes>
             </BrowserRouter>
           </AccountProvider>
