@@ -3,30 +3,8 @@ name: Frontend CI
 on:
   push:
     branches: [main, master]
-    paths:
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "package.json"
-      - "package-lock.json"
-      - "tsconfig.json"
-      - "vite.config.ts"
-      - "Dockerfile"
-      - "nginx.conf"
-      - ".github/workflows/frontend-ci.yml"
   pull_request:
     branches: [main, master]
-    paths:
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "package.json"
-      - "package-lock.json"
-      - "tsconfig.json"
-      - "vite.config.ts"
-      - "Dockerfile"
-      - "nginx.conf"
-      - ".github/workflows/frontend-ci.yml"
 
 permissions:
   contents: read
@@ -53,7 +31,7 @@ jobs:
         run: npm run lint
 
       - name: Run frontend unit and API contract tests
-        run: npx tsx --test src/lib/savings.test.ts src/api/http.test.ts src/api/mock.test.ts src/api/mode.test.ts
+        run: npm test
 
       - name: Build production bundle
         run: npm run build

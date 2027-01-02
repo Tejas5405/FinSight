@@ -201,15 +201,21 @@ class ScanRepository:
         if rule_id:
             filters.append(Finding.rule_id == rule_id)
         if search and search.strip():
-            pattern = f"%{search.strip()}%"
+            escaped = (
+                search.strip()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            pattern = f"%{escaped}%"
             filters.append(
                 or_(
-                    Finding.title.ilike(pattern),
-                    Finding.resource_id.ilike(pattern),
-                    Finding.resource_name.ilike(pattern),
-                    Finding.resource_type.ilike(pattern),
-                    Finding.rule_name.ilike(pattern),
-                    Finding.region.ilike(pattern),
+                    Finding.title.ilike(pattern, escape="\\"),
+                    Finding.resource_id.ilike(pattern, escape="\\"),
+                    Finding.resource_name.ilike(pattern, escape="\\"),
+                    Finding.resource_type.ilike(pattern, escape="\\"),
+                    Finding.rule_name.ilike(pattern, escape="\\"),
+                    Finding.region.ilike(pattern, escape="\\"),
                 )
             )
 

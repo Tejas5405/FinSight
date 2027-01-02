@@ -431,7 +431,7 @@ export function CostsPage() {
                           : rawSvc.includes('EBS')
                           ? 'EBS'
                           : rawSvc.includes('VPC') || rawSvc.includes('EIP')
-                          ? 'EIP'
+                          ? 'VPC'
                           : rawSvc.includes('S3')
                           ? 'S3'
                           : '';
