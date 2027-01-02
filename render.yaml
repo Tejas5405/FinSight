@@ -8,6 +8,8 @@
 #   Redis    → Upstash Free via REDIS_URL (optional; never add a card on Upstash)
 #
 # Scans run in-process in this single web service (no separate worker).
+# Note: sync:false env vars are NOT filled by blueprint sync — set them in the
+# Render dashboard (or use an explicit `value:` like CORS_ORIGINS / TRUSTED_HOSTS).
 
 services:
   - type: web
@@ -22,7 +24,7 @@ services:
       - key: APP_ENV
         value: production
       - key: DATABASE_URL
-        sync: false # Neon pooled connection string (sslmode=require)
+        sync: false # Neon pooled connection string (sslmode=require) — set in dashboard
       - key: REDIS_URL
         sync: false # Upstash rediss:// URL (optional — leave empty for in-memory)
       - key: JWT_SECRET
@@ -30,12 +32,14 @@ services:
       - key: JWT_EXPIRY
         value: "60"
       - key: CORS_ORIGINS
+        # Exact browser origin (CORS + CSRF). Do not use sync:false here — empty crashes startup.
         value: https://finsight.vercel.app
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
         value: lax
       - key: TRUSTED_HOSTS
+        # Explicit host preferred; if emptied, app defaults to RENDER_EXTERNAL_HOSTNAME.
         value: finsight-backend-f2rq.onrender.com
       - key: AWS_REGION
         value: us-east-1
