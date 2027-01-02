@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import secrets
+from typing import NoReturn
 import uuid
 
 import pyotp
@@ -36,7 +37,7 @@ from app.schemas.auth import (
     TotpCodeRequest,
 )
 from app.services.email_sender import get_email_sender
-from app.services.google_auth import GENERIC_GOOGLE_ERROR, verify_google_credential
+from app.services.google_auth import GENERIC_GOOGLE_ERROR, GoogleIdentity, verify_google_credential
 
 audit_logger = get_audit_logger()
 RESET_TOKEN_TTL = timedelta(minutes=30)
@@ -144,52 +145,63 @@ class AuthService:
 
         return self._issue_session(user)
 
-    def login_with_google(self, credential: str) -> LoginResponse:
-        identity = verify_google_credential(credential)
-        user = self.users.get_by_google_sub(identity.sub)
-        if user is None:
-            user = self.users.get_by_email(identity.email)
-            if user is not None:
-                if user.google_sub and user.google_sub != identity.sub:
-                    raise HTTPException(
-                        status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail=GENERIC_GOOGLE_ERROR,
-                        headers={"WWW-Authenticate": "Bearer"},
-                    )
-                if user.google_sub != identity.sub:
-                    user.google_sub = identity.sub
-                    try:
-                        self.db.commit()
-                    except IntegrityError as exc:
-                        self.db.rollback()
-                        raise HTTPException(
-                            status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail=GENERIC_GOOGLE_ERROR,
-                            headers={"WWW-Authenticate": "Bearer"},
-                        ) from exc
-                    self.db.refresh(user)
-            else:
-                try:
-                    user = self.users.create_user(
-                        email=identity.email,
-                        hashed_password=None,
-                        full_name=identity.full_name,
-                        google_sub=identity.sub,
-                    )
-                except IntegrityError as exc:
-                    self.db.rollback()
-                    raise HTTPException(
-                        status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail=GENERIC_GOOGLE_ERROR,
-                        headers={"WWW-Authenticate": "Bearer"},
-                    ) from exc
+    def _reject_google_login(self) -> NoReturn:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=GENERIC_GOOGLE_ERROR,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
-        if user is None or not user.is_active:
+    def _commit_google_link(self) -> None:
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail=GENERIC_GOOGLE_ERROR,
                 headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+
+    def _link_google_sub(self, user: User, google_sub: str) -> User:
+        if user.google_sub and user.google_sub != google_sub:
+            self._reject_google_login()
+        if user.google_sub != google_sub:
+            user.google_sub = google_sub
+            self._commit_google_link()
+            self.db.refresh(user)
+        return user
+
+    def _create_google_user(self, identity: GoogleIdentity) -> User:
+        try:
+            return self.users.create_user(
+                email=identity.email,
+                hashed_password=None,
+                full_name=identity.full_name,
+                google_sub=identity.sub,
             )
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=GENERIC_GOOGLE_ERROR,
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+
+    def _resolve_google_user(self, identity: GoogleIdentity) -> User:
+        user = self.users.get_by_google_sub(identity.sub)
+        if user is not None:
+            return user
+        existing = self.users.get_by_email(identity.email)
+        if existing is not None:
+            return self._link_google_sub(existing, identity.sub)
+        return self._create_google_user(identity)
+
+    def login_with_google(self, credential: str) -> LoginResponse:
+        identity = verify_google_credential(credential)
+        user = self._resolve_google_user(identity)
+        if not user.is_active:
+            self._reject_google_login()
 
         if user.mfa_enabled:
             return LoginResponse(

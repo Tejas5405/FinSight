@@ -343,6 +343,12 @@ export function LoginPage() {
   );
 }
 
+function signupSubmitLabel(submitting: boolean, mfaPending: boolean): string {
+  if (submitting) return 'Creating workspace...';
+  if (mfaPending) return 'Verify code';
+  return 'Get Started';
+}
+
 export function SignupPage() {
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -495,7 +501,7 @@ export function SignupPage() {
         )}
 
         <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
-          <span>{submitting ? 'Creating workspace...' : mfaToken ? 'Verify code' : 'Get Started'}</span>
+          <span>{signupSubmitLabel(submitting, Boolean(mfaToken))}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Button>
 

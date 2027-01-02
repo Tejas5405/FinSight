@@ -10,9 +10,7 @@ export interface GoogleSignInVisibilityInput {
 export function readGoogleClientId(raw?: string | null): string {
   const fromArg = typeof raw === 'string' ? raw : undefined;
   const metaEnv =
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as { env?: Record<string, string | undefined> }).env) ||
-    {};
+    (import.meta.env as Record<string, string | undefined> | undefined) || {};
   const value = fromArg ?? metaEnv.VITE_GOOGLE_CLIENT_ID ?? '';
   return value.trim();
 }

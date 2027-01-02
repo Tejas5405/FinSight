@@ -30,7 +30,7 @@ def _google_payload(**overrides: Any) -> dict[str, Any]:
     return payload
 
 
-@pytest.fixture()
+@pytest.fixture
 def google_client_id(monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID)
     from app.core.config import get_settings

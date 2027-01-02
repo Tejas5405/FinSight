@@ -12,12 +12,12 @@ export function GoogleSignInButton({
   disabled,
   isMockMode = false,
   onCredential,
-}: {
+}: Readonly<{
   mode: 'signin' | 'signup';
   disabled?: boolean;
   isMockMode?: boolean;
   onCredential: (credential: string) => Promise<void> | void;
-}) {
+}>) {
   const { theme } = useTheme();
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const onCredentialRef = React.useRef(onCredential);
@@ -36,7 +36,7 @@ export function GoogleSignInButton({
       setGoogleEnabled(false);
       return;
     }
-    (async () => {
+    void (async () => {
       try {
         const config = await finSightApi.getAuthConfig?.();
         if (!cancelled) {
@@ -78,7 +78,7 @@ export function GoogleSignInButton({
     if (!node) return;
     let cancelled = false;
 
-    (async () => {
+    void (async () => {
       try {
         await loadGoogleIdentityScript();
         if (cancelled || !containerRef.current || !window.google?.accounts?.id) return;
