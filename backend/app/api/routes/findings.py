@@ -13,6 +13,7 @@ from app.schemas.finsight import (
     Finding,
     FindingSortField,
     FindingStatus,
+    FindingsSummary,
     RuleId,
     Severity,
     SortDirection,
@@ -63,6 +64,30 @@ def list_findings(
         sort_dir=sortDir,
         page=page,
         page_size=pageSize,
+    )
+
+
+@router.get("/summary", response_model=FindingsSummary)
+def summarize_findings(
+    accountId: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    severity: Severity | None = Query(default=None),
+    finding_status: FindingStatus | None = Query(default=None, alias="status"),
+    service: AwsService | None = Query(default=None),
+    region: str | None = Query(default=None),
+    ruleId: RuleId | None = Query(default=None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FindingsSummary:
+    return ScanRepository(db).summarize_findings(
+        user_id=current_user.id,
+        account_id=accountId,
+        search=search,
+        severity=severity,
+        status=finding_status,
+        service=service,
+        region=region,
+        rule_id=ruleId,
     )
 
 

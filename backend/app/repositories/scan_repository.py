@@ -24,6 +24,7 @@ from app.schemas.finsight import (
     FindingExplanation,
     FindingSortField,
     FindingStatus,
+    FindingsSummary,
     OverviewDailyTrend,
     OverviewRuleSavings,
     OverviewServiceSpend,
@@ -187,37 +188,16 @@ class ScanRepository:
         page: int = 1,
         page_size: int = 25,
     ) -> Paged[FindingSchema]:
-        filters: list[Any] = [Finding.user_id == user_id]
-        if account_id:
-            filters.append(Finding.account_id == account_id)
-        if severity:
-            filters.append(Finding.severity == severity)
-        if status:
-            filters.append(Finding.status == status)
-        if service:
-            filters.append(Finding.aws_service == service)
-        if region:
-            filters.append(Finding.region == region)
-        if rule_id:
-            filters.append(Finding.rule_id == rule_id)
-        if search and search.strip():
-            escaped = (
-                search.strip()
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_")
-            )
-            pattern = f"%{escaped}%"
-            filters.append(
-                or_(
-                    Finding.title.ilike(pattern, escape="\\"),
-                    Finding.resource_id.ilike(pattern, escape="\\"),
-                    Finding.resource_name.ilike(pattern, escape="\\"),
-                    Finding.resource_type.ilike(pattern, escape="\\"),
-                    Finding.rule_name.ilike(pattern, escape="\\"),
-                    Finding.region.ilike(pattern, escape="\\"),
-                )
-            )
+        filters = self._finding_filters(
+            user_id=user_id,
+            account_id=account_id,
+            search=search,
+            severity=severity,
+            status=status,
+            service=service,
+            region=region,
+            rule_id=rule_id,
+        )
 
         count_stmt = select(func.count(Finding.id)).where(*filters)
         total = int(self.db.execute(count_stmt).scalar_one())
@@ -253,6 +233,88 @@ class ScanRepository:
             pageSize=page_size,
         )
 
+    def _finding_filters(
+        self,
+        *,
+        user_id: uuid.UUID,
+        account_id: str | None = None,
+        search: str | None = None,
+        severity: Severity | None = None,
+        status: FindingStatus | None = None,
+        service: AwsService | None = None,
+        region: str | None = None,
+        rule_id: RuleId | None = None,
+    ) -> list[Any]:
+        filters: list[Any] = [Finding.user_id == user_id]
+        if account_id:
+            filters.append(Finding.account_id == account_id)
+        if severity:
+            filters.append(Finding.severity == severity)
+        if status:
+            filters.append(Finding.status == status)
+        if service:
+            filters.append(Finding.aws_service == service)
+        if region and region != "all":
+            filters.append(Finding.region == region)
+        if rule_id:
+            filters.append(Finding.rule_id == rule_id)
+        if search and search.strip():
+            escaped = (
+                search.strip()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            pattern = f"%{escaped}%"
+            filters.append(
+                or_(
+                    Finding.title.ilike(pattern, escape="\\"),
+                    Finding.resource_id.ilike(pattern, escape="\\"),
+                    Finding.resource_name.ilike(pattern, escape="\\"),
+                    Finding.resource_type.ilike(pattern, escape="\\"),
+                    Finding.rule_name.ilike(pattern, escape="\\"),
+                    Finding.region.ilike(pattern, escape="\\"),
+                )
+            )
+        return filters
+
+    def summarize_findings(
+        self,
+        *,
+        user_id: uuid.UUID,
+        account_id: str | None = None,
+        search: str | None = None,
+        severity: Severity | None = None,
+        status: FindingStatus | None = None,
+        service: AwsService | None = None,
+        region: str | None = None,
+        rule_id: RuleId | None = None,
+    ) -> FindingsSummary:
+        filters = self._finding_filters(
+            user_id=user_id,
+            account_id=account_id,
+            search=search,
+            severity=severity,
+            status=status,
+            service=service,
+            region=region,
+            rule_id=rule_id,
+        )
+        rows = list(self.db.execute(select(Finding).where(*filters)).scalars())
+        open_count = sum(1 for row in rows if row.status == "open")
+        accepted_count = sum(1 for row in rows if row.status == "accepted")
+        actionable = [row for row in rows if row.status in {"open", "accepted"}]
+        savings = round(sum(float(row.savings_monthly_usd) for row in actionable), 2)
+        regions = sorted({row.region for row in rows if row.region})
+        return FindingsSummary(
+            total=len(rows),
+            openCount=open_count,
+            acceptedCount=accepted_count,
+            openAcceptedCount=len(actionable),
+            potentialMonthlySavings=savings,
+            regions=regions,
+        )
+
     def get_finding(self, user_id: uuid.UUID, finding_id: uuid.UUID) -> Finding | None:
         stmt = (
             select(Finding)
@@ -276,15 +338,21 @@ class ScanRepository:
         stmt = select(ScanFindingSnapshot).where(ScanFindingSnapshot.scan_id == scan_id)
         return list(self.db.execute(stmt).scalars())
 
-    def build_overview(self, user_id: uuid.UUID, account_id: str) -> OverviewSummary:
-        findings = list(
-            self.db.execute(
-                select(Finding)
-                .options(selectinload(Finding.evidence_rows))
-                .where(Finding.user_id == user_id, Finding.account_id == account_id)
-                .order_by(desc(Finding.savings_monthly_usd), desc(Finding.detected_at))
-            ).scalars()
+    def build_overview(
+        self,
+        user_id: uuid.UUID,
+        account_id: str,
+        region: str | None = None,
+    ) -> OverviewSummary:
+        stmt = (
+            select(Finding)
+            .options(selectinload(Finding.evidence_rows))
+            .where(Finding.user_id == user_id, Finding.account_id == account_id)
+            .order_by(desc(Finding.savings_monthly_usd), desc(Finding.detected_at))
         )
+        if region and region != "all":
+            stmt = stmt.where(Finding.region == region)
+        findings = list(self.db.execute(stmt).scalars())
         scans = self.list_scans(user_id=user_id, account_id=account_id)[:5]
         open_findings = [f for f in findings if f.status == "open"]
         actionable_findings = [f for f in findings if f.status in {"open", "accepted"}]

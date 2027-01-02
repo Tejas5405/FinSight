@@ -229,6 +229,15 @@ class UpdateFindingStatusRequest(ContractModel):
     status: FindingStatus
 
 
+class FindingsSummary(ContractModel):
+    total: int = Field(ge=0)
+    openCount: int = Field(ge=0)
+    acceptedCount: int = Field(ge=0)
+    openAcceptedCount: int = Field(ge=0)
+    potentialMonthlySavings: float = Field(ge=0.0)
+    regions: list[str] = Field(default_factory=list)
+
+
 class UpdateRuleRequest(ContractModel):
     enabled: bool
     lookbackDays: int | None = Field(default=None, ge=1, le=365)

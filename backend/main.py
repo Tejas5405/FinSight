@@ -16,11 +16,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api.routes import ai, auth, costs, findings, overview, remediation, rules, scans
+from app.api.routes import ai, auth, costs, findings, overview, remediation, rules, scans, settings as settings_routes
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.logging import get_structured_logger
-from app.core.rate_limit import limiter
+from app.core.rate_limit import configure_rate_limiter, limiter
+from app.core.scan_queue import start_scan_worker_if_configured, stop_scan_worker
 from app.schemas.common import ErrorResponse, HealthResponse, ReadinessResponse
 
 logger = get_structured_logger("finsight.api")
@@ -44,11 +45,14 @@ STATUS_TO_CODE: dict[int, str] = {
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     settings.validate_startup_config()
+    configure_rate_limiter()
+    start_scan_worker_if_configured()
     logger.info(
         "FinSight API starting",
         extra={"audit_data": {"app_env": settings.app_env, "ai_provider": settings.ai_provider}},
     )
     yield
+    stop_scan_worker()
     logger.info("FinSight API shutting down")
 
 
@@ -261,6 +265,7 @@ def create_app() -> FastAPI:
     application.include_router(ai.router)
     application.include_router(overview.router)
     application.include_router(overview.aws_accounts_router)
+    application.include_router(settings_routes.router)
     return application
 
 

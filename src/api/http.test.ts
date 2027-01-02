@@ -243,3 +243,81 @@ test('HttpFinSightApi sends POST /api/aws/verify and optional regions on startSc
   });
 });
 
+test('HttpFinSightApi loads and patches server settings instead of localStorage', async () => {
+  const calls: { url: string; method?: string; body?: string }[] = [];
+  const client = new HttpFinSightApi({
+    baseUrl: 'http://localhost:8000',
+    fetchFn: async (input, init) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method, body: init?.body ? String(init.body) : undefined });
+      if (url.endsWith('/api/me')) {
+        return new Response(
+          JSON.stringify({
+            id: 'user-1',
+            email: 'elena@finsight.dev',
+            fullName: 'Elena Vance',
+            role: 'Staff FinOps Engineer',
+            mode: 'authenticated',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.endsWith('/api/aws/accounts')) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/api/settings') && init?.method === 'PATCH') {
+        return new Response(
+          JSON.stringify({
+            timezone: 'America/Chicago',
+            defaultRegionFilter: 'us-west-2',
+            requireApprovalBeforeComplete: false,
+            compactTables: true,
+            criticalFindingsAlert: false,
+            weeklySavingsDigest: true,
+            scanCompletionAlert: true,
+            mfaEnabled: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          timezone: calls.some((c) => c.method === 'PATCH') ? 'America/Chicago' : 'UTC',
+          defaultRegionFilter: calls.some((c) => c.method === 'PATCH') ? 'us-west-2' : 'all',
+          requireApprovalBeforeComplete: !calls.some((c) => c.method === 'PATCH'),
+          compactTables: calls.some((c) => c.method === 'PATCH'),
+          criticalFindingsAlert: !calls.some((c) => c.method === 'PATCH'),
+          weeklySavingsDigest: true,
+          scanCompletionAlert: true,
+          mfaEnabled: calls.some((c) => c.method === 'PATCH'),
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    },
+  });
+
+  const initial = await client.getSettings();
+  assert.equal(initial.profile.timezone, 'UTC');
+  assert.equal(initial.security.mfaEnforced, false);
+  assert.ok(calls.some((c) => c.url.endsWith('/api/settings') && c.method === 'GET'));
+
+  const updated = await client.updateSettings({
+    profile: { fullName: 'Elena Vance', email: 'elena@finsight.dev', role: 'Staff', timezone: 'America/Chicago' },
+    preferences: {
+      defaultCurrency: 'USD',
+      defaultRegionFilter: 'us-west-2',
+      requireApprovalBeforeComplete: false,
+      compactTables: true,
+    },
+  });
+  assert.equal(updated.profile.timezone, 'America/Chicago');
+  assert.equal(updated.preferences.compactTables, true);
+  assert.equal(updated.security.mfaEnforced, true);
+  const patchCall = calls.find((c) => c.method === 'PATCH');
+  assert.ok(patchCall);
+  assert.equal(JSON.parse(patchCall?.body ?? '{}').timezone, 'America/Chicago');
+});
+

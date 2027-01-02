@@ -19,6 +19,7 @@ EXPECTED_TABLES = {
     "remediation_plans",
     "analysis_history",
     "detection_rules",
+    "password_reset_tokens",
 }
 
 

@@ -25,6 +25,12 @@ const LoginPage = React.lazy(() =>
 const SignupPage = React.lazy(() =>
   import('./pages/AuthPages').then((m) => ({ default: m.SignupPage })),
 );
+const ForgotPasswordPage = React.lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = React.lazy(() =>
+  import('./pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })),
+);
 const DocsPage = React.lazy(() =>
   import('./pages/PlaceholderPages').then((m) => ({ default: m.DocsPage })),
 );
@@ -174,6 +180,8 @@ export default function App() {
                   {/* Authentication Routes */}
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/signup" element={<SignupPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
 
                   {/* Protected Application Routes */}
                   <Route element={<RequireAuth />}>

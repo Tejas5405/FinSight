@@ -12,7 +12,12 @@ interface AuthContextValue {
   isMockMode: boolean;
   isAuthenticated: boolean;
   retryAuth: () => void;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (
+    email: string,
+    password: string,
+    totpCode?: string
+  ) => Promise<{ mfaRequired?: boolean; mfaToken?: string | null } | void>;
+  completeMfaLogin: (mfaToken: string, totpCode: string) => Promise<void>;
   signUp: (input: {
     fullName: string;
     email: string;
@@ -127,7 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient]);
 
   const signIn = React.useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, totpCode?: string) => {
       if (apiModeError) {
         throw new Error(apiModeError);
       }
@@ -136,19 +141,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Enter a valid email address and password (minimum 8 characters).');
       }
 
-      if (!isMockApiMode) {
-        const res = await finSightApi.login(cleanEmail, password);
-        setAuthError(null);
-        setUser(res.user);
-        queryClient.clear();
-        return;
+      const res = await finSightApi.login(cleanEmail, password, totpCode);
+      if (res.mfaRequired) {
+        return { mfaRequired: true, mfaToken: res.mfaToken };
+      }
+      if (!res.user) {
+        throw new Error('Sign-in succeeded without a user profile.');
       }
 
-      const res = await finSightApi.login(cleanEmail, password);
-      try {
-        window.sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(res.user));
-      } catch {
-        // Ignore storage errors
+      if (isMockApiMode) {
+        try {
+          window.sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(res.user));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      setAuthError(null);
+      setUser(res.user);
+      queryClient.clear();
+    },
+    [queryClient]
+  );
+
+  const completeMfaLogin = React.useCallback(
+    async (mfaToken: string, totpCode: string) => {
+      if (!finSightApi.completeMfaLogin) {
+        throw new Error('MFA login is not available in this mode.');
+      }
+      const res = await finSightApi.completeMfaLogin(mfaToken, totpCode);
+      if (!res.user) {
+        throw new Error('MFA verification succeeded without a user profile.');
       }
       setAuthError(null);
       setUser(res.user);
@@ -172,9 +194,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!isMockApiMode) {
-        throw new Error(
-          'Self-service registration is disabled when connected to the FinSight backend. Sign in with an administrator-provisioned or seeded workspace account.'
-        );
+        if (!finSightApi.register) {
+          throw new Error('Self-service registration is not available.');
+        }
+        const res = await finSightApi.register({
+          fullName: cleanName,
+          email: cleanEmail,
+          password: input.password,
+          role: input.role || 'Cloud FinOps Engineer',
+        });
+        if (!res.user) {
+          throw new Error('Registration succeeded without a user profile.');
+        }
+        setAuthError(null);
+        setUser(res.user);
+        queryClient.clear();
+        return;
       }
 
       await new Promise((r) => setTimeout(r, 250));
@@ -238,11 +273,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: user !== null,
       retryAuth,
       signIn,
+      completeMfaLogin,
       signUp,
       enterDemoMode,
       signOut,
     }),
-    [user, isLoading, authError, retryAuth, signIn, signUp, enterDemoMode, signOut]
+    [user, isLoading, authError, retryAuth, signIn, completeMfaLogin, signUp, enterDemoMode, signOut]
   );
 
   return React.createElement(AuthContext.Provider, { value }, children);

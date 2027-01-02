@@ -145,18 +145,29 @@ class ScanOrchestrator:
         db.commit()
         db.refresh(scan)
 
-        bg_session_factory = sessionmaker(
-            bind=db.get_bind(),
-            autocommit=False,
-            autoflush=False,
-        )
-        background_tasks.add_task(
-            self.execute_scan_background,
-            scan_id=scan.id,
-            user_id=user.id,
-            requested_regions=requested_regions or None,
-            session_maker=bg_session_factory,
-        )
+        from app.core.scan_queue import ScanJob, ScanQueue, redis_enabled
+
+        if redis_enabled():
+            ScanQueue().enqueue(
+                ScanJob(
+                    scan_id=str(scan.id),
+                    user_id=str(user.id),
+                    requested_regions=requested_regions or None,
+                )
+            )
+        else:
+            bg_session_factory = sessionmaker(
+                bind=db.get_bind(),
+                autocommit=False,
+                autoflush=False,
+            )
+            background_tasks.add_task(
+                self.execute_scan_background,
+                scan_id=scan.id,
+                user_id=user.id,
+                requested_regions=requested_regions or None,
+                session_maker=bg_session_factory,
+            )
         return scan_to_schema(scan)
 
     def execute_scan_background(

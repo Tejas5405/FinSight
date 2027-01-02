@@ -26,6 +26,146 @@ import {
   SeverityLabel,
 } from '../components/shared/StatusIndicators';
 
+function MfaSettingsCard({
+  enabled,
+  onChanged,
+}: {
+  enabled: boolean;
+  onChanged: () => void;
+}) {
+  const [secret, setSecret] = React.useState<string | null>(null);
+  const [otpauthUrl, setOtpauthUrl] = React.useState<string | null>(null);
+  const [totpCode, setTotpCode] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  const startEnroll = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      if (!finSightApi.enrollMfa) {
+        throw new Error('MFA enrollment is available when connected to the FinSight API.');
+      }
+      const res = await finSightApi.enrollMfa();
+      setSecret(res.secret);
+      setOtpauthUrl(res.otpauthUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to start MFA enrollment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmEnroll = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      if (!finSightApi.verifyMfa) {
+        throw new Error('MFA verification is available when connected to the FinSight API.');
+      }
+      await finSightApi.verifyMfa(totpCode);
+      setSecret(null);
+      setOtpauthUrl(null);
+      setTotpCode('');
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to verify authenticator code.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disable = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      if (!finSightApi.disableMfa) {
+        throw new Error('MFA disable is available when connected to the FinSight API.');
+      }
+      await finSightApi.disableMfa(password, totpCode);
+      setPassword('');
+      setTotpCode('');
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to disable MFA.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-t border-fs-border-subtle pt-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="font-medium text-fs-ink">Multi-Factor Auth (MFA)</p>
+          <p className="text-[11px] text-fs-ink-muted">
+            {isMockApiMode
+              ? 'Demo mode uses single-factor in-memory sessions'
+              : 'TOTP authenticator app as a second login step'}
+          </p>
+        </div>
+        <span
+          className={`font-mono text-[11px] whitespace-nowrap ${
+            enabled ? 'text-fs-teal-deep dark:text-fs-teal' : 'text-fs-warning'
+          }`}
+          data-testid="mfa-status-label"
+        >
+          {enabled ? 'ENFORCED' : 'NOT ENFORCED'}
+        </span>
+      </div>
+      {error && (
+        <p role="alert" className="text-[11px] text-fs-critical">
+          {error}
+        </p>
+      )}
+      {!isMockApiMode && !enabled && !secret && (
+        <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]" disabled={busy} onClick={startEnroll}>
+          Enable MFA
+        </Button>
+      )}
+      {!isMockApiMode && secret && (
+        <div className="space-y-2">
+          <p className="font-mono text-[11px] break-all text-fs-ink-muted">Secret: {secret}</p>
+          {otpauthUrl && <p className="font-mono text-[11px] break-all text-fs-ink-muted">{otpauthUrl}</p>}
+          <input
+            aria-label="Authenticator code"
+            value={totpCode}
+            onChange={(e) => setTotpCode(e.target.value)}
+            className="h-8 w-full rounded-md border border-fs-border bg-fs-surface px-2 text-xs"
+            placeholder="6-digit code"
+          />
+          <Button type="button" size="sm" className="h-8 text-[11px]" disabled={busy} onClick={confirmEnroll}>
+            Verify and enable
+          </Button>
+        </div>
+      )}
+      {!isMockApiMode && enabled && (
+        <div className="space-y-2">
+          <input
+            aria-label="Current password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-8 w-full rounded-md border border-fs-border bg-fs-surface px-2 text-xs"
+            placeholder="Current password"
+          />
+          <input
+            aria-label="Authenticator code to disable MFA"
+            value={totpCode}
+            onChange={(e) => setTotpCode(e.target.value)}
+            className="h-8 w-full rounded-md border border-fs-border bg-fs-surface px-2 text-xs"
+            placeholder="6-digit code"
+          />
+          <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]" disabled={busy} onClick={disable}>
+            Disable MFA
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const { data: me, isLoading: meLoading } = useMeQuery();
   const { data: settings, isLoading, isError, error, refetch } = useSettingsQuery();
@@ -425,7 +565,9 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle>Notification Preferences</CardTitle>
             <CardDescription>
-              Local browser preference only — not synced to server; no email or Slack delivery is configured
+              {isMockApiMode
+                ? 'Demo preferences stored in browser memory; no email or Slack delivery is configured'
+                : 'Persisted on the server via PATCH /api/settings; no email or Slack delivery is configured'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
@@ -496,26 +638,21 @@ export function SettingsPage() {
               <span className="font-mono text-[11px] text-fs-teal-deep dark:text-fs-teal">LOCKED</span>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-fs-border-subtle pt-3">
-              <div>
-                <p className="font-medium text-fs-ink">Multi-Factor Auth (MFA)</p>
-                <p className="text-[11px] text-fs-ink-muted">Single-factor cookie auth — MFA not implemented</p>
-              </div>
-              <span
-                className="font-mono text-[11px] text-fs-warning whitespace-nowrap"
-                data-testid="mfa-status-label"
-              >
-                {settings.security.mfaEnforced ? 'ENFORCED' : 'NOT ENFORCED'}
-              </span>
-            </div>
+            <MfaSettingsCard
+              enabled={settings.security.mfaEnforced}
+              onChanged={() => {
+                void refetch();
+              }}
+            />
 
             <div className="flex items-center justify-between gap-3 border-t border-fs-border-subtle pt-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 text-fs-teal-deep dark:text-fs-teal" />
                 <div>
-                  <p className="font-medium text-fs-ink">Approval Required (Local Pref)</p>
+                  <p className="font-medium text-fs-ink">Approval Required</p>
                   <p className="text-[11px] text-fs-ink-muted">
-                    Browser-local preference only · Audit: {settings.security.auditRetentionDays}d
+                    {isMockApiMode ? 'Demo preference' : 'Saved to your account'} · Audit:{' '}
+                    {settings.security.auditRetentionDays}d
                   </p>
                 </div>
               </div>

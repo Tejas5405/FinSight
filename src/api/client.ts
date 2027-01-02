@@ -11,7 +11,9 @@ import type {
   Finding,
   FindingExplanation,
   FindingQuery,
+  FindingsSummary,
   FindingStatus,
+  LoginResult,
   NotificationItem,
   OverviewSummary,
   Paged,
@@ -47,9 +49,22 @@ export class FinSightApiError extends Error {
 
 export interface FinSightApi {
   me(): Promise<AuthUser | null>;
-  login(email: string, password: string): Promise<{ accessToken: string; user: AuthUser }>;
+  login(email: string, password: string, totpCode?: string): Promise<LoginResult>;
+  register?(input: {
+    fullName: string;
+    email: string;
+    password: string;
+    role: string;
+  }): Promise<LoginResult>;
+  completeMfaLogin?(mfaToken: string, totpCode: string): Promise<LoginResult>;
+  requestPasswordReset?(email: string): Promise<{ detail: string; devResetToken?: string | null }>;
+  confirmPasswordReset?(token: string, password: string): Promise<{ detail: string }>;
+  enrollMfa?(): Promise<{ secret: string; otpauthUrl: string; mfaEnabled: boolean }>;
+  verifyMfa?(totpCode: string): Promise<{ mfaEnabled: boolean }>;
+  disableMfa?(password: string, totpCode: string): Promise<{ mfaEnabled: boolean }>;
   logout?(): Promise<void>;
   listFindings(q: FindingQuery): Promise<Paged<Finding>>;
+  getFindingsSummary?(q: Omit<FindingQuery, 'page' | 'pageSize' | 'sort'>): Promise<FindingsSummary>;
   getFinding(id: string): Promise<Finding | null>;
   updateFindingStatus(id: string, status: FindingStatus): Promise<Finding>;
   listScans(accountId?: string): Promise<Scan[]>;
@@ -68,7 +83,7 @@ export interface FinSightApi {
   // Workspace support methods
   getAccounts(): Promise<AwsAccount[]>;
   verifyAwsConnection(input?: AwsVerifyRequest): Promise<AwsConnectionVerificationResponse>;
-  getOverview(accountId: string): Promise<OverviewSummary>;
+  getOverview(accountId: string, region?: string): Promise<OverviewSummary>;
   getNotifications(): Promise<NotificationItem[]>;
   markNotificationRead(id: string): Promise<void>;
   markAllNotificationsRead(): Promise<void>;

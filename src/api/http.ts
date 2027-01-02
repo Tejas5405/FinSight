@@ -11,7 +11,9 @@ import type {
   Finding,
   FindingExplanation,
   FindingQuery,
+  FindingsSummary,
   FindingStatus,
+  LoginResult,
   NotificationItem,
   OverviewSummary,
   Paged,
@@ -21,6 +23,7 @@ import type {
   Scan,
   ScanComparison,
   SettingsState,
+  UserSettingsPrefs,
 } from '../types';
 import { FinSightApiError, type FinSightApi } from './client';
 import { READ_ONLY_IAM_POLICY } from '../lib/iamPolicy';
@@ -99,48 +102,11 @@ function assertArray<T>(value: unknown, label: string, path: string): T[] {
   return value as T[];
 }
 
-const UI_SETTINGS_STORAGE_KEY = 'finsight.ui.settings.v1';
-
-type SettingsOverrides = {
-  timezone: string;
-  defaultRegionFilter: string;
-  requireApprovalBeforeComplete: boolean;
-  compactTables: boolean;
-  criticalFindingsAlert: boolean;
-  weeklySavingsDigest: boolean;
-  scanCompletionAlert: boolean;
-};
-
-const DEFAULT_SETTINGS_OVERRIDES: SettingsOverrides = {
-  timezone: 'UTC',
-  defaultRegionFilter: 'all',
-  requireApprovalBeforeComplete: true,
-  compactTables: false,
-  criticalFindingsAlert: true,
-  weeklySavingsDigest: true,
-  scanCompletionAlert: true,
-};
-
-function loadUiSettingsOverrides(): SettingsOverrides {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) {
-      return { ...DEFAULT_SETTINGS_OVERRIDES };
-    }
-    const raw = window.localStorage.getItem(UI_SETTINGS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS_OVERRIDES };
-    const parsed = JSON.parse(raw) as Partial<SettingsOverrides>;
-    return { ...DEFAULT_SETTINGS_OVERRIDES, ...parsed };
-  } catch {
-    return { ...DEFAULT_SETTINGS_OVERRIDES };
-  }
-}
-
 export class HttpFinSightApi implements FinSightApi {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
   private readonly fetchFn: typeof fetch;
   private readonly readNotifications = new Set<string>();
-  private settingsOverrides: SettingsOverrides = loadUiSettingsOverrides();
 
   constructor(options: HttpClientOptions = {}) {
     this.baseUrl = resolveApiBaseUrl(options.baseUrl);
@@ -278,12 +244,80 @@ export class HttpFinSightApi implements FinSightApi {
     }
   }
 
-  async login(email: string, password: string): Promise<{ accessToken: string; user: AuthUser }> {
-    const data = await this.request<{ accessToken: string; user: AuthUser }>('POST', '/api/auth/login', {
-      body: { email, password },
+  async login(email: string, password: string, totpCode?: string): Promise<LoginResult> {
+    const data = await this.request<LoginResult>('POST', '/api/auth/login', {
+      body: { email, password, ...(totpCode ? { totpCode } : {}) },
     });
     assertRecord(data, 'LoginResponse', '/api/auth/login');
-    assertRecord(data.user, 'AuthUser', '/api/auth/login');
+    if (!data.mfaRequired) {
+      assertRecord(data.user, 'AuthUser', '/api/auth/login');
+    }
+    return data;
+  }
+
+  async register(input: {
+    fullName: string;
+    email: string;
+    password: string;
+    role: string;
+  }): Promise<LoginResult> {
+    const data = await this.request<LoginResult>('POST', '/api/auth/register', {
+      body: input,
+    });
+    assertRecord(data, 'LoginResponse', '/api/auth/register');
+    assertRecord(data.user, 'AuthUser', '/api/auth/register');
+    return data;
+  }
+
+  async completeMfaLogin(mfaToken: string, totpCode: string): Promise<LoginResult> {
+    const data = await this.request<LoginResult>('POST', '/api/auth/mfa/login', {
+      body: { mfaToken, totpCode },
+    });
+    assertRecord(data, 'LoginResponse', '/api/auth/mfa/login');
+    assertRecord(data.user, 'AuthUser', '/api/auth/mfa/login');
+    return data;
+  }
+
+  async requestPasswordReset(email: string): Promise<{ detail: string; devResetToken?: string | null }> {
+    const data = await this.request<{ detail: string; devResetToken?: string | null }>(
+      'POST',
+      '/api/auth/password-reset/request',
+      { body: { email } }
+    );
+    assertRecord(data, 'PasswordResetRequest', '/api/auth/password-reset/request');
+    return data;
+  }
+
+  async confirmPasswordReset(token: string, password: string): Promise<{ detail: string }> {
+    const data = await this.request<{ detail: string }>('POST', '/api/auth/password-reset/confirm', {
+      body: { token, password },
+    });
+    assertRecord(data, 'PasswordResetConfirm', '/api/auth/password-reset/confirm');
+    return data;
+  }
+
+  async enrollMfa(): Promise<{ secret: string; otpauthUrl: string; mfaEnabled: boolean }> {
+    const data = await this.request<{ secret: string; otpauthUrl: string; mfaEnabled: boolean }>(
+      'POST',
+      '/api/auth/mfa/enroll'
+    );
+    assertRecord(data, 'MfaEnrollResponse', '/api/auth/mfa/enroll');
+    return data;
+  }
+
+  async verifyMfa(totpCode: string): Promise<{ mfaEnabled: boolean }> {
+    const data = await this.request<{ mfaEnabled: boolean }>('POST', '/api/auth/mfa/verify', {
+      body: { totpCode },
+    });
+    assertRecord(data, 'MfaStatusResponse', '/api/auth/mfa/verify');
+    return data;
+  }
+
+  async disableMfa(password: string, totpCode: string): Promise<{ mfaEnabled: boolean }> {
+    const data = await this.request<{ mfaEnabled: boolean }>('POST', '/api/auth/mfa/disable', {
+      body: { password, totpCode },
+    });
+    assertRecord(data, 'MfaStatusResponse', '/api/auth/mfa/disable');
     return data;
   }
 
@@ -309,6 +343,24 @@ export class HttpFinSightApi implements FinSightApi {
     });
     assertRecord(data, 'Paged<Finding>', '/api/findings');
     assertArray<Finding>(data.items, 'findings items', '/api/findings');
+    return data;
+  }
+
+  async getFindingsSummary(
+    q: Omit<FindingQuery, 'page' | 'pageSize' | 'sort'>
+  ): Promise<FindingsSummary> {
+    const data = await this.request<FindingsSummary>('GET', '/api/findings/summary', {
+      query: {
+        accountId: q.accountId,
+        search: q.search?.trim() || undefined,
+        severity: q.severity && q.severity !== 'all' ? q.severity : undefined,
+        status: q.status && q.status !== 'all' ? q.status : undefined,
+        service: q.service && q.service !== 'all' ? q.service : undefined,
+        region: q.region && q.region !== 'all' ? q.region : undefined,
+        ruleId: q.ruleId && q.ruleId !== 'all' ? q.ruleId : undefined,
+      },
+    });
+    assertRecord(data, 'FindingsSummary', '/api/findings/summary');
     return data;
   }
 
@@ -480,9 +532,9 @@ export class HttpFinSightApi implements FinSightApi {
     return assertArray<AwsAccount>(data, 'AwsAccount[]', '/api/aws/accounts');
   }
 
-  async getOverview(accountId: string): Promise<OverviewSummary> {
+  async getOverview(accountId: string, region?: string): Promise<OverviewSummary> {
     const data = await this.request<OverviewSummary>('GET', '/api/overview', {
-      query: { accountId },
+      query: { accountId, region: region && region !== 'all' ? region : undefined },
     });
     assertRecord(data, 'OverviewSummary', '/api/overview');
     return data;
@@ -541,25 +593,30 @@ export class HttpFinSightApi implements FinSightApi {
   }
 
   async getSettings(): Promise<SettingsState> {
-    const [me, accounts] = await Promise.all([this.me(), this.getAccounts().catch(() => [])]);
+    const [me, accounts, prefs] = await Promise.all([
+      this.me(),
+      this.getAccounts().catch(() => []),
+      this.request<UserSettingsPrefs>('GET', '/api/settings'),
+    ]);
+    assertRecord(prefs, 'UserSettings', '/api/settings');
     const primary = accounts[0];
     return {
       profile: {
         fullName: me?.fullName ?? 'Authenticated User',
         email: me?.email ?? '',
         role: me?.role ?? 'Cloud FinOps Engineer',
-        timezone: this.settingsOverrides.timezone,
+        timezone: prefs.timezone,
       },
       preferences: {
         defaultCurrency: 'USD',
-        defaultRegionFilter: this.settingsOverrides.defaultRegionFilter,
-        requireApprovalBeforeComplete: this.settingsOverrides.requireApprovalBeforeComplete,
-        compactTables: this.settingsOverrides.compactTables,
+        defaultRegionFilter: prefs.defaultRegionFilter,
+        requireApprovalBeforeComplete: prefs.requireApprovalBeforeComplete,
+        compactTables: prefs.compactTables,
       },
       notifications: {
-        criticalFindingsAlert: this.settingsOverrides.criticalFindingsAlert,
-        weeklySavingsDigest: this.settingsOverrides.weeklySavingsDigest,
-        scanCompletionAlert: this.settingsOverrides.scanCompletionAlert,
+        criticalFindingsAlert: prefs.criticalFindingsAlert,
+        weeklySavingsDigest: prefs.weeklySavingsDigest,
+        scanCompletionAlert: prefs.scanCompletionAlert,
         slackWebhookConfigured: false,
       },
       awsIntegration: {
@@ -574,7 +631,7 @@ export class HttpFinSightApi implements FinSightApi {
         readOnlyPolicyPreview: READ_ONLY_IAM_POLICY,
       },
       security: {
-        mfaEnforced: false,
+        mfaEnforced: Boolean(prefs.mfaEnabled),
         sessionTimeoutMinutes: 60,
         readOnlyModeLocked: true,
         auditRetentionDays: 90,
@@ -583,41 +640,34 @@ export class HttpFinSightApi implements FinSightApi {
   }
 
   async updateSettings(patch: Partial<SettingsState>): Promise<SettingsState> {
+    const body: Record<string, string | boolean> = {};
     if (patch.profile?.timezone) {
-      this.settingsOverrides.timezone = patch.profile.timezone;
+      body.timezone = patch.profile.timezone;
     }
     if (patch.preferences) {
       if (typeof patch.preferences.defaultRegionFilter === 'string') {
-        this.settingsOverrides.defaultRegionFilter = patch.preferences.defaultRegionFilter;
+        body.defaultRegionFilter = patch.preferences.defaultRegionFilter;
       }
       if (typeof patch.preferences.requireApprovalBeforeComplete === 'boolean') {
-        this.settingsOverrides.requireApprovalBeforeComplete =
-          patch.preferences.requireApprovalBeforeComplete;
+        body.requireApprovalBeforeComplete = patch.preferences.requireApprovalBeforeComplete;
       }
       if (typeof patch.preferences.compactTables === 'boolean') {
-        this.settingsOverrides.compactTables = patch.preferences.compactTables;
+        body.compactTables = patch.preferences.compactTables;
       }
     }
     if (patch.notifications) {
       if (typeof patch.notifications.criticalFindingsAlert === 'boolean') {
-        this.settingsOverrides.criticalFindingsAlert = patch.notifications.criticalFindingsAlert;
+        body.criticalFindingsAlert = patch.notifications.criticalFindingsAlert;
       }
       if (typeof patch.notifications.weeklySavingsDigest === 'boolean') {
-        this.settingsOverrides.weeklySavingsDigest = patch.notifications.weeklySavingsDigest;
+        body.weeklySavingsDigest = patch.notifications.weeklySavingsDigest;
       }
       if (typeof patch.notifications.scanCompletionAlert === 'boolean') {
-        this.settingsOverrides.scanCompletionAlert = patch.notifications.scanCompletionAlert;
+        body.scanCompletionAlert = patch.notifications.scanCompletionAlert;
       }
     }
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(
-          UI_SETTINGS_STORAGE_KEY,
-          JSON.stringify(this.settingsOverrides)
-        );
-      }
-    } catch {
-      // Ignore storage quota or restricted-mode errors
+    if (Object.keys(body).length > 0) {
+      await this.request<UserSettingsPrefs>('PATCH', '/api/settings', { body });
     }
     return this.getSettings();
   }
