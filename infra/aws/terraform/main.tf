@@ -30,6 +30,12 @@ variable "finsight_aws_account_id" {
   type        = string
 }
 
+variable "finsight_app_user_arn" {
+  description = "IAM user ARN that calls sts:AssumeRole from the FinSight backend."
+  type        = string
+  default     = "arn:aws:iam::447267488096:user/finsight-app"
+}
+
 variable "external_id" {
   description = "Shared secret ExternalId FinSight passes to sts:AssumeRole."
   type        = string
@@ -49,7 +55,7 @@ data "aws_iam_policy_document" "assume_role" {
 
     principals {
       type        = "AWS"
-      identifiers = ["arn:aws:iam::${var.finsight_aws_account_id}:root"]
+      identifiers = [var.finsight_app_user_arn]
     }
 
     condition {

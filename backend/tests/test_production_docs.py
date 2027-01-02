@@ -20,6 +20,7 @@ PRODUCTION_ENV = {
     "AI_API_KEY": "",
     "CORS_ORIGINS": "https://finsight-frontend-ashy.vercel.app",
     "COOKIE_SECURE": "true",
+    "TRUSTED_HOSTS": "testserver",
 }
 
 

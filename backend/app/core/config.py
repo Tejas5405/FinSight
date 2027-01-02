@@ -99,6 +99,48 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("TRUSTED_HOSTS"),
     )
+    render_external_hostname: str = Field(
+        default="",
+        validation_alias=AliasChoices("RENDER_EXTERNAL_HOSTNAME"),
+    )
+    totp_encryption_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("TOTP_ENCRYPTION_KEY"),
+    )
+    resend_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("RESEND_API_KEY"),
+    )
+    email_from: str = Field(
+        default="",
+        validation_alias=AliasChoices("EMAIL_FROM"),
+    )
+    frontend_url: str = Field(
+        default="https://finsight-frontend-ashy.vercel.app",
+        validation_alias=AliasChoices("FRONTEND_URL"),
+    )
+    db_pool_size: int = Field(
+        default=2,
+        ge=1,
+        le=20,
+        validation_alias=AliasChoices("DB_POOL_SIZE"),
+    )
+    db_max_overflow: int = Field(
+        default=1,
+        ge=0,
+        le=20,
+        validation_alias=AliasChoices("DB_MAX_OVERFLOW"),
+    )
+    db_pool_pre_ping: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("DB_POOL_PRE_PING"),
+    )
+    db_pool_recycle: int = Field(
+        default=280,
+        ge=30,
+        le=3600,
+        validation_alias=AliasChoices("DB_POOL_RECYCLE"),
+    )
     # Number of trusted reverse proxies that append to X-Forwarded-For.
     # Direct Render traffic is typically 1 hop. Browser → Vercel rewrite → Render is likely 2.
     trusted_proxy_hops: int = Field(
@@ -126,7 +168,11 @@ class Settings(BaseSettings):
 
     @property
     def trusted_host_list(self) -> list[str]:
-        return [host.strip() for host in self.trusted_hosts.split(",") if host.strip()]
+        hosts = [host.strip() for host in self.trusted_hosts.split(",") if host.strip()]
+        fallback = self.render_external_hostname.strip()
+        if not hosts and fallback:
+            return [fallback]
+        return hosts
 
     def validate_startup_config(self) -> None:
         origins = self.cors_origin_list
@@ -170,6 +216,12 @@ class Settings(BaseSettings):
                 raise ValueError("Production AI_MODEL must be set when AI_PROVIDER is enabled.")
             if not self.ai_api_key.strip() or "change_me" in self.ai_api_key.lower():
                 raise ValueError("Production AI_API_KEY must be set when AI_PROVIDER is enabled.")
+
+        if not self.trusted_host_list:
+            raise ValueError(
+                "Production TRUSTED_HOSTS must resolve to at least one hostname "
+                "(set TRUSTED_HOSTS or RENDER_EXTERNAL_HOSTNAME)."
+            )
 
 
 @lru_cache

@@ -58,6 +58,11 @@ services:
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-gemini-2.5-flash}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      FRONTEND_URL: ${FRONTEND_URL:-https://finsight-frontend-ashy.vercel.app}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
     ports:
       - "${BACKEND_HOST_PORT:-8000}:8000"
     command: >

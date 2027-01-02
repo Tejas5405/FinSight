@@ -44,6 +44,7 @@ def test_production_config_validation_enforces_strict_security() -> None:
         "AI_MODEL": "gemini-2.5-flash",
         "CORS_ORIGINS": "https://finsight.example.com",
         "COOKIE_SECURE": True,
+        "TRUSTED_HOSTS": "api.finsight.example",
     }
     Settings(**base_prod).validate_startup_config()
 

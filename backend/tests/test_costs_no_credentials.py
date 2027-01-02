@@ -16,7 +16,7 @@ def _ensure_user(client: TestClient) -> None:
         "/api/auth/register",
         json={"email": email, "password": password, "fullName": "Costs Tester"},
     )
-    if reg.status_code == 409:
+    if reg.status_code == 200 and not reg.json().get("user"):
         reg = client.post("/api/auth/login", json={"email": email, "password": password})
     assert reg.status_code == 200, reg.text
 

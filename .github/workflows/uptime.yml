@@ -1,0 +1,27 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping live frontend and backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check backend /health
+        run: |
+          status="$(curl -sS -o /tmp/backend-health.txt -w '%{http_code}' --max-time 60 https://finsight-backend-f2rq.onrender.com/health)"
+          echo "backend status=${status}"
+          cat /tmp/backend-health.txt
+          test "${status}" = "200"
+
+      - name: Check frontend /
+        run: |
+          status="$(curl -sS -o /tmp/frontend-home.txt -w '%{http_code}' --max-time 60 https://finsight-frontend-ashy.vercel.app/)"
+          echo "frontend status=${status}"
+          test "${status}" = "200"

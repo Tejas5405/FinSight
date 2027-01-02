@@ -30,8 +30,7 @@ def test_register_creates_user_sets_cookie_and_returns_auth_user(
     assert body["user"]["email"] == "new.user@finsight.dev"
     assert body["user"]["fullName"] == "New User"
     assert body["mfaRequired"] is False
-    assert isinstance(body["accessToken"], str)
-    assert len(body["accessToken"]) > 20
+    assert "accessToken" not in body
     assert "finsight_access_token=" in resp.headers.get("set-cookie", "")
 
     me = client.get("/api/me")
@@ -52,8 +51,9 @@ def test_register_duplicate_email_returns_409(client: TestClient, db_session: Se
         "/api/auth/register",
         json=_register_payload(email="taken@finsight.dev"),
     )
-    assert resp.status_code == 409
-    assert resp.json()["code"] == "CONFLICT"
+    assert resp.status_code == 200
+    assert resp.json().get("user") is None
+    assert "accessToken" not in resp.json()
 
 
 def test_password_reset_request_and_confirm_updates_password(

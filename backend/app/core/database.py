@@ -40,20 +40,21 @@ def normalize_database_url(raw_url: str) -> str:
 
 
 def build_engine(database_url: str) -> Engine:
+    settings = get_settings()
     normalized = normalize_database_url(database_url)
     if normalized.startswith("sqlite"):
         return create_engine(
             normalized,
-            pool_pre_ping=True,
+            pool_pre_ping=settings.db_pool_pre_ping,
             connect_args={"check_same_thread": False},
         )
     # Neon free + Render free: keep the pool tiny; cold starts reopen connections often.
     return create_engine(
         normalized,
-        pool_pre_ping=True,
-        pool_size=2,
-        max_overflow=1,
-        pool_recycle=280,
+        pool_pre_ping=settings.db_pool_pre_ping,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_recycle=settings.db_pool_recycle,
         pool_timeout=30,
     )
 

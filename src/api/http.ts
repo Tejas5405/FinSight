@@ -265,7 +265,9 @@ export class HttpFinSightApi implements FinSightApi {
       body: input,
     });
     assertRecord(data, 'LoginResponse', '/api/auth/register');
-    assertRecord(data.user, 'AuthUser', '/api/auth/register');
+    if (data.user) {
+      assertRecord(data.user, 'AuthUser', '/api/auth/register');
+    }
     return data;
   }
 
