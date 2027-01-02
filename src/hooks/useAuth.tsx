@@ -17,6 +17,9 @@ interface AuthContextValue {
     password: string,
     totpCode?: string
   ) => Promise<{ mfaRequired?: boolean; mfaToken?: string | null } | void>;
+  signInWithGoogle: (
+    credential: string
+  ) => Promise<{ mfaRequired?: boolean; mfaToken?: string | null } | void>;
   completeMfaLogin: (mfaToken: string, totpCode: string) => Promise<void>;
   signUp: (input: {
     fullName: string;
@@ -163,6 +166,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [queryClient]
   );
 
+  const signInWithGoogle = React.useCallback(
+    async (credential: string) => {
+      if (apiModeError) {
+        throw new Error(apiModeError);
+      }
+      if (!finSightApi.loginWithGoogle) {
+        throw new Error('Google sign-in is not available in this mode.');
+      }
+      const { submitGoogleCredential } = await import('../lib/googleSignIn');
+      const res = await submitGoogleCredential(credential, finSightApi);
+      if (res.mfaRequired) {
+        return { mfaRequired: true, mfaToken: res.mfaToken };
+      }
+      if (!res.user) {
+        throw new Error('Google sign-in succeeded without a user profile.');
+      }
+      setAuthError(null);
+      setUser(res.user);
+      queryClient.clear();
+    },
+    [queryClient]
+  );
+
   const completeMfaLogin = React.useCallback(
     async (mfaToken: string, totpCode: string) => {
       if (!finSightApi.completeMfaLogin) {
@@ -275,12 +301,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: user !== null,
       retryAuth,
       signIn,
+      signInWithGoogle,
       completeMfaLogin,
       signUp,
       enterDemoMode,
       signOut,
     }),
-    [user, isLoading, authError, retryAuth, signIn, completeMfaLogin, signUp, enterDemoMode, signOut]
+    [user, isLoading, authError, retryAuth, signIn, signInWithGoogle, completeMfaLogin, signUp, enterDemoMode, signOut]
   );
 
   return React.createElement(AuthContext.Provider, { value }, children);

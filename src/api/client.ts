@@ -50,6 +50,8 @@ export class FinSightApiError extends Error {
 export interface FinSightApi {
   me(): Promise<AuthUser | null>;
   login(email: string, password: string, totpCode?: string): Promise<LoginResult>;
+  loginWithGoogle?(credential: string): Promise<LoginResult>;
+  getAuthConfig?(): Promise<{ google_enabled: boolean }>;
   register?(input: {
     fullName: string;
     email: string;

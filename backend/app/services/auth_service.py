@@ -5,6 +5,7 @@ import uuid
 import pyotp
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.logging import get_audit_logger
@@ -35,6 +36,7 @@ from app.schemas.auth import (
     TotpCodeRequest,
 )
 from app.services.email_sender import get_email_sender
+from app.services.google_auth import GENERIC_GOOGLE_ERROR, verify_google_credential
 
 audit_logger = get_audit_logger()
 RESET_TOKEN_TTL = timedelta(minutes=30)
@@ -135,6 +137,61 @@ class AuthService:
                         detail=INVALID_AUTHENTICATOR_CODE,
                     )
                 return self._issue_session(user)
+            return LoginResponse(
+                mfaRequired=True,
+                mfaToken=create_mfa_token(str(user.id)),
+            )
+
+        return self._issue_session(user)
+
+    def login_with_google(self, credential: str) -> LoginResponse:
+        identity = verify_google_credential(credential)
+        user = self.users.get_by_google_sub(identity.sub)
+        if user is None:
+            user = self.users.get_by_email(identity.email)
+            if user is not None:
+                if user.google_sub and user.google_sub != identity.sub:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail=GENERIC_GOOGLE_ERROR,
+                        headers={"WWW-Authenticate": "Bearer"},
+                    )
+                if user.google_sub != identity.sub:
+                    user.google_sub = identity.sub
+                    try:
+                        self.db.commit()
+                    except IntegrityError as exc:
+                        self.db.rollback()
+                        raise HTTPException(
+                            status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail=GENERIC_GOOGLE_ERROR,
+                            headers={"WWW-Authenticate": "Bearer"},
+                        ) from exc
+                    self.db.refresh(user)
+            else:
+                try:
+                    user = self.users.create_user(
+                        email=identity.email,
+                        hashed_password=None,
+                        full_name=identity.full_name,
+                        google_sub=identity.sub,
+                    )
+                except IntegrityError as exc:
+                    self.db.rollback()
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail=GENERIC_GOOGLE_ERROR,
+                        headers={"WWW-Authenticate": "Bearer"},
+                    ) from exc
+
+        if user is None or not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=GENERIC_GOOGLE_ERROR,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        if user.mfa_enabled:
             return LoginResponse(
                 mfaRequired=True,
                 mfaToken=create_mfa_token(str(user.id)),
