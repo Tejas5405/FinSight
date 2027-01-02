@@ -126,8 +126,9 @@ def test_normalize_database_url_and_trusted_hosts() -> None:
 
 def test_empty_cors_origins_fail_fast_with_actionable_message() -> None:
     """Empty CORS_ORIGINS must hard-fail: CSRF cookie mutations use the same allowlist."""
+    empty = Settings(CORS_ORIGINS="")
     with pytest.raises(ValueError, match=r"CORS_ORIGINS") as empty_exc:
-        Settings(CORS_ORIGINS="").validate_startup_config()
+        empty.validate_startup_config()
     message = str(empty_exc.value)
     assert "https://" in message
     assert "frontend origin" in message.lower()
@@ -135,8 +136,9 @@ def test_empty_cors_origins_fail_fast_with_actionable_message() -> None:
     assert "sync:false" in message
     assert "dashboard" in message.lower()
 
+    blank = Settings(CORS_ORIGINS="  ,  , ")
     with pytest.raises(ValueError, match=r"CORS_ORIGINS"):
-        Settings(CORS_ORIGINS="  ,  , ").validate_startup_config()
+        blank.validate_startup_config()
 
 
 def test_trusted_hosts_default_to_render_external_hostname(
