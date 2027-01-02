@@ -31,6 +31,7 @@ import {
   mapCostServiceToFindingFilter,
 } from '../lib/findingsFilter';
 import { formatCurrency, formatDateTime } from '../lib/utils';
+import { isAccountScopePending } from '../lib/accountReady';
 
 export function CostsPage() {
   const { accountId, dateRange, setDateRange, region } = useAccount();
@@ -147,6 +148,13 @@ export function CostsPage() {
               <RefreshCw className={`h-3.5 w-3.5 ${refreshCosts.isPending ? 'animate-spin' : ''}`} />
               <span>{refreshCosts.isPending ? 'Refreshing…' : 'Refresh from AWS'}</span>
             </Button>
+            {refreshCosts.isError && (
+              <p role="alert" className="text-[11px] text-fs-critical">
+                {refreshCosts.error instanceof Error
+                  ? refreshCosts.error.message
+                  : 'Cost Explorer refresh failed.'}
+              </p>
+            )}
 
             <Button
               variant={assistantOpen ? 'default' : 'outline'}
@@ -183,7 +191,7 @@ export function CostsPage() {
           </div>
         </div>
 
-        {isLoading ? (
+        {isLoading || isAccountScopePending(accountId) ? (
           <div className="space-y-5" aria-busy="true">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (

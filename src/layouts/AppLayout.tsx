@@ -512,8 +512,7 @@ export function AppLayout() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => {
-                    navigate('/', { replace: true });
-                    window.setTimeout(() => signOut(), 0);
+                    void signOut().finally(() => navigate('/', { replace: true }));
                   }}
                 >
                   Sign Out

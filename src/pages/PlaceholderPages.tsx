@@ -91,7 +91,7 @@ function PublicPageLayout({
 }
 
 export function DocsPage() {
-  const { enterDemoMode } = useAuth();
+  const { enterDemoMode, isMockMode } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -220,11 +220,15 @@ export function DocsPage() {
               <Button
                 size="sm"
                 onClick={() => {
-                  enterDemoMode();
-                  navigate('/app/overview');
+                  if (isMockMode) {
+                    enterDemoMode();
+                    navigate('/app/overview');
+                    return;
+                  }
+                  navigate('/login');
                 }}
               >
-                <span>Open Interactive Demo</span>
+                <span>{isMockMode ? 'Open Interactive Demo' : 'Sign in to the workstation'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
               <Button asChild variant="outline" size="sm">
