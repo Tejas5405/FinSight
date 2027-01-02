@@ -99,6 +99,14 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("TRUSTED_HOSTS"),
     )
+    # Number of trusted reverse proxies that append to X-Forwarded-For.
+    # Direct Render traffic is typically 1 hop. Browser → Vercel rewrite → Render is likely 2.
+    trusted_proxy_hops: int = Field(
+        default=1,
+        ge=0,
+        le=5,
+        validation_alias=AliasChoices("TRUSTED_PROXY_HOPS"),
+    )
 
     @field_validator("jwt_algorithm")
     @classmethod

@@ -38,3 +38,14 @@ trivy-*.sarif
 # Environment files
 .env*
 !.env.example
+
+# Terraform (keep .terraform.lock.hcl committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+tfplan*
+*.tfplan
+crash.log
+*.tfvars
+!*.tfvars.example

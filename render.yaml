@@ -30,13 +30,15 @@ services:
       - key: JWT_EXPIRY
         value: "60"
       - key: CORS_ORIGINS
-        value: https://finsight.vercel.app
+        value: https://finsight-frontend-ashy.vercel.app
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
         value: lax
       - key: TRUSTED_HOSTS
         value: finsight-backend-f2rq.onrender.com
+      - key: TRUSTED_PROXY_HOPS
+        value: "1" # likely 2 when browsers reach the API through the Vercel /api rewrite
       - key: AWS_REGION
         value: us-east-1
       - key: AWS_SCAN_REGIONS

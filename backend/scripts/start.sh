@@ -31,4 +31,7 @@ else
 fi
 export PORT="$listen_port"
 
-exec uvicorn main:app --host 0.0.0.0 --port "$listen_port" --proxy-headers --forwarded-allow-ips='*'
+# Keep --proxy-headers so X-Forwarded-Proto still marks requests as HTTPS for Secure cookies.
+# Trust only loopback and RFC1918 proxy peers (Render/HF), never '*': a wildcard lets any
+# client spoof X-Forwarded-For and dodge IP rate limits. SlowAPI keys on TRUSTED_PROXY_HOPS.
+exec uvicorn main:app --host 0.0.0.0 --port "$listen_port" --proxy-headers --forwarded-allow-ips='127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'

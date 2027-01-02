@@ -92,7 +92,7 @@ cp deploy/huggingface/README.md /tmp/finsight-space/README.md
 
 ### 5) CORS
 
-Set API `CORS_ORIGINS` to the exact Vercel origin, e.g. `https://finsight.vercel.app` (no trailing slash).
+Set API `CORS_ORIGINS` to the exact Vercel origin, e.g. `https://finsight-frontend-ashy.vercel.app` (no trailing slash).
 
 ### 6) AWS IAM + $1 Budgets (plan only here)
 
@@ -111,6 +111,7 @@ See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets 
 | `COOKIE_SECURE` | `true` |
 | `COOKIE_SAMESITE` | `lax` |
 | `TRUSTED_HOSTS` | **Tejas** — API hostname (`*.onrender.com` or `*.hf.space`) |
+| `TRUSTED_PROXY_HOPS` | `1` for direct Render/HF; **likely `2`** when browsers use the Vercel `/api` rewrite into Render. Counted from the right of `X-Forwarded-For` so a spoofed leftmost value cannot rotate rate-limit keys. |
 | `AWS_REGION` / `AWS_SCAN_REGIONS` | literals / Blueprint |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | **Tejas** — AssumeRole caller keys |
 | `AWS_ROLE_ARN` / `AWS_EXTERNAL_ID` | **Tejas** after IAM create |
