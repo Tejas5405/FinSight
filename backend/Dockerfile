@@ -2,7 +2,7 @@
 #   - Render Free Docker web service (primary, $PORT injected by Render)
 #   - Hugging Face Spaces Docker SDK fallback (listens on 7860 when HF_SPACE_ID is set)
 # Scan worker runs in-process (BackgroundTasks or same-process Redis thread) — no extra service.
-FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS builder
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS builder
 
 WORKDIR /build
 
@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir --upgrade pip \
  && pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.lock \
  && pip uninstall -y pip
 
-FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS runner
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runner
 
 WORKDIR /app
 
