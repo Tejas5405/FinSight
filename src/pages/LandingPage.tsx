@@ -1699,9 +1699,6 @@ export function LandingPage() {
         <dialog
           open
           aria-label="FinSight workstation screenshot preview"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setLightboxOpen(false);
-          }}
           onCancel={() => setLightboxOpen(false)}
           className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-[#061529]/90 p-4 sm:p-8 fs-page-appear"
         >
