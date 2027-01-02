@@ -1,3 +1,4 @@
+from typing import Annotated
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -13,6 +14,7 @@ from app.schemas.finsight import (
     Finding,
     FindingSortField,
     FindingStatus,
+    FindingsSummary,
     RuleId,
     Severity,
     SortDirection,
@@ -34,43 +36,67 @@ def _parse_uuid(value: str, label: str) -> uuid.UUID:
         ) from exc
 
 
-@router.get("", response_model=Paged[Finding])
+@router.get("")
 def list_findings(
-    accountId: str | None = Query(default=None),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    account_id: Annotated[str | None, Query(alias="accountId")] = None,
     search: str | None = Query(default=None),
     severity: Severity | None = Query(default=None),
     finding_status: FindingStatus | None = Query(default=None, alias="status"),
     service: AwsService | None = Query(default=None),
     region: str | None = Query(default=None),
-    ruleId: RuleId | None = Query(default=None),
-    sortField: FindingSortField = Query(default="savings"),
-    sortDir: SortDirection = Query(default="desc"),
+    rule_id: Annotated[RuleId | None, Query(alias="ruleId")] = None,
+    sort_field: Annotated[FindingSortField, Query(alias="sortField")] = "savings",
+    sort_dir: Annotated[SortDirection, Query(alias="sortDir")] = "desc",
     page: int = Query(default=1, ge=1),
-    pageSize: int = Query(default=25, ge=1, le=200),
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    page_size: Annotated[int, Query(alias="pageSize", ge=1, le=200)] = 25,
 ) -> Paged[Finding]:
     return ScanRepository(db).list_findings(
         user_id=current_user.id,
-        account_id=accountId,
+        account_id=account_id,
         search=search,
         severity=severity,
         status=finding_status,
         service=service,
         region=region,
-        rule_id=ruleId,
-        sort_field=sortField,
-        sort_dir=sortDir,
+        rule_id=rule_id,
+        sort_field=sort_field,
+        sort_dir=sort_dir,
         page=page,
-        page_size=pageSize,
+        page_size=page_size,
     )
 
 
-@router.get("/{finding_id}", response_model=Finding)
+@router.get("/summary")
+def summarize_findings(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    account_id: Annotated[str | None, Query(alias="accountId")] = None,
+    search: str | None = Query(default=None),
+    severity: Severity | None = Query(default=None),
+    finding_status: FindingStatus | None = Query(default=None, alias="status"),
+    service: AwsService | None = Query(default=None),
+    region: str | None = Query(default=None),
+    rule_id: Annotated[RuleId | None, Query(alias="ruleId")] = None,
+) -> FindingsSummary:
+    return ScanRepository(db).summarize_findings(
+        user_id=current_user.id,
+        account_id=account_id,
+        search=search,
+        severity=severity,
+        status=finding_status,
+        service=service,
+        region=region,
+        rule_id=rule_id,
+    )
+
+
+@router.get("/{finding_id}")
 def get_finding(
     finding_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> Finding:
     finding_uuid = _parse_uuid(finding_id, "findingId")
     finding = ScanRepository(db).get_finding(user_id=current_user.id, finding_id=finding_uuid)
@@ -82,12 +108,12 @@ def get_finding(
     return finding_to_schema(finding)
 
 
-@router.patch("/{finding_id}/status", response_model=Finding)
+@router.patch("/{finding_id}/status")
 def update_finding_status(
     finding_id: str,
     payload: UpdateFindingStatusRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> Finding:
     finding_uuid = _parse_uuid(finding_id, "findingId")
     return _orchestrator.update_finding_status(

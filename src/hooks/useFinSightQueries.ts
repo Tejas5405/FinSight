@@ -56,11 +56,28 @@ export function useAccountsQuery() {
   });
 }
 
-export function useOverviewQuery(accountId: string) {
+export function useOverviewQuery(accountId: string, region?: string) {
   return useQuery({
-    queryKey: ['overview', accountId],
-    queryFn: () => finSightApi.getOverview(accountId),
+    queryKey: ['overview', accountId, region ?? 'all'],
+    queryFn: () => finSightApi.getOverview(accountId, region),
     enabled: Boolean(accountId),
+  });
+}
+
+export function useFindingsSummaryQuery(query: Omit<FindingQuery, 'page' | 'pageSize' | 'sort'>) {
+  return useQuery({
+    queryKey: ['findings-summary', query],
+    queryFn: () =>
+      finSightApi.getFindingsSummary
+        ? finSightApi.getFindingsSummary(query)
+        : Promise.resolve({
+            total: 0,
+            openCount: 0,
+            acceptedCount: 0,
+            openAcceptedCount: 0,
+            potentialMonthlySavings: 0,
+            regions: [],
+          }),
   });
 }
 

@@ -13,6 +13,7 @@ import {
 import {
   useAccount,
   useFindingsQuery,
+  useFindingsSummaryQuery,
   useUpdateFindingStatusMutation,
 } from '../hooks/useFinSightQueries';
 import type {
@@ -164,8 +165,7 @@ export function FindingsPage() {
     pageSize: PAGE_SIZE,
   });
 
-  // Separate unpaged total query for full matching open/accepted savings summary
-  const { data: allMatching } = useFindingsQuery({
+  const { data: findingsSummary } = useFindingsSummaryQuery({
     accountId,
     search,
     severity,
@@ -173,8 +173,6 @@ export function FindingsPage() {
     region,
     status,
     ruleId,
-    page: 1,
-    pageSize: 200,
   });
 
   React.useEffect(() => {
@@ -189,11 +187,14 @@ export function FindingsPage() {
   const availableRegions = React.useMemo(() => {
     const set = new Set<string>(DEFAULT_REGIONS);
     if (region && region !== 'all') set.add(region);
-    for (const item of allMatching?.items ?? pagedItems) {
+    for (const itemRegion of findingsSummary?.regions ?? []) {
+      if (itemRegion) set.add(itemRegion);
+    }
+    for (const item of pagedItems) {
       if (item.region) set.add(item.region);
     }
     return ['all', ...Array.from(set).filter((r) => r !== 'all').sort()];
-  }, [region, allMatching, pagedItems]);
+  }, [region, findingsSummary, pagedItems]);
 
   const handleSort = (key: FindingSortField) => {
     if (sortField === key) {
@@ -255,14 +256,7 @@ export function FindingsPage() {
     setNewPresetName('');
   };
 
-  const totalFilteredSavings = React.useMemo(
-    () =>
-      (allMatching?.items ?? []).reduce(
-        (sum, f) => sum + (f.status === 'ignored' || f.status === 'resolved' ? 0 : f.savings.monthlyUsd),
-        0
-      ),
-    [allMatching]
-  );
+  const totalFilteredSavings = findingsSummary?.potentialMonthlySavings ?? 0;
 
   const renderSortIcon = (key: FindingSortField) => {
     if (sortField !== key) return <ArrowUpDown className="h-3 w-3 opacity-45" />;

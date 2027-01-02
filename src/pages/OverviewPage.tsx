@@ -64,7 +64,7 @@ const STAGE_LABEL: Record<string, string> = {
 export function OverviewPage() {
   const { accountId, region, setRegion, dateRange } = useAccount();
   const { data: accounts = [] } = useAccountsQuery();
-  const { data: overview, isLoading, isError, error, refetch } = useOverviewQuery(accountId);
+  const { data: overview, isLoading, isError, error, refetch } = useOverviewQuery(accountId, region);
   const { data: costSummary } = useCostsQuery(accountId, dateRange);
   const { data: costChanges = [] } = useCostChangesQuery(accountId, dateRange);
   const { data: findingsPage } = useFindingsQuery({
@@ -113,7 +113,7 @@ export function OverviewPage() {
   const activeAccount = accounts.find((a) => a.id === accountId);
 
   const scopedSummary = React.useMemo(() => {
-    if (region === 'all' && overview) {
+    if (overview) {
       return {
         potentialMonthlySavings: overview.potentialMonthlySavings,
         openFindingsCount: overview.openFindingsCount,
@@ -121,7 +121,7 @@ export function OverviewPage() {
       };
     }
     return summarizeOpenFindings(scopedFindings);
-  }, [region, overview, scopedFindings]);
+  }, [overview, scopedFindings]);
 
   const opportunityRows = React.useMemo(
     () =>

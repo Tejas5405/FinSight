@@ -125,9 +125,11 @@ function AuthShell({
 }
 
 export function LoginPage() {
-  const { signIn, enterDemoMode, isMockMode } = useAuth();
+  const { signIn, completeMfaLogin, enterDemoMode, isMockMode } = useAuth();
   const [email, setEmail] = React.useState(isMockMode ? 'elena.vance@acme-cloud.io' : '');
   const [password, setPassword] = React.useState(isMockMode ? 'FinSightDemo!2026' : '');
+  const [totpCode, setTotpCode] = React.useState('');
+  const [mfaToken, setMfaToken] = React.useState<string | null>(null);
   const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -145,7 +147,16 @@ export function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await signIn(email, password);
+      if (mfaToken) {
+        await completeMfaLogin(mfaToken, totpCode);
+        navigate(redirectTarget, { replace: true });
+        return;
+      }
+      const result = await signIn(email, password, totpCode || undefined);
+      if (result?.mfaRequired && result.mfaToken) {
+        setMfaToken(result.mfaToken);
+        return;
+      }
       navigate(redirectTarget, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed.');
@@ -158,6 +169,13 @@ export function LoginPage() {
     enterDemoMode();
     navigate(redirectTarget, { replace: true });
   };
+
+  let submitLabel = 'Sign In';
+  if (submitting) {
+    submitLabel = 'Signing in...';
+  } else if (mfaToken) {
+    submitLabel = 'Verify code';
+  }
 
   return (
     <AuthShell
@@ -193,6 +211,25 @@ export function LoginPage() {
           />
         </div>
 
+        {mfaToken ? (
+          <div className="space-y-1.5">
+            <label htmlFor="login-totp" className="text-xs font-medium text-fs-ink">
+              Authenticator code
+            </label>
+            <Input
+              id="login-totp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              placeholder="6-digit code"
+              className="h-10"
+              required
+            />
+          </div>
+        ) : null}
+
         <div className="space-y-1.5">
           <label htmlFor="login-password" className="text-xs font-medium text-fs-ink">
             Password
@@ -221,8 +258,16 @@ export function LoginPage() {
 
         <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
           <Lock className="h-3.5 w-3.5" />
-          <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
+          <span>{submitLabel}</span>
         </Button>
+
+        {!isMockMode && (
+          <p className="text-[11px] text-fs-ink-muted">
+            <Link to="/forgot-password" className="font-medium text-fs-teal-deep hover:underline dark:text-fs-teal">
+              Forgot password?
+            </Link>
+          </p>
+        )}
 
         {isMockMode ? (
           <>
@@ -385,9 +430,167 @@ export function SignupPage() {
           </Button>
         ) : (
           <p className="text-[11px] text-fs-ink-muted leading-relaxed">
-            Self-service signup is disabled in server-connected mode. Sign in with your workspace credentials on the Sign In page.
+            Creates a FinSight workspace account on the connected API and signs you in with an HTTP-only session cookie.
           </p>
         )}
+      </form>
+    </AuthShell>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
+  const [message, setMessage] = React.useState<string | null>(null);
+  const [devToken, setDevToken] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    setSubmitting(true);
+    try {
+      const { finSightApi } = await import('../api');
+      if (!finSightApi.requestPasswordReset) {
+        throw new Error('Password reset is not available in demo mode.');
+      }
+      const res = await finSightApi.requestPasswordReset(email.trim().toLowerCase());
+      setMessage(res.detail);
+      setDevToken(res.devResetToken ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to request a password reset.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthShell
+      title="Reset your password"
+      subtitle="Enter the email for your FinSight account. In development, the API logs the reset token."
+      footerPrompt="Remembered your password?"
+      footerLinkText="Sign in"
+      footerLinkTo="/login"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {error && (
+          <div role="alert" className="rounded-md border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical">
+            {error}
+          </div>
+        )}
+        {message && (
+          <div className="rounded-md border border-fs-border bg-fs-surface-subtle px-3 py-2 text-xs text-fs-ink">
+            {message}
+            {devToken ? (
+              <p className="mt-2 font-mono break-all">
+                Development token:{' '}
+                <Link to={`/reset-password?token=${encodeURIComponent(devToken)}`} className="text-fs-teal-deep underline dark:text-fs-teal">
+                  continue to reset
+                </Link>
+              </p>
+            ) : null}
+          </div>
+        )}
+        <div className="space-y-1.5">
+          <label htmlFor="reset-email" className="text-xs font-medium text-fs-ink">
+            Work email
+          </label>
+          <Input
+            id="reset-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="h-10"
+            required
+          />
+        </div>
+        <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
+          {submitting ? 'Sending...' : 'Send reset link'}
+        </Button>
+      </form>
+    </AuthShell>
+  );
+}
+
+export function ResetPasswordPage() {
+  const [searchParams] = useSearchParams();
+  const [token, setToken] = React.useState(searchParams.get('token') ?? '');
+  const [password, setPassword] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
+  const [message, setMessage] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const { finSightApi } = await import('../api');
+      if (!finSightApi.confirmPasswordReset) {
+        throw new Error('Password reset is not available in demo mode.');
+      }
+      const res = await finSightApi.confirmPasswordReset(token.trim(), password);
+      setMessage(res.detail);
+      window.setTimeout(() => navigate('/login', { replace: true }), 800);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset password.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthShell
+      title="Choose a new password"
+      subtitle="Paste the reset token from the development email log, then set a new password."
+      footerPrompt="Need a new token?"
+      footerLinkText="Request reset"
+      footerLinkTo="/forgot-password"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {error && (
+          <div role="alert" className="rounded-md border border-fs-critical/35 bg-fs-critical-soft px-3 py-2 text-xs text-fs-critical">
+            {error}
+          </div>
+        )}
+        {message && (
+          <div className="rounded-md border border-fs-border bg-fs-surface-subtle px-3 py-2 text-xs text-fs-ink">
+            {message}
+          </div>
+        )}
+        <div className="space-y-1.5">
+          <label htmlFor="reset-token" className="text-xs font-medium text-fs-ink">
+            Reset token
+          </label>
+          <Input
+            id="reset-token"
+            type="text"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            className="h-10"
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="reset-password" className="text-xs font-medium text-fs-ink">
+            New password
+          </label>
+          <Input
+            id="reset-password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-10"
+            required
+          />
+        </div>
+        <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
+          {submitting ? 'Updating...' : 'Update password'}
+        </Button>
       </form>
     </AuthShell>
   );

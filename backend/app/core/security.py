@@ -1,9 +1,11 @@
+import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import bcrypt
 import jwt
+import pyotp
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -64,6 +66,62 @@ def create_access_token(
         algorithm=settings.jwt_algorithm,
     )
     return token, int((expire_at - now).total_seconds())
+
+
+def hash_reset_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def verify_totp_code(secret: str | None, code: str | None) -> bool:
+    if not secret or not code:
+        return False
+    cleaned = code.strip().replace(" ", "")
+    if not cleaned.isdigit():
+        return False
+    try:
+        return bool(pyotp.TOTP(secret).verify(cleaned, valid_window=1))
+    except Exception:
+        return False
+
+
+def create_mfa_token(subject: str, expires_delta: timedelta | None = None) -> str:
+    token, _ = create_access_token(
+        subject=subject,
+        extra_claims={"type": "mfa"},
+        expires_delta=expires_delta or timedelta(minutes=5),
+    )
+    return token
+
+
+def decode_mfa_token(token: str) -> dict[str, Any]:
+    settings = get_settings()
+    try:
+        payload = jwt.decode(
+            token,
+            settings.jwt_secret,
+            algorithms=[settings.jwt_algorithm],
+            options={"require": ["sub", "exp", "iat"]},
+        )
+    except jwt.ExpiredSignatureError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="MFA challenge has expired",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    except jwt.InvalidTokenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid MFA challenge token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    if payload.get("type") != "mfa":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid MFA challenge token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return payload
 
 
 def decode_access_token(token: str) -> dict[str, Any]:

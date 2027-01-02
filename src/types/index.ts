@@ -211,6 +211,33 @@ export interface Paged<T> {
   pageSize: number;
 }
 
+export interface FindingsSummary {
+  total: number;
+  openCount: number;
+  acceptedCount: number;
+  openAcceptedCount: number;
+  potentialMonthlySavings: number;
+  regions: string[];
+}
+
+export interface LoginResult {
+  accessToken?: string | null;
+  user?: AuthUser | null;
+  mfaRequired?: boolean;
+  mfaToken?: string | null;
+}
+
+export interface UserSettingsPrefs {
+  timezone: string;
+  defaultRegionFilter: string;
+  requireApprovalBeforeComplete: boolean;
+  compactTables: boolean;
+  criticalFindingsAlert: boolean;
+  weeklySavingsDigest: boolean;
+  scanCompletionAlert: boolean;
+  mfaEnabled: boolean;
+}
+
 export interface AwsAccount {
   id: string;
   accountId: string;

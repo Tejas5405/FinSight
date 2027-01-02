@@ -75,7 +75,7 @@ Additional technical documentation:
 - **Session & CSRF Controls:** `HttpOnly`, `SameSite=lax` JWT cookie auth (`COOKIE_SECURE=true` recommended in production), plus Origin/Referer CSRF validation on cookie-authenticated mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`).
 - **Security Headers & Request IDs:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, production `Strict-Transport-Security`, and validated `X-Request-ID` propagation.
 - **Rate Limiting (SlowAPI):** `20/minute` on `/api/auth/login`, `10/minute` on `/api/aws/verify`, and `15/minute` on `/api/ai/explain` and `/api/ai/assistant`.
-- **Single-Factor Auth Disclosure:** MFA is **not implemented** in the current MVP and is honestly surfaced as `NOT ENFORCED` in Settings.
+- **Authentication:** Cookie-JWT sessions support self-service signup, password reset, and optional TOTP MFA. Settings reports MFA as enforced only after a user completes authenticator enrollment.
 
 ## 8. AWS Read-Only Integration
 

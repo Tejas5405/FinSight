@@ -12,7 +12,7 @@ import {
   roundUsd,
   summarizeOpenFindings,
 } from '../lib/savings';
-import { queryFindings } from '../lib/findingsFilter';
+import { filterFindings, queryFindings } from '../lib/findingsFilter';
 import { READ_ONLY_IAM_POLICY } from '../lib/iamPolicy';
 import type {
   ActivityEvent,
@@ -30,7 +30,9 @@ import type {
   Finding,
   FindingExplanation,
   FindingQuery,
+  FindingsSummary,
   FindingStatus,
+  LoginResult,
   MonthlySpendPoint,
   NotificationItem,
   OverviewSummary,
@@ -1930,8 +1932,9 @@ class MockFinSightApi implements FinSightApi {
 
   async login(
     email: string,
-    password: string
-  ): Promise<{ accessToken: string; user: AuthUser }> {
+    password: string,
+    _totpCode?: string
+  ): Promise<LoginResult> {
     await this.simulateLatency(180, 'Login Endpoint');
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail.includes('@') || password.length < 8) {
@@ -1952,6 +1955,37 @@ class MockFinSightApi implements FinSightApi {
     };
     this.currentUser = user;
     return { accessToken: 'demo-in-memory-token', user: structuredClone(user) };
+  }
+
+  async register(input: {
+    fullName: string;
+    email: string;
+    password: string;
+    role: string;
+  }): Promise<LoginResult> {
+    return this.login(input.email, input.password);
+  }
+
+  async getFindingsSummary(
+    q: Omit<FindingQuery, 'page' | 'pageSize' | 'sort'>
+  ): Promise<FindingsSummary> {
+    await this.simulateLatency(80, 'Findings Summary');
+    const matched = filterFindings(this.findings, q);
+    const open = matched.filter((f) => f.status === 'open');
+    const accepted = matched.filter((f) => f.status === 'accepted');
+    const actionable = matched.filter((f) => f.status === 'open' || f.status === 'accepted');
+    return {
+      total: matched.length,
+      openCount: open.length,
+      acceptedCount: accepted.length,
+      openAcceptedCount: actionable.length,
+      potentialMonthlySavings: roundUsd(
+        actionable.reduce((sum, f) => sum + f.savings.monthlyUsd, 0)
+      ),
+      regions: Array.from(new Set(matched.map((f) => f.region))).sort((a, b) =>
+        a.localeCompare(b)
+      ),
+    };
   }
 
   async listFindings(q: FindingQuery): Promise<Paged<Finding>> {
@@ -2271,10 +2305,12 @@ class MockFinSightApi implements FinSightApi {
     return structuredClone(ACCOUNTS);
   }
 
-  async getOverview(accountId: string): Promise<OverviewSummary> {
+  async getOverview(accountId: string, region?: string): Promise<OverviewSummary> {
     this.activeAccountId = accountId;
     await this.simulateLatency(180, 'Overview Workspace');
-    const accountFindings = this.findings.filter((f) => f.accountId === accountId);
+    const accountFindings = this.findings.filter(
+      (f) => f.accountId === accountId && (!region || region === 'all' || f.region === region)
+    );
     const accountScans = this.scans.filter((s) => s.accountId === accountId);
     const latestScan = accountScans[0];
     const { potentialMonthlySavings, openFindingsCount, criticalFindingsCount } =

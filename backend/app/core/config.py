@@ -28,6 +28,10 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://finsight:finsight@localhost:5432/finsight",
         validation_alias=AliasChoices("DATABASE_URL"),
     )
+    redis_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("REDIS_URL"),
+    )
 
     jwt_secret: str = Field(
         default="dev-only-insecure-secret-replace-before-production-32chars",

@@ -28,6 +28,7 @@ def get_aws_verifier() -> AwsConnectionVerifier:
 @router.get("", response_model=OverviewSummary)
 def get_overview(
     accountId: str | None = Query(default=None),
+    region: str | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     orchestrator: ScanOrchestrator = Depends(get_scan_orchestrator),
@@ -39,7 +40,11 @@ def get_overview(
         target_account = (
             scans[0].account_id if scans else orchestrator.resolve_sandbox_account_id()
         )
-    return repo.build_overview(user_id=current_user.id, account_id=target_account)
+    return repo.build_overview(
+        user_id=current_user.id,
+        account_id=target_account,
+        region=region,
+    )
 
 
 @aws_accounts_router.get("/accounts", response_model=list[AwsAccountSchema])
