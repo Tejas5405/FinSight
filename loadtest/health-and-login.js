@@ -5,7 +5,7 @@ const BASE_URL = (__ENV.BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '')
 const EMAIL = __ENV.LOADTEST_EMAIL || 'loadtest@finsight.dev';
 const PASSWORD = __ENV.LOADTEST_PASSWORD || 'LoadTestPass!2026';
 
-if (/onrender\.com|vercel\.app|hf\.space/i.test(BASE_URL)) {
+if (BASE_URL.includes('onrender.com') || BASE_URL.includes('vercel.app') || BASE_URL.includes('hf.space')) {
   throw new Error(
     `Refusing to load-test a live host (${BASE_URL}). Point BASE_URL at a local instance only.`
   );
@@ -38,9 +38,17 @@ export function setup() {
   }
 }
 
-export default function () {
+function healthIsOk(res) {
+  return res.status === 200;
+}
+
+function loginIsOkOrLimited(res) {
+  return res.status === 200 || res.status === 429;
+}
+
+export default function loadHealthAndLogin() {
   const health = http.get(`${BASE_URL}/health`);
-  check(health, { 'health is 200': (res) => res.status === 200 });
+  check(health, { 'health is 200': healthIsOk });
 
   const login = http.post(
     `${BASE_URL}/api/auth/login`,
@@ -48,7 +56,7 @@ export default function () {
     { headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000' } }
   );
   check(login, {
-    'login is 200 or 429': (res) => res.status === 200 || res.status === 429,
+    'login is 200 or 429': loginIsOkOrLimited,
   });
   sleep(1);
 }

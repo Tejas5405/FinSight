@@ -284,8 +284,9 @@ def test_production_startup_requires_trusted_hosts(monkeypatch: pytest.MonkeyPat
         "COOKIE_SECURE": True,
         "TRUSTED_HOSTS": "",
     }
+    empty_hosts = Settings(**base)
     with pytest.raises(ValueError, match="TRUSTED_HOSTS"):
-        Settings(**base).validate_startup_config()
+        empty_hosts.validate_startup_config()
 
     Settings(**{**base, "TRUSTED_HOSTS": "finsight-backend-f2rq.onrender.com"}).validate_startup_config()
     Settings(
