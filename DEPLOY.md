@@ -149,10 +149,11 @@ terraform plan \
 ### CloudFormation
 
 ```bash
+# Save the template below as /tmp/finsight-readonly-role.yaml, then:
 aws cloudformation create-change-set \
   --stack-name finsight-readonly-role \
   --change-set-name finsight-readonly-plan \
-  --template-body file://infra/aws/cloudformation/finsight-readonly-role.yaml \
+  --template-body file:///tmp/finsight-readonly-role.yaml \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameters \
     ParameterKey=FinSightAwsAccountId,ParameterValue=12_DIGIT_FINSIGHT_ACCOUNT \
@@ -160,6 +161,106 @@ aws cloudformation create-change-set \
 ```
 
 Also create source keys in the FinSight account allowed to `sts:AssumeRole` (Render/HF have no instance role).
+
+### CloudFormation template (plan only)
+
+AWS Describe/Get/Cost Explorer actions do not support resource-level ARNs, so `Resource: "*"` is required. Least privilege is the **action list**, not a write policy.
+
+```yaml
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  FinSight least-privilege read-only cross-account IAM role for AWS discovery,
+  Price List, CloudWatch metrics, and cached Cost Explorer reads.
+  Create via change set / plan only — do not apply from CI.
+
+Parameters:
+  FinSightAwsAccountId:
+    Type: String
+    AllowedPattern: "^[0-9]{12}$"
+    Description: 12-digit AWS account ID that runs the FinSight backend.
+  ExternalId:
+    Type: String
+    MinLength: 8
+    NoEcho: true
+    Description: ExternalId FinSight must pass to sts:AssumeRole.
+  RoleName:
+    Type: String
+    Default: FinSightReadOnly
+
+Resources:
+  FinSightReadOnlyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      Description: Least-privilege read-only role assumed by FinSight for FinOps scanning.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowFinSightAssumeWithExternalId
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:aws:iam::${FinSightAwsAccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      # AWS Describe/Get/CE actions used here do not support resource-level ARNs.
+      # Resource "*" is required; the action list is the least-privilege control.
+      Policies:
+        - PolicyName: FinSightReadOnlyInline
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: StsIdentity
+                Effect: Allow
+                Action:
+                  - sts:GetCallerIdentity
+                Resource: "*"
+              - Sid: Ec2Discovery
+                Effect: Allow
+                Action:
+                  - ec2:DescribeRegions
+                  - ec2:DescribeInstances
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeAddresses
+                  - ec2:DescribeImages
+                  - ec2:DescribeSnapshots
+                  - ec2:DescribeTags
+                Resource: "*"
+              - Sid: RdsDiscovery
+                Effect: Allow
+                Action:
+                  - rds:DescribeDBInstances
+                  - rds:ListTagsForResource
+                Resource: "*"
+              - Sid: CloudWatchMetrics
+                Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:ListMetrics
+                Resource: "*"
+              - Sid: PriceList
+                Effect: Allow
+                Action:
+                  - pricing:GetProducts
+                  - pricing:DescribeServices
+                  - pricing:GetAttributeValues
+                Resource: "*"
+              - Sid: CostExplorerCachedReads
+                Effect: Allow
+                Action:
+                  - ce:GetCostAndUsage
+                Resource: "*"
+
+
+
+Outputs:
+  AwsRoleArn:
+    Value: !GetAtt FinSightReadOnlyRole.Arn
+  AwsExternalIdNote:
+    Value: Set the same ExternalId parameter value as AWS_EXTERNAL_ID on the Render backend.
+```
 
 ## AWS Budgets $1 alert
 
