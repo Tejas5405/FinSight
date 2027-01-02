@@ -33,6 +33,7 @@ from app.schemas.finsight import (
 )
 
 audit_logger = get_audit_logger("finsight.scan")
+SCAN_ALREADY_RUNNING = "A scan is already running for this AWS account."
 
 PricingHook = Callable[[Session, list[CandidateFinding], datetime], list[CandidateFinding]]
 
@@ -111,7 +112,7 @@ class ScanOrchestrator:
         if existing_running is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="A scan is already running for this AWS account.",
+                detail=SCAN_ALREADY_RUNNING,
             )
 
         requested_regions = [
@@ -137,7 +138,7 @@ class ScanOrchestrator:
             db.rollback()
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="A scan is already running for this AWS account.",
+                detail=SCAN_ALREADY_RUNNING,
             ) from exc
         db.add(
             AnalysisHistory(
@@ -156,7 +157,7 @@ class ScanOrchestrator:
             db.rollback()
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="A scan is already running for this AWS account.",
+                detail=SCAN_ALREADY_RUNNING,
             ) from exc
         db.refresh(scan)
 

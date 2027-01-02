@@ -20,7 +20,7 @@ IAM_ROLE_ARN_RE = re.compile(
     r"^arn:aws(?:-us-gov|-cn)?:iam::\d{12}:role/[\w+=,.@/-]{1,128}$"
 )
 INSECURE_SECRET_MARKERS = ("dev-only", "change_me", "changeme", "placeholder", "example")
-EMAIL_FROM_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$|^.+<[^@\s]+@[^@\s]+\.[^@\s]+>$")
+EMAIL_FROM_RE = re.compile(r"^(?:[^@\s]+@[^@\s]+\.[^@\s]+|.+<[^@\s]+@[^@\s]+\.[^@\s]+>)$")
 
 
 @dataclass(frozen=True)
@@ -252,17 +252,19 @@ def run_preflight(*, env: Mapping[str, str] | None = None, live: bool = False) -
         *check_optional(source),
     ]
     if live:
-        results.append(check_database_live(_get(source, "DATABASE_URL")))
-        results.append(
-            check_aws_sts_live(
-                role_arn=_get(source, "AWS_ROLE_ARN"),
-                external_id=_get(source, "AWS_EXTERNAL_ID"),
-                access_key=_get(source, "AWS_ACCESS_KEY_ID"),
-                secret_key=_get(source, "AWS_SECRET_ACCESS_KEY"),
-                region=_get(source, "AWS_REGION") or "us-east-1",
-            )
+        results.extend(
+            [
+                check_database_live(_get(source, "DATABASE_URL")),
+                check_aws_sts_live(
+                    role_arn=_get(source, "AWS_ROLE_ARN"),
+                    external_id=_get(source, "AWS_EXTERNAL_ID"),
+                    access_key=_get(source, "AWS_ACCESS_KEY_ID"),
+                    secret_key=_get(source, "AWS_SECRET_ACCESS_KEY"),
+                    region=_get(source, "AWS_REGION") or "us-east-1",
+                ),
+                check_resend_live(_get(source, "RESEND_API_KEY")),
+            ]
         )
-        results.append(check_resend_live(_get(source, "RESEND_API_KEY")))
     return results
 
 

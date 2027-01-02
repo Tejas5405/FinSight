@@ -24,7 +24,7 @@ export function formatCompactCurrency(amount: number): string {
 }
 
 function parseIsoDate(iso: string): Date | null {
-  if (!iso || !iso.trim()) return null;
+  if (!iso?.trim()) return null;
   const value = new Date(iso);
   return Number.isNaN(value.getTime()) ? null : value;
 }

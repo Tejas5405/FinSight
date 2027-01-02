@@ -33,7 +33,7 @@ def _parse_uuid(value: str, label: str) -> uuid.UUID:
 def list_scans(
     accountId: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
-    pageSize: int = Query(default=100, ge=1, le=100),
+    page_size: int = Query(default=100, ge=1, le=100, alias="pageSize"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[Scan]:
@@ -41,7 +41,7 @@ def list_scans(
         user_id=current_user.id,
         account_id=accountId,
         page=page,
-        page_size=pageSize,
+        page_size=page_size,
     )
     return [scan_to_schema(row) for row in rows]
 

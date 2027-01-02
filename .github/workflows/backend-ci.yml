@@ -53,7 +53,7 @@ jobs:
 
       - name: Install frontend tooling for OpenAPI contract check
         working-directory: .
-        run: npm ci --legacy-peer-deps
+        run: npm ci --legacy-peer-deps --ignore-scripts
 
       - name: Fail if frontend OpenAPI types drift from FastAPI schema
         working-directory: .

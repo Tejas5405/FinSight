@@ -17,7 +17,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: finsight
-          POSTGRES_PASSWORD: finsight
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: finsight
         ports:
           - 5432:5432
@@ -28,7 +28,7 @@ jobs:
           --health-retries 5
     env:
       APP_ENV: development
-      DATABASE_URL: postgresql+psycopg://finsight:finsight@localhost:5432/finsight
+      DATABASE_URL: postgresql+psycopg://finsight@localhost:5432/finsight
       JWT_SECRET: dev-only-insecure-secret-replace-before-production-32chars
       CORS_ORIGINS: http://localhost:4173,http://127.0.0.1:4173
       COOKIE_SECURE: "false"
@@ -47,12 +47,11 @@ jobs:
       - name: Install and start stack
         run: |
           cd backend
-          python -m pip install --upgrade pip
           pip install --only-binary=:all: --require-hashes -r requirements-dev.lock
           alembic upgrade head
           uvicorn main:app --host 127.0.0.1 --port 8000 &
           cd ..
-          npm ci --legacy-peer-deps
+          npm ci --legacy-peer-deps --ignore-scripts
           VITE_USE_MOCK_API=false npm run build
           VITE_USE_MOCK_API=false npx vite preview --port 4173 --host 127.0.0.1 &
           for i in $(seq 1 40); do

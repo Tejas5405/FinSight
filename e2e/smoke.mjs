@@ -136,7 +136,9 @@ async function main() {
   console.log('e2e smoke passed');
 }
 
-main().catch((err) => {
+try {
+  await main();
+} catch (err) {
   console.error(err);
   process.exit(1);
-});
+}

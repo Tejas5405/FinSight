@@ -317,6 +317,12 @@ interface EngineeringBrief {
   file: string;
 }
 
+function docSlugForBrief(file: string): 'database' | 'api' | 'architecture' {
+  if (file === 'DATABASE.md') return 'database';
+  if (file === 'API.md') return 'api';
+  return 'architecture';
+}
+
 const ENGINEERING_BRIEFS: EngineeringBrief[] = [
   {
     code: 'DOC. 01',
@@ -1301,7 +1307,7 @@ export function LandingPage() {
               {ENGINEERING_BRIEFS.map((brief, idx) => (
                 <Reveal key={brief.code} delayMs={idx * 70} className="flex flex-col">
                   <Link
-                    to={`/docs?doc=${brief.file === 'DATABASE.md' ? 'database' : brief.file === 'API.md' ? 'api' : 'architecture'}`}
+                    to={`/docs?doc=${docSlugForBrief(brief.file)}`}
                     className="group flex h-full flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0755B5]"
                   >
                     <div>
