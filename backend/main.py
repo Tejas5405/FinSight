@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.api.routes import ai, auth, costs, findings, overview, remediation, rules, scans, settings as settings_routes
 from app.core.config import get_settings
-from app.core.database import get_db
+from app.core.database import engine, get_db, wait_for_database
 from app.core.logging import get_structured_logger
 from app.core.rate_limit import configure_rate_limiter, limiter
 from app.core.scan_queue import start_scan_worker_if_configured, stop_scan_worker
@@ -45,6 +45,9 @@ STATUS_TO_CODE: dict[int, str] = {
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     settings.validate_startup_config()
+    # Render free + Neon free can be cold. Skip retries for sqlite / unit tests.
+    if settings.app_env != "test" and not settings.database_url.startswith("sqlite"):
+        wait_for_database(engine)
     configure_rate_limiter()
     start_scan_worker_if_configured()
     logger.info(

@@ -1,10 +1,14 @@
 from collections.abc import Generator
+import os
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
+
+# Avoid production-style DB wait retries during TestClient lifespan.
+os.environ.setdefault("APP_ENV", "test")
 
 from app.core.config import get_settings
 from app.core.database import Base, get_db

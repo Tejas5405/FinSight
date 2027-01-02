@@ -27,7 +27,10 @@ from app.schemas.finsight import (
 )
 from app.services.scan_service import ScanOrchestrator
 
-COST_CACHE_TTL_HOURS = 6
+# Cost Explorer bills ~$0.01 per GetCostAndUsage request. Cache aggressively.
+COST_CACHE_TTL = timedelta(hours=24)
+# Manual ?refresh=true is allowed, but not more often than this cooldown.
+COST_REFRESH_COOLDOWN = timedelta(hours=6)
 
 SERVICE_NORMALIZATION_MAP: dict[str, str] = {
     "Amazon Elastic Compute Cloud - Compute": "EC2",
@@ -180,9 +183,14 @@ class CostIntelligenceService:
             )
         ).scalar_one_or_none()
 
-        if snapshot is not None and not refresh:
+        if snapshot is not None:
             fresh_at = _ensure_utc(snapshot.data_fresh_at)
-            if ref_now - fresh_at <= timedelta(hours=COST_CACHE_TTL_HOURS):
+            age = ref_now - fresh_at
+            if refresh:
+                # Explicit refresh still respects a cooldown so page spam cannot burn CE quota.
+                if age < COST_REFRESH_COOLDOWN:
+                    return self._snapshot_to_summary(snapshot)
+            elif age < COST_CACHE_TTL:
                 return self._snapshot_to_summary(snapshot)
 
         aws_ctx = self._session_factory_provider(self._settings).assume_readonly_session()

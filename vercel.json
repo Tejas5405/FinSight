@@ -6,7 +6,19 @@
   "installCommand": "npm ci --legacy-peer-deps",
   "rewrites": [
     {
-      "source": "/((?!assets/|src/assets/).*)",
+      "source": "/api/:path*",
+      "destination": "https://YOUR_RENDER_BACKEND.onrender.com/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://YOUR_RENDER_BACKEND.onrender.com/health"
+    },
+    {
+      "source": "/health/:path*",
+      "destination": "https://YOUR_RENDER_BACKEND.onrender.com/health/:path*"
+    },
+    {
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ],

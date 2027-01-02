@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
-  FinSight read-only cross-account IAM role for AWS discovery, Cost Explorer,
-  and CloudWatch reads. Create via change set / plan only — do not apply from CI.
+  FinSight least-privilege read-only cross-account IAM role for AWS discovery,
+  Price List, CloudWatch metrics, and cached Cost Explorer reads.
+  Create via change set / plan only — do not apply from CI.
 
 Parameters:
   FinSightAwsAccountId:
@@ -22,7 +23,7 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       RoleName: !Ref RoleName
-      Description: Read-only role assumed by FinSight for FinOps scanning.
+      Description: Least-privilege read-only role assumed by FinSight for FinOps scanning.
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -34,11 +35,55 @@ Resources:
             Condition:
               StringEquals:
                 sts:ExternalId: !Ref ExternalId
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/ReadOnlyAccess
+      Policies:
+        - PolicyName: FinSightReadOnlyInline
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: StsIdentity
+                Effect: Allow
+                Action:
+                  - sts:GetCallerIdentity
+                Resource: "*"
+              - Sid: Ec2Discovery
+                Effect: Allow
+                Action:
+                  - ec2:DescribeRegions
+                  - ec2:DescribeInstances
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeAddresses
+                  - ec2:DescribeImages
+                  - ec2:DescribeSnapshots
+                  - ec2:DescribeTags
+                Resource: "*"
+              - Sid: RdsDiscovery
+                Effect: Allow
+                Action:
+                  - rds:DescribeDBInstances
+                  - rds:ListTagsForResource
+                Resource: "*"
+              - Sid: CloudWatchMetrics
+                Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:ListMetrics
+                Resource: "*"
+              - Sid: PriceList
+                Effect: Allow
+                Action:
+                  - pricing:GetProducts
+                  - pricing:DescribeServices
+                  - pricing:GetAttributeValues
+                Resource: "*"
+              - Sid: CostExplorerCachedReads
+                Effect: Allow
+                Action:
+                  - ce:GetCostAndUsage
+                Resource: "*"
 
 Outputs:
   AwsRoleArn:
     Value: !GetAtt FinSightReadOnlyRole.Arn
   AwsExternalIdNote:
-    Value: Set the same ExternalId parameter value as AWS_EXTERNAL_ID in Render.
+    Value: Set the same ExternalId parameter value as AWS_EXTERNAL_ID on the Render backend.

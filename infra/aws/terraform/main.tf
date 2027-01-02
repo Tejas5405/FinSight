@@ -1,4 +1,4 @@
-# Read-only cross-account IAM role for FinSight scans.
+# Read-only cross-account IAM role for FinSight scans (least privilege).
 # Plan only — never apply from this agent or CI.
 #
 # Usage (Tejas):
@@ -60,19 +60,86 @@ data "aws_iam_policy_document" "assume_role" {
   }
 }
 
+# Only the free/read APIs FinSight actually calls. Cost Explorer is included but
+# the app caches CE responses for 24h and rate-limits manual refresh.
+data "aws_iam_policy_document" "finsight_readonly" {
+  statement {
+    sid    = "StsIdentity"
+    effect = "Allow"
+    actions = [
+      "sts:GetCallerIdentity",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "Ec2Discovery"
+    effect = "Allow"
+    actions = [
+      "ec2:DescribeRegions",
+      "ec2:DescribeInstances",
+      "ec2:DescribeVolumes",
+      "ec2:DescribeAddresses",
+      "ec2:DescribeImages",
+      "ec2:DescribeSnapshots",
+      "ec2:DescribeTags",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "RdsDiscovery"
+    effect = "Allow"
+    actions = [
+      "rds:DescribeDBInstances",
+      "rds:ListTagsForResource",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "CloudWatchMetrics"
+    effect = "Allow"
+    actions = [
+      "cloudwatch:GetMetricStatistics",
+      "cloudwatch:GetMetricData",
+      "cloudwatch:ListMetrics",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "PriceList"
+    effect = "Allow"
+    actions = [
+      "pricing:GetProducts",
+      "pricing:DescribeServices",
+      "pricing:GetAttributeValues",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "CostExplorerCachedReads"
+    effect = "Allow"
+    actions = [
+      "ce:GetCostAndUsage",
+    ]
+    resources = ["*"]
+  }
+}
+
 resource "aws_iam_role" "finsight_readonly" {
   name               = var.role_name
   assume_role_policy = data.aws_iam_policy_document.assume_role.json
-  description        = "Read-only role assumed by FinSight for discovery, Cost Explorer, and CloudWatch metrics."
+  description        = "Least-privilege read-only role assumed by FinSight for discovery and cached Cost Explorer."
 }
 
-resource "aws_iam_role_policy_attachment" "readonly_access" {
-  role       = aws_iam_role.finsight_readonly.name
-  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+resource "aws_iam_role_policy" "finsight_readonly" {
+  name   = "${var.role_name}Inline"
+  role   = aws_iam_role.finsight_readonly.id
+  policy = data.aws_iam_policy_document.finsight_readonly.json
 }
-
-# Optional tighter deny for write APIs if you later replace ReadOnlyAccess with a custom policy.
-# Keep ReadOnlyAccess for MVP; FinSight never calls mutating APIs.
 
 output "aws_role_arn" {
   value = aws_iam_role.finsight_readonly.arn

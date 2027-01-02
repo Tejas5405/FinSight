@@ -439,9 +439,13 @@ export class HttpFinSightApi implements FinSightApi {
     return data;
   }
 
-  async getCostSummary(range: '7d' | '30d' | '90d', accountId?: string): Promise<CostSummary> {
+  async getCostSummary(
+    range: '7d' | '30d' | '90d',
+    accountId?: string,
+    options?: { refresh?: boolean }
+  ): Promise<CostSummary> {
     const data = await this.request<CostSummary>('GET', '/api/costs', {
-      query: { range, accountId },
+      query: { range, accountId, refresh: options?.refresh ? true : undefined },
       timeoutMs: Math.max(this.timeoutMs, 30_000),
     });
     assertRecord(data, 'CostSummary', '/api/costs');
@@ -450,9 +454,13 @@ export class HttpFinSightApi implements FinSightApi {
     return data;
   }
 
-  async getCostChanges(range: '7d' | '30d' | '90d', accountId?: string): Promise<CostChange[]> {
+  async getCostChanges(
+    range: '7d' | '30d' | '90d',
+    accountId?: string,
+    options?: { refresh?: boolean }
+  ): Promise<CostChange[]> {
     const data = await this.request<CostChange[]>('GET', '/api/costs/changes', {
-      query: { range, accountId },
+      query: { range, accountId, refresh: options?.refresh ? true : undefined },
       timeoutMs: Math.max(this.timeoutMs, 30_000),
     });
     return assertArray<CostChange>(data, 'CostChange[]', '/api/costs/changes');
