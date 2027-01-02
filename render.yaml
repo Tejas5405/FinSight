@@ -57,3 +57,4 @@ services:
         sync: false
       - key: AI_MODEL
         value: gemini-2.5-flash
+# env sync trigger
