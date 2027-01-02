@@ -1696,15 +1696,16 @@ export function LandingPage() {
 
       {/* Sharp 0px Full-Screen Screenshot Lightbox */}
       {lightboxOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          open
           aria-label="FinSight workstation screenshot preview"
-          onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061529]/90 p-4 sm:p-8 fs-page-appear"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setLightboxOpen(false);
+          }}
+          onCancel={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-[#061529]/90 p-4 sm:p-8 fs-page-appear"
         >
           <div
-            onClick={(e) => e.stopPropagation()}
             className="flex max-h-[92vh] w-full max-w-[1360px] flex-col border border-[#F4F2E8]/45 bg-[#F4F2E8] text-[#0755B5] dark:bg-[#0B213E] dark:text-[#F4F2E8] dark:border-[#8FBAED]/40"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-[#0755B5]/35 dark:border-[#8FBAED]/30 px-4 sm:px-6 py-3 bg-[#EAE6D7] dark:bg-[#061529]">
@@ -1773,7 +1774,7 @@ export function LandingPage() {
               </span>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );
