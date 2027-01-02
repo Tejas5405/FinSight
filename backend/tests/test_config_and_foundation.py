@@ -123,3 +123,45 @@ def test_normalize_database_url_and_trusted_hosts() -> None:
     )
     cfg.validate_startup_config()
     assert cfg.trusted_host_list == ["finsight-backend.onrender.com", "api.finsight.example"]
+
+
+def test_empty_cors_origins_fail_fast_with_actionable_message() -> None:
+    """Empty CORS_ORIGINS must hard-fail: CSRF cookie mutations use the same allowlist."""
+    empty = Settings(CORS_ORIGINS="")
+    with pytest.raises(ValueError, match=r"CORS_ORIGINS") as empty_exc:
+        empty.validate_startup_config()
+    message = str(empty_exc.value)
+    assert "https://" in message
+    assert "frontend origin" in message.lower()
+    assert "CSRF" in message
+    assert "sync:false" in message
+    assert "dashboard" in message.lower()
+
+    blank = Settings(CORS_ORIGINS="  ,  , ")
+    with pytest.raises(ValueError, match=r"CORS_ORIGINS"):
+        blank.validate_startup_config()
+
+
+def test_trusted_hosts_default_to_render_external_hostname(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "finsight-backend-f2rq.onrender.com")
+
+    unset = Settings(
+        CORS_ORIGINS="https://finsight.vercel.app",
+        TRUSTED_HOSTS="",
+    )
+    assert unset.trusted_host_list == ["finsight-backend-f2rq.onrender.com"]
+
+    explicit = Settings(
+        CORS_ORIGINS="https://finsight.vercel.app",
+        TRUSTED_HOSTS="api.finsight.example",
+    )
+    assert explicit.trusted_host_list == ["api.finsight.example"]
+
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
+    no_render = Settings(
+        CORS_ORIGINS="https://finsight.vercel.app",
+        TRUSTED_HOSTS="",
+    )
+    assert no_render.trusted_host_list == []

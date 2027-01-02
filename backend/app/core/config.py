@@ -1,4 +1,5 @@
 from functools import lru_cache
+import os
 import re
 from typing import Literal
 
@@ -201,15 +202,31 @@ class Settings(BaseSettings):
     @property
     def trusted_host_list(self) -> list[str]:
         hosts = [host.strip() for host in self.trusted_hosts.split(",") if host.strip()]
-        fallback = self.render_external_hostname.strip()
-        if not hosts and fallback:
-            return [fallback]
-        return hosts
+        if hosts:
+            return hosts
+        # Render injects RENDER_EXTERNAL_HOSTNAME (e.g. finsight-backend-f2rq.onrender.com).
+        # Prefer an explicit TRUSTED_HOSTS value; otherwise default so Host checks work
+        # without requiring a duplicate dashboard entry on first deploy.
+        render_host = self.render_external_hostname.strip() or os.environ.get(
+            "RENDER_EXTERNAL_HOSTNAME", ""
+        ).strip()
+        if render_host:
+            return [render_host]
+        return []
 
     def validate_startup_config(self) -> None:
         origins = self.cors_origin_list
         if not origins:
-            raise ValueError("CORS_ORIGINS must specify at least one origin.")
+            raise ValueError(
+                "Set CORS_ORIGINS to at least one exact frontend origin "
+                "(comma-separated, no trailing slash), e.g. "
+                "https://your-app.vercel.app. "
+                "On Render, sync:false env vars are not filled by blueprint sync — "
+                "set CORS_ORIGINS in the service dashboard (or use an explicit value: in "
+                "render.yaml). This allowlist is also used by cookie-auth CSRF "
+                "Origin/Referer checks; leaving it empty would reject every mutating "
+                "browser request with 403."
+            )
 
         if self.aws_role_arn.strip() and not IAM_ROLE_ARN_RE.match(self.aws_role_arn.strip()):
             raise ValueError(
