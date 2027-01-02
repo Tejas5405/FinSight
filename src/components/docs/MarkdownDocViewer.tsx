@@ -1,66 +1,11 @@
 import * as React from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { Check, Copy, Download, FileCode2, X } from 'lucide-react';
-import architectureMd from '../../../ARCHITECTURE.md?raw';
-import databaseDesignMd from '../../../DATABASE_DESIGN.md?raw';
-import apiDocsMd from '../../../API_DOCUMENTATION.md?raw';
-import engineeringDecisionsMd from '../../../ENGINEERING_DECISIONS.md?raw';
 import { cn } from '../../lib/utils';
+import type { DocEntry } from './docsCatalog';
+import { SafeMarkdown } from './SafeMarkdown';
 
-export type DocSlug = 'architecture' | 'database' | 'api' | 'decisions';
-
-export interface DocEntry {
-  slug: DocSlug;
-  filename: string;
-  title: string;
-  summary: string;
-  content: string;
-}
-
-export const TECHNICAL_DOCS: DocEntry[] = [
-  {
-    slug: 'architecture',
-    filename: 'ARCHITECTURE.md',
-    title: 'System Architecture',
-    summary:
-      'System topology, STS AssumeRole auth flow, scan lifecycle, and AI guardrails with Mermaid diagrams.',
-    content: architectureMd,
-  },
-  {
-    slug: 'database',
-    filename: 'DATABASE_DESIGN.md',
-    title: 'Database Design',
-    summary:
-      'PostgreSQL schema, SQLAlchemy models, foreign keys, indexes, and Alembic migration notes.',
-    content: databaseDesignMd,
-  },
-  {
-    slug: 'api',
-    filename: 'API_DOCUMENTATION.md',
-    title: 'API Documentation',
-    summary:
-      'Full FastAPI endpoint catalog, cookie auth, rate limits, request/response schemas, and error codes.',
-    content: apiDocsMd,
-  },
-  {
-    slug: 'decisions',
-    filename: 'ENGINEERING_DECISIONS.md',
-    title: 'Engineering Decisions',
-    summary:
-      'Architectural decision records covering deterministic math, read-only IAM, null telemetry, and deferred MFA.',
-    content: engineeringDecisionsMd,
-  },
-];
-
-export function isValidDocSlug(value: string | null): value is DocSlug {
-  return (
-    value === 'architecture' ||
-    value === 'database' ||
-    value === 'api' ||
-    value === 'decisions'
-  );
-}
+export type { DocEntry, DocSlug } from './docsCatalog';
+export { isValidDocSlug, TECHNICAL_DOCS } from './docsCatalog';
 
 function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [copied, setCopied] = React.useState(false);
@@ -153,8 +98,8 @@ export function MarkdownDocViewer({
 
       {/* Rendered Safe Markdown Content */}
       <div className="max-h-[680px] overflow-y-auto px-5 py-6 sm:px-8 sm:py-7 text-fs-ink">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
+        <SafeMarkdown
+          content={doc.content}
           components={{
             h1: ({ children }) => (
               <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-fs-cobalt dark:text-fs-ink pb-3 border-b border-dashed border-fs-border mb-4">
@@ -264,9 +209,7 @@ export function MarkdownDocViewer({
               );
             },
           }}
-        >
-          {doc.content}
-        </ReactMarkdown>
+        />
       </div>
     </div>
   );

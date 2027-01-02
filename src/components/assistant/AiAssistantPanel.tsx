@@ -97,7 +97,23 @@ export function AiAssistantPanel({
     if (!lastFailedQuestion) return;
     const retryQuestion = lastFailedQuestion;
     setLastFailedQuestion(null);
-    sendQuestion(retryQuestion);
+    void (async () => {
+      try {
+        const answer = await askMutation.mutateAsync({ question: retryQuestion, context });
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `assistant-${Date.now()}`,
+            role: 'assistant',
+            text: answer.text,
+            evidence: answer.evidence,
+            generatedAt: answer.generatedAt,
+          },
+        ]);
+      } catch {
+        setLastFailedQuestion(retryQuestion);
+      }
+    })();
   };
 
   if (!open) {

@@ -202,4 +202,12 @@ def get_current_user(
             detail="Authenticated user account is inactive or missing",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    token_version = payload.get("tv", 0)
+    if int(token_version) != int(user.token_version or 0):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session is no longer valid",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    request.state.user_id = str(user.id)
     return user

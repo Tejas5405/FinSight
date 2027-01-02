@@ -44,6 +44,7 @@ import {
   CANONICAL_AWS_SERVICES,
   normalizeFindingsServiceAndRule,
 } from '../lib/findingsFilter';
+import { isAccountScopePending } from '../lib/accountReady';
 import { formatCurrency, formatDateShort } from '../lib/utils';
 
 const PAGE_SIZE = 6;
@@ -437,6 +438,7 @@ export function FindingsPage() {
               onChange={(e) => {
                 setSearch(e.target.value);
                 setActivePresetId('');
+                syncUrlParams({ q: e.target.value });
               }}
               className="h-9 pl-8 text-xs"
             />
@@ -544,7 +546,7 @@ export function FindingsPage() {
       </Card>
 
       {/* Table Area */}
-      {isLoading ? (
+      {isLoading || isAccountScopePending(accountId) ? (
         <Card className="p-4 space-y-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-10 w-full" />

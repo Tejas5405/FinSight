@@ -43,6 +43,10 @@ def test_alembic_upgrade_creates_all_nine_tables_and_indexes(tmp_path: Path, mon
     assert "ix_findings_user_account_status" in finding_indexes
     assert "ix_findings_user_severity" in finding_indexes
     assert "ix_findings_scan_id" in finding_indexes
+    assert "ix_findings_user_savings" in finding_indexes
+    user_columns = {col["name"] for col in inspector.get_columns("users")}
+    assert "google_sub" in user_columns
+    assert "token_version" in user_columns
 
     # Verify clean downgrade + re-upgrade round-trip
     command.downgrade(alembic_cfg, "base")

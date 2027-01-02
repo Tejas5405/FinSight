@@ -18,6 +18,10 @@ Restore path:
 2. If the needed point is older than 6 hours, restore from the latest `pg_dump` into a new database and point `DATABASE_URL` at it.
 3. After restore, confirm `/health` and a login against the Vercel origin.
 
+Restore drill checkbox (Tejas performs this; see `docs/OPERATIONS.md`):
+
+- [ ] Neon restore drill completed against a non-production branch, then `/health/ready` confirmed
+
 ## Rollback
 
 **Render (API)**
@@ -96,6 +100,14 @@ Create a Google Cloud OAuth client of type **Web application**. Add these author
 - `http://localhost:3000`
 
 Set the client ID as `GOOGLE_CLIENT_ID` on Render and `VITE_GOOGLE_CLIENT_ID` on Vercel. The API verifies the Google ID token against `GOOGLE_CLIENT_ID`. If either value is missing, the Sign in with Google button stays hidden.
+
+## Provider spending limits
+
+Set spending limits in the provider consoles themselves. App caps are a second line of defense.
+
+- AWS: keep the existing **$1 Budgets alert**. Cost Explorer is about $0.01/request; the API enforces `COST_REFRESH_PER_MINUTE_CAP` and `COST_REFRESH_DAILY_CAP`.
+- Gemini / Google AI: set a project budget and quota in Google Cloud Billing before enabling `AI_PROVIDER=gemini`. The API enforces `AI_PER_MINUTE_CAP` and `AI_DAILY_CAP`.
+- Neon / Render / Vercel / Upstash: stay on the free tiers already listed above. Do not add a credit card.
 
 ## Terraform (manual)
 

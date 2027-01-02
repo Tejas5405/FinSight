@@ -16,6 +16,8 @@ venv/
 .mypy_cache/
 .ruff_cache/
 .coverage
+metadata.json
+.aistudio/
 .coverage.*
 coverage.xml
 htmlcov/

@@ -24,6 +24,9 @@ SENSITIVE_KEYS = {
     "secretaccesskey",
     "aws_session_token",
     "sessiontoken",
+    "email",
+    "full_name",
+    "fullname",
 }
 
 ACCOUNT_ID_PATTERN = re.compile(r"\b\d{12}\b")
@@ -80,3 +83,14 @@ def get_structured_logger(name: str = "finsight") -> logging.Logger:
 
 def get_audit_logger(name: str = "finsight.audit") -> logging.Logger:
     return get_structured_logger(name)
+
+
+def log_security_event(
+    event: str,
+    *,
+    user_id: str | None = None,
+    level: int = logging.INFO,
+    **fields: Any,
+) -> None:
+    payload = {"event": event, "user_id": user_id, **fields}
+    get_audit_logger().log(level, event, extra={"audit_data": payload})

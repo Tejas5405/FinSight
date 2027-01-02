@@ -307,6 +307,28 @@ export class HttpFinSightApi implements FinSightApi {
     return data;
   }
 
+  async changePassword(currentPassword: string, newPassword: string): Promise<LoginResult> {
+    const data = await this.request<LoginResult>('POST', '/api/auth/password/change', {
+      body: { currentPassword, newPassword },
+    });
+    assertRecord(data, 'LoginResponse', '/api/auth/password/change');
+    return data;
+  }
+
+  async exportAccount(): Promise<Record<string, unknown>> {
+    const data = await this.request<Record<string, unknown>>('GET', '/api/account/export');
+    assertRecord(data, 'AccountExport', '/api/account/export');
+    return data;
+  }
+
+  async deleteAccount(password: string, confirmEmail?: string): Promise<{ detail: string }> {
+    const data = await this.request<{ detail: string }>('POST', '/api/account/delete', {
+      body: confirmEmail ? { password, confirmEmail } : { password },
+    });
+    assertRecord(data, 'AccountDelete', '/api/account/delete');
+    return data;
+  }
+
   async confirmPasswordReset(token: string, password: string): Promise<{ detail: string }> {
     const data = await this.request<{ detail: string }>('POST', '/api/auth/password-reset/confirm', {
       body: { token, password },

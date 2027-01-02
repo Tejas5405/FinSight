@@ -176,10 +176,8 @@ export function useRefreshCostsMutation(accountId: string, range: WorkspaceDateR
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const [summary] = await Promise.all([
-        finSightApi.getCostSummary(range, accountId, { refresh: true }),
-        finSightApi.getCostChanges(range, accountId, { refresh: true }),
-      ]);
+      const summary = await finSightApi.getCostSummary(range, accountId, { refresh: true });
+      await finSightApi.getCostChanges(range, accountId);
       return summary;
     },
     onSuccess: () => {

@@ -138,11 +138,22 @@ class ScanRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def list_scans(self, user_id: uuid.UUID, account_id: str | None = None) -> list[Scan]:
+    def list_scans(
+        self,
+        user_id: uuid.UUID,
+        account_id: str | None = None,
+        page: int = 1,
+        page_size: int = 100,
+    ) -> list[Scan]:
         stmt = select(Scan).where(Scan.user_id == user_id)
         if account_id:
             stmt = stmt.where(Scan.account_id == account_id)
-        stmt = stmt.order_by(desc(Scan.started_at))
+        capped = max(1, min(page_size, 100))
+        stmt = (
+            stmt.order_by(desc(Scan.started_at))
+            .offset((max(page, 1) - 1) * capped)
+            .limit(capped)
+        )
         return list(self.db.execute(stmt).scalars())
 
     def get_scan(self, user_id: uuid.UUID, scan_id: uuid.UUID) -> Scan | None:
@@ -300,19 +311,40 @@ class ScanRepository:
             region=region,
             rule_id=rule_id,
         )
-        rows = list(self.db.execute(select(Finding).where(*filters)).scalars())
-        open_count = sum(1 for row in rows if row.status == "open")
-        accepted_count = sum(1 for row in rows if row.status == "accepted")
-        actionable = [row for row in rows if row.status in {"open", "accepted"}]
-        savings = round(sum(float(row.savings_monthly_usd) for row in actionable), 2)
-        regions = sorted({row.region for row in rows if row.region})
+        totals = self.db.execute(
+            select(
+                func.count(Finding.id),
+                func.coalesce(
+                    func.sum(case((Finding.status == "open", 1), else_=0)),
+                    0,
+                ),
+                func.coalesce(
+                    func.sum(case((Finding.status == "accepted", 1), else_=0)),
+                    0,
+                ),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (Finding.status.in_(("open", "accepted")), Finding.savings_monthly_usd),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ),
+            ).where(*filters)
+        ).one()
+        region_rows = self.db.execute(
+            select(Finding.region).where(*filters).distinct().order_by(Finding.region)
+        ).scalars()
+        open_count = int(totals[1] or 0)
+        accepted_count = int(totals[2] or 0)
         return FindingsSummary(
-            total=len(rows),
+            total=int(totals[0] or 0),
             openCount=open_count,
             acceptedCount=accepted_count,
-            openAcceptedCount=len(actionable),
-            potentialMonthlySavings=savings,
-            regions=regions,
+            openAcceptedCount=open_count + accepted_count,
+            potentialMonthlySavings=round(float(totals[3] or 0), 2),
+            regions=[region for region in region_rows if region],
         )
 
     def get_finding(self, user_id: uuid.UUID, finding_id: uuid.UUID) -> Finding | None:

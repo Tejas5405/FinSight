@@ -343,6 +343,11 @@ def test_ai_endpoints_require_auth_and_enforce_rate_limit(
         assert explain_codes[:15] == [200] * 15
         assert explain_codes[15] == 429
 
+        from app.core.usage_caps import reset_usage_caps
+
+        reset_usage_caps()
+        limiter.reset()
+
         assistant_codes = [
             client.post(
                 "/api/ai/assistant",

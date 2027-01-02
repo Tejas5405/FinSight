@@ -5,8 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.aws.client import AwsClientError
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.usage_caps import consume_user_quota
 from app.models.tables import User
 from app.schemas.finsight import CostChange, CostSummary, PeriodTotals
 from app.services.cost_service import CostIntelligenceService
@@ -58,6 +60,16 @@ def get_costs(
     db: Session = Depends(get_db),
     service: CostIntelligenceService = Depends(get_cost_service),
 ) -> CostSummary:
+    if refresh:
+        settings = get_settings()
+        consume_user_quota(
+            user_id=str(current_user.id),
+            bucket="cost_refresh",
+            per_minute=settings.cost_refresh_per_minute_cap,
+            daily=settings.cost_refresh_daily_cap,
+            minute_message="AWS refresh rate limit exceeded. Retry in a minute.",
+            daily_message="Daily AWS refresh cap reached. Try again tomorrow.",
+        )
     try:
         return service.get_cost_summary(
             db=db,
@@ -67,7 +79,7 @@ def get_costs(
             refresh=refresh,
         )
     except AwsClientError as exc:
-        if exc.code == "AWS_NO_SOURCE_CREDENTIALS":
+        if exc.code in {"AWS_NO_SOURCE_CREDENTIALS", "AWS_ROLE_NOT_CONFIGURED"}:
             return _empty_cost_summary(cost_range)
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
@@ -81,6 +93,16 @@ def get_cost_changes(
     db: Session = Depends(get_db),
     service: CostIntelligenceService = Depends(get_cost_service),
 ) -> list[CostChange]:
+    if refresh:
+        settings = get_settings()
+        consume_user_quota(
+            user_id=str(current_user.id),
+            bucket="cost_refresh",
+            per_minute=settings.cost_refresh_per_minute_cap,
+            daily=settings.cost_refresh_daily_cap,
+            minute_message="AWS refresh rate limit exceeded. Retry in a minute.",
+            daily_message="Daily AWS refresh cap reached. Try again tomorrow.",
+        )
     try:
         return service.get_cost_changes(
             db=db,
@@ -90,6 +112,6 @@ def get_cost_changes(
             refresh=refresh,
         )
     except AwsClientError as exc:
-        if exc.code == "AWS_NO_SOURCE_CREDENTIALS":
+        if exc.code in {"AWS_NO_SOURCE_CREDENTIALS", "AWS_ROLE_NOT_CONFIGURED"}:
             return []
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc

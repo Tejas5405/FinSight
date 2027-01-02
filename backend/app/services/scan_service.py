@@ -5,6 +5,7 @@ import uuid
 
 from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.aws.client import AwsClientError, ReadOnlyAwsSessionFactory
@@ -32,6 +33,7 @@ from app.schemas.finsight import (
 )
 
 audit_logger = get_audit_logger("finsight.scan")
+SCAN_ALREADY_RUNNING = "A scan is already running for this AWS account."
 
 PricingHook = Callable[[Session, list[CandidateFinding], datetime], list[CandidateFinding]]
 
@@ -110,7 +112,7 @@ class ScanOrchestrator:
         if existing_running is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="A scan is already running for this AWS account.",
+                detail=SCAN_ALREADY_RUNNING,
             )
 
         requested_regions = [
@@ -130,7 +132,14 @@ class ScanOrchestrator:
             total_monthly_savings_usd=Decimal("0.00"),
         )
         db.add(scan)
-        db.flush()
+        try:
+            db.flush()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=SCAN_ALREADY_RUNNING,
+            ) from exc
         db.add(
             AnalysisHistory(
                 user_id=user.id,
@@ -142,7 +151,14 @@ class ScanOrchestrator:
                 metadata_json={"regions": scan.regions},
             )
         )
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=SCAN_ALREADY_RUNNING,
+            ) from exc
         db.refresh(scan)
 
         from app.core.scan_queue import ScanJob, ScanQueue, redis_enabled

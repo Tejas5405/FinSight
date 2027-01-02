@@ -347,6 +347,7 @@ export interface AuthUser {
   fullName: string;
   role: string;
   mode: 'demo' | 'authenticated';
+  hasPassword?: boolean;
 }
 
 export interface AwsVerifyRequest {

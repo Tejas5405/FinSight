@@ -59,6 +59,26 @@ class PasswordResetConfirmRequest(ContractModel):
         return _validate_bcrypt_byte_length(value)
 
 
+class PasswordChangeRequest(ContractModel):
+    currentPassword: str = Field(default="", max_length=128)
+    newPassword: str = Field(min_length=8, max_length=128)
+
+    @field_validator("currentPassword", "newPassword")
+    @classmethod
+    def validate_bcrypt_byte_length(cls, value: str) -> str:
+        return _validate_bcrypt_byte_length(value)
+
+
+class AccountDeleteRequest(ContractModel):
+    password: str = Field(default="", max_length=128)
+    confirmEmail: str | None = Field(default=None, max_length=320)
+
+    @field_validator("password")
+    @classmethod
+    def validate_bcrypt_byte_length(cls, value: str) -> str:
+        return _validate_bcrypt_byte_length(value)
+
+
 class TotpCodeRequest(ContractModel):
     totpCode: str = Field(min_length=6, max_length=8)
 
@@ -69,7 +89,7 @@ class MfaLoginRequest(ContractModel):
 
 
 class MfaDisableRequest(ContractModel):
-    password: str = Field(min_length=1, max_length=128)
+    password: str = Field(default="", max_length=128)
     totpCode: str = Field(min_length=6, max_length=8)
 
     @field_validator("password")
@@ -84,6 +104,7 @@ class AuthUser(ContractModel):
     fullName: str
     role: str
     mode: Literal["demo", "authenticated"] = "authenticated"
+    hasPassword: bool = True
 
 
 class LoginResponse(ContractModel):

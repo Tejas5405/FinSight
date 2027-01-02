@@ -53,6 +53,7 @@ import { SavingsAuditDisclosure } from '../components/shared/SavingsAuditDisclos
 import { AiAssistantPanel } from '../components/assistant/AiAssistantPanel';
 import { aggregateDailyCosts, summarizeOpenFindings } from '../lib/savings';
 import { formatCurrency, formatDateTime, formatRelativeTime } from '../lib/utils';
+import { isAccountScopePending } from '../lib/accountReady';
 
 const STAGE_LABEL: Record<string, string> = {
   discovering: '1/4 Discovering AWS resources',
@@ -132,11 +133,15 @@ export function OverviewPage() {
   );
 
   const handleStartScan = async () => {
-    const started = await startScan.mutateAsync();
-    setActiveScanId(started.id);
+    try {
+      const started = await startScan.mutateAsync();
+      setActiveScanId(started.id);
+    } catch {
+      // The error banner below reads startScan.error.
+    }
   };
 
-  if (isLoading) {
+  if (isLoading || isAccountScopePending(accountId)) {
     return (
       <div className="space-y-5" aria-busy="true">
         <div className="flex items-center justify-between border-b border-fs-border pb-4">
@@ -264,6 +269,11 @@ export function OverviewPage() {
             </Button>
           </div>
         </div>
+        {startScan.isError && (
+          <p role="alert" className="text-xs text-fs-critical">
+            {startScan.error instanceof Error ? startScan.error.message : 'Unable to start scan.'}
+          </p>
+        )}
 
         {/* Guided Portfolio Walkthrough (demo mode only) */}
         {isMockApiMode && !walkthroughDismissed && (

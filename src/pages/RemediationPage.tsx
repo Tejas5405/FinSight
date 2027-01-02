@@ -28,6 +28,7 @@ import {
 } from '../components/shared/StatusIndicators';
 import { SavingsAuditDisclosure } from '../components/shared/SavingsAuditDisclosure';
 import { formatCurrency, formatDateTime } from '../lib/utils';
+import { isAccountScopePending } from '../lib/accountReady';
 
 export function RemediationPage() {
   const { accountId, region, setRegion } = useAccount();
@@ -130,7 +131,7 @@ export function RemediationPage() {
         message="FinSight never executes changes. Review and run commands yourself."
       />
 
-      {isLoading ? (
+      {isLoading || isAccountScopePending(accountId) ? (
         <div className="space-y-4" aria-busy="true">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-44 w-full rounded-none" />

@@ -161,7 +161,10 @@ export function LoginPage() {
         return;
       }
       const result = await signIn(email, password, totpCode || undefined);
-      if (result?.mfaRequired && result.mfaToken) {
+      if (result?.mfaRequired) {
+        if (!result.mfaToken) {
+          throw new Error('MFA is required, but the server did not return a challenge token.');
+        }
         setMfaToken(result.mfaToken);
         return;
       }
@@ -258,7 +261,7 @@ export function LoginPage() {
           </div>
         ) : null}
 
-        <div className="space-y-1.5">
+        <div className={`space-y-1.5 ${mfaToken ? 'hidden' : ''}`}>
           <label htmlFor="login-password" className="text-xs font-medium text-fs-ink">
             Password
           </label>
@@ -271,7 +274,7 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 8 characters"
               className="h-10 pr-10"
-              required
+              required={!mfaToken}
             />
             <button
               type="button"

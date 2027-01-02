@@ -1980,6 +1980,19 @@ class MockFinSightApi implements FinSightApi {
     return this.login(input.email, input.password);
   }
 
+  async exportAccount(): Promise<Record<string, unknown>> {
+    return {
+      user: this.currentUser,
+      findings: this.findings,
+      note: 'Demo export contains in-browser sample data only.',
+    };
+  }
+
+  async deleteAccount(_password: string): Promise<{ detail: string }> {
+    this.currentUser = null;
+    return { detail: 'Demo session cleared.' };
+  }
+
   async getFindingsSummary(
     q: Omit<FindingQuery, 'page' | 'pageSize' | 'sort'>
   ): Promise<FindingsSummary> {

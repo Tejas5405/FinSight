@@ -24,7 +24,7 @@ cp deploy/huggingface/README.md /tmp/finsight-space/README.md
 # Then: create a Docker Space on huggingface.co and git push /tmp/finsight-space to it.
 ```
 
-Set Space secrets to match `DEPLOY.md` (Neon `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` = Vercel origin, AWS vars, optional Upstash `REDIS_URL`).
+Set Space secrets to match `docs/DEPLOY.md` (Neon `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` = Vercel origin, AWS vars, optional Upstash `REDIS_URL`).
 
 Point `vercel.json` rewrites at `https://<user>-<space>.hf.space`.
 

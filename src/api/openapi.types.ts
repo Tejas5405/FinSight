@@ -21,6 +21,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness Check */
+        get: operations["readiness_check_health_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register */
+        post: operations["register_api_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auth Config */
+        get: operations["auth_config_api_auth_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login With Google */
+        post: operations["login_with_google_api_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -32,6 +100,125 @@ export interface paths {
         put?: never;
         /** Login */
         post: operations["login_api_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/mfa/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Mfa Login */
+        post: operations["complete_mfa_login_api_auth_mfa_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Password Reset */
+        post: operations["request_password_reset_api_auth_password_reset_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Password Reset */
+        post: operations["confirm_password_reset_api_auth_password_reset_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/mfa/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enroll Mfa */
+        post: operations["enroll_mfa_api_auth_mfa_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Mfa */
+        post: operations["verify_mfa_api_auth_mfa_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable Mfa */
+        post: operations["disable_mfa_api_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Password */
+        post: operations["change_password_api_auth_password_change_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -62,8 +249,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Me */
-        get: operations["get_me_api_me_get"];
+        /** Me */
+        get: operations["me_api_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -81,6 +268,23 @@ export interface paths {
         };
         /** List Findings */
         get: operations["list_findings_api_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/findings/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summarize Findings */
+        get: operations["summarize_findings_api_findings_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -362,10 +566,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/aws/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Aws Connection */
+        post: operations["verify_aws_connection_api_aws_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User Settings */
+        get: operations["get_user_settings_api_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update User Settings */
+        patch: operations["update_user_settings_api_settings_patch"];
+        trace?: never;
+    };
+    "/api/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Account */
+        get: operations["export_account_api_account_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Account */
+        post: operations["delete_account_api_account_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountDeleteRequest */
+        AccountDeleteRequest: {
+            /**
+             * Password
+             * @default
+             */
+            password: string;
+            /** Confirmemail */
+            confirmEmail?: string | null;
+        };
         /** ActivityEventSchema */
         ActivityEventSchema: {
             /** Id */
@@ -416,6 +699,11 @@ export interface components {
             /** End */
             end: string;
         };
+        /** AuthConfigResponse */
+        AuthConfigResponse: {
+            /** Google Enabled */
+            google_enabled: boolean;
+        };
         /** AuthUser */
         AuthUser: {
             /** Id */
@@ -435,6 +723,11 @@ export interface components {
              * @enum {string}
              */
             mode: "demo" | "authenticated";
+            /**
+             * Haspassword
+             * @default true
+             */
+            hasPassword: boolean;
         };
         /** AwsAccountSchema */
         AwsAccountSchema: {
@@ -456,6 +749,69 @@ export interface components {
              * @enum {string}
              */
             status: "connected" | "sandbox-role" | "mock-dataset";
+        };
+        /** AwsConnectionCheckItem */
+        AwsConnectionCheckItem: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "warning" | "failed" | "skipped";
+            /** Detail */
+            detail: string;
+        };
+        /** AwsConnectionVerificationResponse */
+        AwsConnectionVerificationResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "degraded" | "failed" | "unconfigured";
+            /** Rolearnconfigured */
+            roleArnConfigured: boolean;
+            /** Rolearnvalid */
+            roleArnValid: boolean;
+            /** Externalidconfigured */
+            externalIdConfigured: boolean;
+            /** Accountidmasked */
+            accountIdMasked?: string | null;
+            /** Accountidentitymatched */
+            accountIdentityMatched: boolean;
+            /** Temporarycredentialsavailable */
+            temporaryCredentialsAvailable: boolean;
+            /** Credentialsexpireat */
+            credentialsExpireAt?: string | null;
+            /** Primaryregion */
+            primaryRegion: string;
+            /** Availableregions */
+            availableRegions?: string[];
+            /** Unavailableregions */
+            unavailableRegions?: string[];
+            /** Checks */
+            checks?: components["schemas"]["AwsConnectionCheckItem"][];
+            /** Checkedat */
+            checkedAt: string;
+            /** Errorcode */
+            errorCode?: string | null;
+            /** Summary */
+            summary: string;
+        };
+        /** AwsVerifyRequest */
+        AwsVerifyRequest: {
+            /** Regions */
+            regions?: string[] | null;
+            /**
+             * Probeservices
+             * @default false
+             */
+            probeServices: boolean;
+            /**
+             * Includecostexplorer
+             * @default false
+             */
+            includeCostExplorer: boolean;
         };
         /** CostChange */
         CostChange: {
@@ -623,6 +979,26 @@ export interface components {
             /** Caveats */
             caveats?: string | null;
         };
+        /** FindingsSummary */
+        FindingsSummary: {
+            /** Total */
+            total: number;
+            /** Opencount */
+            openCount: number;
+            /** Acceptedcount */
+            acceptedCount: number;
+            /** Openacceptedcount */
+            openAcceptedCount: number;
+            /** Potentialmonthlysavings */
+            potentialMonthlySavings: number;
+            /** Regions */
+            regions?: string[];
+        };
+        /** GoogleLoginRequest */
+        GoogleLoginRequest: {
+            /** Credential */
+            credential: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -641,19 +1017,64 @@ export interface components {
         };
         /** LoginRequest */
         LoginRequest: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
+            /** Email */
+            email?: string | null;
             /** Password */
-            password: string;
+            password?: string | null;
+            /** Totpcode */
+            totpCode?: string | null;
+            /** Mfatoken */
+            mfaToken?: string | null;
         };
         /** LoginResponse */
         LoginResponse: {
-            /** Accesstoken */
-            accessToken: string;
-            user: components["schemas"]["AuthUser"];
+            user?: components["schemas"]["AuthUser"] | null;
+            /**
+             * Mfarequired
+             * @default false
+             */
+            mfaRequired: boolean;
+            /** Mfatoken */
+            mfaToken?: string | null;
+        };
+        /** MessageResponse */
+        MessageResponse: {
+            /** Detail */
+            detail: string;
+        };
+        /** MfaDisableRequest */
+        MfaDisableRequest: {
+            /**
+             * Password
+             * @default
+             */
+            password: string;
+            /** Totpcode */
+            totpCode: string;
+        };
+        /** MfaEnrollResponse */
+        MfaEnrollResponse: {
+            /** Secret */
+            secret: string;
+            /** Otpauthurl */
+            otpauthUrl: string;
+            /**
+             * Mfaenabled
+             * @default false
+             */
+            mfaEnabled: boolean;
+        };
+        /** MfaLoginRequest */
+        MfaLoginRequest: {
+            /** Mfatoken */
+            mfaToken: string;
+            /** Totpcode */
+            totpCode: string;
+        };
+        /** MfaStatusResponse */
+        MfaStatusResponse: {
+            /** Mfaenabled */
+            mfaEnabled: boolean;
         };
         /** MonthlySpendPoint */
         MonthlySpendPoint: {
@@ -746,6 +1167,31 @@ export interface components {
             /** Pagesize */
             pageSize: number;
         };
+        /** PasswordChangeRequest */
+        PasswordChangeRequest: {
+            /**
+             * Currentpassword
+             * @default
+             */
+            currentPassword: string;
+            /** Newpassword */
+            newPassword: string;
+        };
+        /** PasswordResetConfirmRequest */
+        PasswordResetConfirmRequest: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
+        /** PasswordResetRequest */
+        PasswordResetRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
         /** PeriodTotals */
         PeriodTotals: {
             /** Periodstart */
@@ -756,6 +1202,23 @@ export interface components {
             totalUsd: number;
             /** Byservice */
             byService?: components["schemas"]["ServiceSpendSummary"][];
+        };
+        /** RegisterRequest */
+        RegisterRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /** Fullname */
+            fullName: string;
+            /**
+             * Role
+             * @default Cloud FinOps Engineer
+             */
+            role: string;
         };
         /** RemediationPlan */
         RemediationPlan: {
@@ -930,6 +1393,11 @@ export interface components {
             /** Usagetype */
             usageType: string;
         };
+        /** TotpCodeRequest */
+        TotpCodeRequest: {
+            /** Totpcode */
+            totpCode: string;
+        };
         /** UpdateFindingStatusRequest */
         UpdateFindingStatusRequest: {
             /**
@@ -944,6 +1412,45 @@ export interface components {
             enabled: boolean;
             /** Lookbackdays */
             lookbackDays?: number | null;
+        };
+        /** UserSettings */
+        UserSettings: {
+            /** Timezone */
+            timezone: string;
+            /** Defaultregionfilter */
+            defaultRegionFilter: string;
+            /** Requireapprovalbeforecomplete */
+            requireApprovalBeforeComplete: boolean;
+            /** Compacttables */
+            compactTables: boolean;
+            /** Criticalfindingsalert */
+            criticalFindingsAlert: boolean;
+            /** Weeklysavingsdigest */
+            weeklySavingsDigest: boolean;
+            /** Scancompletionalert */
+            scanCompletionAlert: boolean;
+            /**
+             * Mfaenabled
+             * @default false
+             */
+            mfaEnabled: boolean;
+        };
+        /** UserSettingsPatch */
+        UserSettingsPatch: {
+            /** Timezone */
+            timezone?: string | null;
+            /** Defaultregionfilter */
+            defaultRegionFilter?: string | null;
+            /** Requireapprovalbeforecomplete */
+            requireApprovalBeforeComplete?: boolean | null;
+            /** Compacttables */
+            compactTables?: boolean | null;
+            /** Criticalfindingsalert */
+            criticalFindingsAlert?: boolean | null;
+            /** Weeklysavingsdigest */
+            weeklySavingsDigest?: boolean | null;
+            /** Scancompletionalert */
+            scanCompletionAlert?: boolean | null;
         };
         /** UtilizationPoint */
         UtilizationPoint: {
@@ -966,6 +1473,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -996,6 +1507,112 @@ export interface operations {
             };
         };
     };
+    readiness_check_health_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    register_api_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_config_api_auth_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfigResponse"];
+                };
+            };
+        };
+    };
+    login_with_google_api_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_auth_login_post: {
         parameters: {
             query?: never;
@@ -1006,6 +1623,224 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_mfa_login_api_auth_mfa_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_password_reset_api_auth_password_reset_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_password_reset_api_auth_password_reset_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enroll_mfa_api_auth_mfa_enroll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrollResponse"];
+                };
+            };
+        };
+    };
+    verify_mfa_api_auth_mfa_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_mfa_api_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaDisableRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_password_api_auth_password_change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeRequest"];
             };
         };
         responses: {
@@ -1047,7 +1882,7 @@ export interface operations {
             };
         };
     };
-    get_me_api_me_get: {
+    me_api_me_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1095,6 +1930,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Paged_Finding_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summarize_findings_api_findings_summary_get: {
+        parameters: {
+            query?: {
+                accountId?: string | null;
+                search?: string | null;
+                severity?: ("critical" | "high" | "medium" | "low") | null;
+                status?: ("open" | "accepted" | "ignored" | "resolved") | null;
+                service?: ("EC2" | "EBS" | "VPC" | "RDS" | "S3") | null;
+                region?: string | null;
+                ruleId?: ("ebs_unattached" | "eip_unassociated" | "ec2_idle" | "ec2_stopped_with_volumes" | "snapshot_old" | "rds_idle") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingsSummary"];
                 };
             };
             /** @description Validation Error */
@@ -1178,6 +2050,8 @@ export interface operations {
         parameters: {
             query?: {
                 accountId?: string | null;
+                page?: number;
+                pageSize?: number;
             };
             header?: never;
             path?: never;
@@ -1591,6 +2465,7 @@ export interface operations {
         parameters: {
             query?: {
                 accountId?: string | null;
+                region?: string | null;
             };
             header?: never;
             path?: never;
@@ -1634,6 +2509,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AwsAccountSchema"][];
+                };
+            };
+        };
+    };
+    verify_aws_connection_api_aws_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AwsVerifyRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwsConnectionVerificationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_settings_api_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSettings"];
+                };
+            };
+        };
+    };
+    update_user_settings_api_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_account_api_account_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    delete_account_api_account_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

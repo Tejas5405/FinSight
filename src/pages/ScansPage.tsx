@@ -27,6 +27,7 @@ import {
   ScanStatusLabel,
 } from '../components/shared/StatusIndicators';
 import { formatCurrency, formatDateTime } from '../lib/utils';
+import { isAccountScopePending } from '../lib/accountReady';
 
 const SCAN_STAGE_ORDER: { key: ScanStage; label: string }[] = [
   { key: 'discovering', label: '1. Discovering resources' },
@@ -305,7 +306,7 @@ export function ScansPage() {
       )}
 
       {/* Scan History Table */}
-      {isLoading ? (
+      {isLoading || isAccountScopePending(accountId) ? (
         <Card className="p-4 space-y-3" aria-busy="true">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-10 w-full" />

@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,6 +39,7 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     totp_secret: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     ui_settings: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
@@ -118,6 +120,13 @@ class Scan(Base):
     __table_args__ = (
         Index("ix_scans_user_account_started", "user_id", "account_id", "started_at"),
         Index("ix_scans_user_status", "user_id", "status"),
+        Index(
+            "uq_scans_one_running_per_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'running'"),
+            sqlite_where=text("status = 'running'"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -159,6 +168,11 @@ class Finding(Base):
         Index("ix_findings_user_account_status", "user_id", "account_id", "status"),
         Index("ix_findings_user_severity", "user_id", "severity"),
         Index("ix_findings_scan_id", "scan_id"),
+        Index("ix_findings_user_savings", "user_id", "savings_monthly_usd"),
+        Index("ix_findings_user_detected", "user_id", "detected_at"),
+        Index("ix_findings_user_service", "user_id", "aws_service"),
+        Index("ix_findings_user_region", "user_id", "region"),
+        Index("ix_findings_user_rule", "user_id", "rule_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
