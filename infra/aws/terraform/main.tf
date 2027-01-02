@@ -69,6 +69,7 @@ data "aws_iam_policy_document" "finsight_readonly" {
     actions = [
       "sts:GetCallerIdentity",
     ]
+    # GetCallerIdentity has no resource ARN; AWS requires "*".
     resources = ["*"]
   }
 

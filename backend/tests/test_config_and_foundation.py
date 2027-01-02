@@ -103,6 +103,10 @@ def test_normalize_database_url_and_trusted_hosts() -> None:
         normalize_database_url("postgresql+psycopg://u:p@host:5432/db")
         == "postgresql+psycopg://u:p@host:5432/db"
     )
+    assert (
+        normalize_database_url("postgresql://u:p@ep-cool.neon.tech/neondb")
+        == "postgresql+psycopg://u:p@ep-cool.neon.tech/neondb?sslmode=require"
+    )
     assert normalize_database_url("sqlite:///./test.db") == "sqlite:///./test.db"
 
     cfg = Settings(

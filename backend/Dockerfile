@@ -33,7 +33,10 @@ RUN useradd -m -u 1000 user \
  && chown -R user:user /app
 
 COPY --from=builder /opt/venv /opt/venv
-COPY --chown=user:user . .
+COPY --chown=user:user alembic.ini main.py ./
+COPY --chown=user:user alembic ./alembic
+COPY --chown=user:user app ./app
+COPY --chown=user:user scripts ./scripts
 USER user
 
 # Default for local/Render; Spaces runtime sets HF_SPACE_ID and start.sh binds 7860.

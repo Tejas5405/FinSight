@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.logging import get_structured_logger
 
 logger = get_structured_logger("finsight.db")
+PSYCOPG_PREFIX = "postgresql+psycopg://"
 
 
 class Base(DeclarativeBase):
@@ -20,20 +21,20 @@ def normalize_database_url(raw_url: str) -> str:
     """Ensure managed PostgreSQL URLs use psycopg v3 and Neon-friendly SSL defaults."""
     url = raw_url.strip()
     if url.startswith("postgres://"):
-        url = "postgresql+psycopg://" + url[len("postgres://") :]
+        url = PSYCOPG_PREFIX + url[len("postgres://") :]
     elif url.startswith("postgresql://"):
-        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+        url = PSYCOPG_PREFIX + url[len("postgresql://") :]
 
-    if not url.startswith("postgresql+psycopg://"):
+    if not url.startswith(PSYCOPG_PREFIX):
         return url
 
     parts = urlsplit(url)
     query = dict(parse_qsl(parts.query, keep_blank_values=True))
     host = (parts.hostname or "").lower()
-    # Neon (and most managed Postgres) require TLS. Prefer explicit require over prefer.
-    if "neon.tech" in host or "sslmode" not in {k.lower() for k in query}:
-        query.setdefault("sslmode", "require")
-    # Neon docs recommend the pooled (-pooler) endpoint for serverless / free Render.
+    query_keys = {k.lower() for k in query}
+    # Neon Free requires TLS. Local compose Postgres does not; only default Neon hosts.
+    if "neon.tech" in host and "sslmode" not in query_keys:
+        query["sslmode"] = "require"
     normalized_query = urlencode(query)
     return urlunsplit((parts.scheme, parts.netloc, parts.path, normalized_query, parts.fragment))
 

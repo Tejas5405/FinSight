@@ -26,7 +26,9 @@ extract_cookie() {
 }
 
 json_get() {
-  python3 - "$1" "$2" <<'PY'
+  local json_path="$1"
+  local key_path="$2"
+  python3 - "$json_path" "$key_path" <<'PY'
 import json,sys
 doc=json.load(open(sys.argv[1]))
 path=sys.argv[2].split(".")
@@ -51,7 +53,7 @@ code="$(curl -sS -D "$hdr" -o "$body" -w '%{http_code}' \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"fullName\":\"Smoke Tester\"}")"
 echo "HTTP $code"
 cat "$body"; echo
-test "$code" = "200"
+[[ "$code" = "200" ]]
 COOKIE="$(extract_cookie)"
 echo "cookie captured: ${COOKIE_NAME}=***"
 
@@ -68,7 +70,7 @@ code="$(curl -sS -D "$hdr" -o "$body" -w '%{http_code}' \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")"
 echo "HTTP $code"
 cat "$body"; echo
-test "$code" = "200"
+[[ "$code" = "200" ]]
 COOKIE="$(extract_cookie)"
 
 echo "== API surface =="
@@ -87,7 +89,7 @@ do
   code="$(curl -sS -o "$tmpdir/out.json" -w '%{http_code}' \
     "$BASE$path" -H "Origin: $ORIGIN" -H "Cookie: $COOKIE")"
   echo "HTTP $code"
-  test "$code" = "200" || { cat "$tmpdir/out.json"; exit 1; }
+  [[ "$code" = "200" ]] || { cat "$tmpdir/out.json"; exit 1; }
 done
 
 echo "== settings round-trip =="
@@ -99,8 +101,8 @@ curl -fsS -X PATCH "$BASE/api/settings" \
 echo
 curl -fsS "$BASE/api/settings" -H "Origin: $ORIGIN" -H "Cookie: $COOKIE" | tee "$body"
 echo
-test "$(json_get "$body" compactTables)" = "True"
-test "$(json_get "$body" weeklySavingsDigest)" = "False"
+[[ "$(json_get "$body" compactTables)" = "True" ]]
+[[ "$(json_get "$body" weeklySavingsDigest)" = "False" ]]
 
 echo "== SPA routes =="
 for path in \
@@ -121,7 +123,7 @@ for path in \
 do
   code="$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$path")"
   echo "$path -> $code"
-  test "$code" = "200"
+  [[ "$code" = "200" ]]
 done
 
 echo "OK: production-shaped smoke passed against $BASE"

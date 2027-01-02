@@ -35,6 +35,8 @@ Resources:
             Condition:
               StringEquals:
                 sts:ExternalId: !Ref ExternalId
+      # AWS Describe/Get/CE actions used here do not support resource-level ARNs.
+      # Resource "*" is required; the action list is the least-privilege control.
       Policies:
         - PolicyName: FinSightReadOnlyInline
           PolicyDocument:
@@ -81,6 +83,8 @@ Resources:
                 Action:
                   - ce:GetCostAndUsage
                 Resource: "*"
+
+
 
 Outputs:
   AwsRoleArn:
