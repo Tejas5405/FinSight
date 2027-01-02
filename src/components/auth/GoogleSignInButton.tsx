@@ -2,10 +2,14 @@ import * as React from 'react';
 import { finSightApi } from '../../api';
 import { useTheme } from '../../hooks/useTheme';
 import {
+  GIS_LARGE_BUTTON_HEIGHT,
+  googleButtonWidth,
   loadGoogleIdentityScript,
   readGoogleClientId,
   shouldShowGoogleSignIn,
 } from '../../lib/googleSignIn';
+
+const RESIZE_DEBOUNCE_MS = 100;
 
 export function GoogleSignInButton({
   mode,
@@ -19,12 +23,13 @@ export function GoogleSignInButton({
   onCredential: (credential: string) => Promise<void> | void;
 }>) {
   const { theme } = useTheme();
-  const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const measureRef = React.useRef<HTMLDivElement | null>(null);
+  const buttonRef = React.useRef<HTMLDivElement | null>(null);
   const onCredentialRef = React.useRef(onCredential);
   const initializedClientIdRef = React.useRef<string | null>(null);
   const clientId = readGoogleClientId();
   const [googleEnabled, setGoogleEnabled] = React.useState<boolean | null>(null);
-  const [width, setWidth] = React.useState(320);
+  const [width, setWidth] = React.useState(0);
 
   React.useEffect(() => {
     onCredentialRef.current = onCredential;
@@ -60,29 +65,38 @@ export function GoogleSignInButton({
   });
 
   React.useEffect(() => {
-    const node = containerRef.current;
-    if (!node) return;
+    const node = measureRef.current;
+    if (!visible || !node) return;
+
+    let debounceTimer: number | undefined;
     const updateWidth = () => {
-      const next = Math.max(240, Math.min(400, Math.floor(node.clientWidth || 320)));
-      setWidth(next);
+      const next = googleButtonWidth(node.getBoundingClientRect().width);
+      setWidth((current) => (current === next ? current : next));
     };
+
     updateWidth();
-    const observer = new ResizeObserver(updateWidth);
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(updateWidth, RESIZE_DEBOUNCE_MS);
+    });
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(debounceTimer);
+    };
   }, [visible]);
 
   React.useEffect(() => {
-    if (!visible || disabled) return;
-    const node = containerRef.current;
+    if (!visible || disabled || width <= 0) return;
+    const node = buttonRef.current;
     if (!node) return;
     let cancelled = false;
 
     void (async () => {
       try {
         await loadGoogleIdentityScript();
-        if (cancelled || !containerRef.current || !window.google?.accounts?.id) return;
-        containerRef.current.innerHTML = '';
+        if (cancelled || !buttonRef.current || !window.google?.accounts?.id) return;
+        buttonRef.current.innerHTML = '';
         if (initializedClientIdRef.current !== clientId) {
           window.google.accounts.id.initialize({
             client_id: clientId,
@@ -97,7 +111,7 @@ export function GoogleSignInButton({
           });
           initializedClientIdRef.current = clientId;
         }
-        window.google.accounts.id.renderButton(containerRef.current, {
+        window.google.accounts.id.renderButton(buttonRef.current, {
           type: 'standard',
           theme: theme === 'dark' ? 'filled_black' : 'outline',
           size: 'large',
@@ -107,8 +121,8 @@ export function GoogleSignInButton({
           width,
         });
       } catch {
-        if (containerRef.current) {
-          containerRef.current.innerHTML = '';
+        if (buttonRef.current) {
+          buttonRef.current.innerHTML = '';
         }
       }
     })();
@@ -132,11 +146,20 @@ export function GoogleSignInButton({
           <span className="bg-fs-surface px-2.5 text-fs-ink-muted">or continue with Google</span>
         </div>
       </div>
-      <div
-        ref={containerRef}
-        className="flex min-h-10 w-full justify-center [&>div]:w-full"
-        aria-label={mode === 'signup' ? 'Sign up with Google' : 'Sign in with Google'}
-      />
+      {/* GIS caps renderButton at 400px. The wrapper stays full form width up to that cap so the button can match Sign In. */}
+      <div className="mx-auto w-full max-w-[400px]">
+        <div
+          ref={measureRef}
+          className="flex w-full items-center justify-center"
+          style={{ height: GIS_LARGE_BUTTON_HEIGHT }}
+        >
+          <div
+            ref={buttonRef}
+            className="flex h-10 w-full items-center justify-center [&>div]:h-10"
+            aria-label={mode === 'signup' ? 'Sign up with Google' : 'Sign in with Google'}
+          />
+        </div>
+      </div>
     </div>
   );
 }

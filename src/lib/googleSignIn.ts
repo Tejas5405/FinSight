@@ -15,6 +15,17 @@ export function readGoogleClientId(raw?: string | null): string {
   return value.trim();
 }
 
+/** GIS `renderButton` accepts a pixel width up to 400. */
+export const GIS_MAX_BUTTON_WIDTH = 400;
+export const GIS_LARGE_BUTTON_HEIGHT = 40;
+
+export function googleButtonWidth(containerWidth: number): number {
+  if (!Number.isFinite(containerWidth) || containerWidth <= 0) {
+    return 0;
+  }
+  return Math.min(Math.floor(containerWidth), GIS_MAX_BUTTON_WIDTH);
+}
+
 export function shouldShowGoogleSignIn({
   clientId,
   googleEnabled,

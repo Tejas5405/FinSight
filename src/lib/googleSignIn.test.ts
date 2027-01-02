@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HttpFinSightApi } from '../api/http';
 import {
+  GIS_MAX_BUTTON_WIDTH,
+  googleButtonWidth,
   readGoogleClientId,
   shouldShowGoogleSignIn,
   submitGoogleCredential,
@@ -65,6 +67,16 @@ test('shouldShowGoogleSignIn shows the button when client id and backend config 
     }),
     true
   );
+});
+
+test('googleButtonWidth matches the form column up to the GIS 400px maximum', () => {
+  assert.equal(googleButtonWidth(396), 396);
+  assert.equal(googleButtonWidth(320.9), 320);
+  assert.equal(googleButtonWidth(400), GIS_MAX_BUTTON_WIDTH);
+  assert.equal(googleButtonWidth(496), GIS_MAX_BUTTON_WIDTH);
+  assert.equal(googleButtonWidth(0), 0);
+  assert.equal(googleButtonWidth(-12), 0);
+  assert.equal(googleButtonWidth(Number.NaN), 0);
 });
 
 test('readGoogleClientId trims VITE_GOOGLE_CLIENT_ID', () => {

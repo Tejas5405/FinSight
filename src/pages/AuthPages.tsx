@@ -287,7 +287,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
+        <Button type="submit" disabled={submitting} className="mx-auto flex h-10 w-full max-w-[400px] justify-center">
           <Lock className="h-3.5 w-3.5" />
           <span>{submitLabel}</span>
         </Button>
@@ -503,7 +503,7 @@ export function SignupPage() {
           </div>
         )}
 
-        <Button type="submit" disabled={submitting} className="w-full justify-center h-10">
+        <Button type="submit" disabled={submitting} className="mx-auto flex h-10 w-full max-w-[400px] justify-center">
           <span>{signupSubmitLabel(submitting, Boolean(mfaToken))}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Button>
