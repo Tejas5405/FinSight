@@ -61,6 +61,8 @@ jobs:
       - name: ZAP baseline scan
         run: |
           mkdir -p zap-out
+          # ZAP's container user must be able to write the JSON report into the bind mount.
+          chmod 777 zap-out
           docker run --network host -v "$PWD/zap-out:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:4173 -J zap-report.json -I
