@@ -40,6 +40,7 @@ class ErrorResponse(ContractModel):
     code: str
     where: str
     retryable: bool = False
+    requestId: str | None = None
 
 
 class HealthResponse(ContractModel):

@@ -13,9 +13,5 @@ slowapi==0.1.9
 setuptools==84.2.1
 pyotp==2.9.0
 redis==5.2.1
-pytest==9.0.3
-pytest-cov==6.0.0
 httpx==0.28.1
-moto[ec2,rds,cloudwatch,sts]==5.0.25
-ruff==0.8.4
-mypy==1.14.0
+cryptography==51.0.1

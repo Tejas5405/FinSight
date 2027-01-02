@@ -7,7 +7,6 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.logging import get_audit_logger
 from app.core.security import (
     create_access_token,
@@ -18,6 +17,7 @@ from app.core.security import (
     verify_password,
     verify_totp_code,
 )
+from app.core.totp_crypto import encrypt_totp_secret
 from app.models.tables import PasswordResetToken, User
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import (
@@ -81,10 +81,10 @@ class AuthService:
     def register(self, payload: RegisterRequest) -> LoginResponse:
         existing = self.users.get_by_email(payload.email)
         if existing is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="An account with this email already exists",
-            )
+            # Keep response timing closer to a real signup without creating a duplicate
+            # or revealing that the email is already registered.
+            hash_password(payload.password)
+            return LoginResponse(user=None, mfaRequired=False)
         user = self.users.create_user(
             email=payload.email,
             hashed_password=hash_password(payload.password),
@@ -181,13 +181,6 @@ class AuthService:
         self.db.add(reset)
         self.db.commit()
         get_email_sender().send_password_reset(to_email=user.email, token=raw_token)
-
-        settings = get_settings()
-        if settings.app_env in {"development", "test"}:
-            return MessageResponse(
-                detail=generic.detail,
-                devResetToken=raw_token,
-            )
         return generic
 
     def confirm_password_reset(self, payload: PasswordResetConfirmRequest) -> MessageResponse:
@@ -225,7 +218,7 @@ class AuthService:
                 detail="MFA is already enabled",
             )
         secret = pyotp.random_base32()
-        user.totp_secret = secret
+        user.totp_secret = encrypt_totp_secret(secret)
         self.db.commit()
         otpauth_url = pyotp.TOTP(secret).provisioning_uri(
             name=user.email,

@@ -204,7 +204,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           role: input.role || 'Cloud FinOps Engineer',
         });
         if (!res.user) {
-          throw new Error('Registration succeeded without a user profile.');
+          throw new Error(
+            'If this email can be used, the workspace is ready. Sign in if you already have an account.'
+          );
         }
         setAuthError(null);
         setUser(res.user);

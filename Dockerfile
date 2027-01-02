@@ -1,5 +1,5 @@
 # Multi-stage production build for FinSight frontend (located at repository root)
-FROM node:22-alpine AS builder
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ ENV VITE_USE_MOCK_API=${VITE_USE_MOCK_API} \
 
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner
+FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6 AS runner
 
 # Apply Alpine security updates (busybox/zlib/pcre2/tiff/nginx) so Trivy HIGH/CRITICAL stays clean.
 USER root

@@ -143,7 +143,9 @@ def disable_mfa(
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response) -> None:
+@limiter.limit("30/minute")
+def logout(request: Request, response: Response) -> None:
+    _ = request
     settings = get_settings()
     response.delete_cookie(
         key=settings.cookie_name,

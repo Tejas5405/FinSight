@@ -156,7 +156,7 @@ def create_app() -> FastAPI:
         )
         return JSONResponse(
             status_code=exc.status_code,
-            content=body.model_dump(),
+            content=body.model_dump(exclude_none=True),
             headers=exc.headers,
         )
 
@@ -173,7 +173,10 @@ def create_app() -> FastAPI:
             where=request.url.path,
             retryable=False,
         )
-        return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=body.model_dump())
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content=body.model_dump(exclude_none=True),
+        )
 
     @application.exception_handler(RateLimitExceeded)
     async def rate_limit_handler(request: Request, _exc: RateLimitExceeded) -> JSONResponse:
@@ -183,7 +186,10 @@ def create_app() -> FastAPI:
             where=request.url.path,
             retryable=True,
         )
-        return JSONResponse(status_code=status.HTTP_429_TOO_MANY_REQUESTS, content=body.model_dump())
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content=body.model_dump(exclude_none=True),
+        )
 
     @application.exception_handler(ValueError)
     async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
@@ -193,20 +199,31 @@ def create_app() -> FastAPI:
             where=request.url.path,
             retryable=False,
         )
-        return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content=body.model_dump())
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content=body.model_dump(exclude_none=True),
+        )
 
     @application.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("Unhandled server exception", exc_info=exc)
+        raw_req_id = request.headers.get("X-Request-ID", "")
+        request_id = raw_req_id if REQUEST_ID_RE.match(raw_req_id) else uuid.uuid4().hex[:12]
+        logger.exception(
+            "Unhandled server exception",
+            extra={"request_id": request_id},
+            exc_info=exc,
+        )
         body = ErrorResponse(
             detail="An unexpected internal error occurred.",
             code="INTERNAL_ERROR",
             where=request.url.path,
             retryable=True,
+            requestId=request_id,
         )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content=body.model_dump(),
+            content=body.model_dump(exclude_none=True),
+            headers={"X-Request-ID": request_id},
         )
 
     @application.get("/health", response_model=HealthResponse, tags=["health"])
@@ -233,37 +250,37 @@ def create_app() -> FastAPI:
                 content=payload.model_dump(),
             )
 
-    @application.get("/health/ready", response_model=ReadinessResponse, tags=["health"])
+    @application.get("/health/ready", tags=["health"])
     def readiness_check(db: Session = Depends(get_db)) -> JSONResponse:
         cfg = get_settings()
         aws_configured = bool(cfg.aws_role_arn.strip())
         ai_key_configured = bool(cfg.ai_api_key.strip()) and "change_me" not in cfg.ai_api_key.lower()
         try:
             db.execute(text("SELECT 1"))
-            payload = ReadinessResponse(
-                status="ready",
-                service="finsight-backend",
-                environment=cfg.app_env,
-                database="connected",
-                awsRoleConfigured=aws_configured,
-                aiProviderMode=cfg.ai_provider,
-                aiKeyConfigured=ai_key_configured,
-            )
-            return JSONResponse(status_code=status.HTTP_200_OK, content=payload.model_dump())
+            db_ok = True
         except SQLAlchemyError:
-            payload = ReadinessResponse(
-                status="degraded",
-                service="finsight-backend",
-                environment=cfg.app_env,
-                database="error",
-                awsRoleConfigured=aws_configured,
-                aiProviderMode=cfg.ai_provider,
-                aiKeyConfigured=ai_key_configured,
-            )
+            db_ok = False
+
+        status_code = status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE
+        if cfg.app_env == "production":
             return JSONResponse(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                content=payload.model_dump(),
+                status_code=status_code,
+                content={"status": "ready" if db_ok else "degraded", "database": "ok" if db_ok else "error"},
             )
+
+        ready_payload = ReadinessResponse(
+            status="ready" if db_ok else "degraded",
+            service="finsight-backend",
+            environment=cfg.app_env,
+            database="connected" if db_ok else "error",
+            awsRoleConfigured=aws_configured,
+            aiProviderMode=cfg.ai_provider,
+            aiKeyConfigured=ai_key_configured,
+        )
+        return JSONResponse(
+            status_code=status_code,
+            content=ready_payload.model_dump(),
+        )
 
     application.include_router(auth.router)
     application.include_router(findings.router)

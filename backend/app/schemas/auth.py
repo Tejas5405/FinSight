@@ -79,7 +79,8 @@ class AuthUser(ContractModel):
 
 
 class LoginResponse(ContractModel):
-    accessToken: str | None = None
+    # Session JWT is issued only as an HttpOnly cookie; keep the field for route plumbing.
+    accessToken: str | None = Field(default=None, exclude=True)
     user: AuthUser | None = None
     mfaRequired: bool = False
     mfaToken: str | None = None
@@ -87,7 +88,6 @@ class LoginResponse(ContractModel):
 
 class MessageResponse(ContractModel):
     detail: str
-    devResetToken: str | None = None
 
 
 class MfaEnrollResponse(ContractModel):

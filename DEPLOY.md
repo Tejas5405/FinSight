@@ -120,6 +120,10 @@ See [AWS IAM](#aws-read-only-role-plan-only--never-apply-here) and [AWS Budgets 
 | `AWS_ROLE_ARN` / `AWS_EXTERNAL_ID` | **Tejas** after IAM create |
 | `AI_PROVIDER` | `none` by default |
 | `AI_API_KEY` | **Tejas** only if enabling Gemini |
+| `RESEND_API_KEY` | **Tejas** — Resend API key for password-reset mail |
+| `EMAIL_FROM` | **Tejas** — verified Resend from address |
+| `FRONTEND_URL` | `https://finsight-frontend-ashy.vercel.app` |
+| `TOTP_ENCRYPTION_KEY` | Optional Fernet key; otherwise derived from `JWT_SECRET` |
 | `VITE_USE_MOCK_API` | Vercel env `false` |
 | `VITE_API_BASE_URL` | empty (same-origin `/api` via rewrites) |
 | `PORT` | Render injects; Spaces entrypoint forces `7860` |
@@ -275,6 +279,8 @@ Outputs:
 ## Local production-shaped proof (no cloud)
 
 ```bash
+# Replace CHANGE_ME in .env.production.compose, or export JWT_SECRET / POSTGRES_PASSWORD
+# (and a matching DATABASE_URL) before compose interpolates them.
 docker compose --env-file .env.production.compose up --build -d
 SMOKE_BASE_URL=http://localhost:53000 SMOKE_ORIGIN=http://localhost:53000 ./scripts/prod-smoke.sh
 ```

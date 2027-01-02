@@ -63,3 +63,11 @@ services:
         sync: false
       - key: AI_MODEL
         value: gemini-2.5-flash
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: FRONTEND_URL
+        value: https://finsight-frontend-ashy.vercel.app
+      - key: TOTP_ENCRYPTION_KEY
+        sync: false

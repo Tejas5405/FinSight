@@ -73,13 +73,16 @@ def hash_reset_token(token: str) -> str:
 
 
 def verify_totp_code(secret: str | None, code: str | None) -> bool:
-    if not secret or not code:
+    from app.core.totp_crypto import decrypt_totp_secret
+
+    raw_secret = decrypt_totp_secret(secret)
+    if not raw_secret or not code:
         return False
     cleaned = code.strip().replace(" ", "")
     if not cleaned.isdigit():
         return False
     try:
-        return bool(pyotp.TOTP(secret).verify(cleaned, valid_window=1))
+        return bool(pyotp.TOTP(raw_secret).verify(cleaned, valid_window=1))
     except Exception:
         return False
 

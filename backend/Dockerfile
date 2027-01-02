@@ -2,7 +2,7 @@
 #   - Render Free Docker web service (primary, $PORT injected by Render)
 #   - Hugging Face Spaces Docker SDK fallback (listens on 7860 when HF_SPACE_ID is set)
 # Scan worker runs in-process (BackgroundTasks or same-process Redis thread) — no extra service.
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS builder
 
 WORKDIR /build
 
@@ -12,13 +12,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY requirements.txt ./
+COPY requirements.txt requirements.lock ./
 RUN pip install --no-cache-dir --upgrade pip \
- && pip install --no-cache-dir -r requirements.txt \
- && find /opt/venv -type f -name '*.key' -path '*/moto/*' -delete \
+ && pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.lock \
  && pip uninstall -y pip
 
-FROM python:3.12-slim AS runner
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS runner
 
 WORKDIR /app
 

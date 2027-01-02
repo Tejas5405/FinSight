@@ -321,3 +321,23 @@ test('HttpFinSightApi loads and patches server settings instead of localStorage'
   assert.equal(JSON.parse(patchCall?.body ?? '{}').timezone, 'America/Chicago');
 });
 
+test('HttpFinSightApi register accepts a generic success without a user profile', async () => {
+  const client = new HttpFinSightApi({
+    baseUrl: 'http://localhost:8000',
+    fetchFn: async () =>
+      new Response(JSON.stringify({ user: null, mfaRequired: false }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  });
+
+  const result = await client.register({
+    fullName: 'Taken User',
+    email: 'taken@finsight.dev',
+    password: 'TakenPass!2026',
+    role: 'Cloud FinOps Engineer',
+  });
+  assert.equal(result.user ?? null, null);
+});
+
+

@@ -59,7 +59,7 @@ def test_login_success_sets_secure_httponly_samesite_cookie_and_returns_auth_use
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert isinstance(body["accessToken"], str) and len(body["accessToken"]) > 20
+    assert "accessToken" not in body
     assert body["user"] == {
         "id": str(user.id),
         "email": "elena@finsight.dev",
@@ -260,7 +260,7 @@ def test_csrf_origin_validation_blocks_cross_origin_cookie_mutations(
         json={"email": user.email, "password": "FinSightDev!2026"},
     )
     assert login_resp.status_code == 200
-    token = login_resp.json()["accessToken"]
+    token, _ = create_access_token(subject=str(user.id), extra_claims={"email": user.email})
 
     # Untrusted Origin with cookie auth MUST be rejected with 403
     blocked = client.patch(
